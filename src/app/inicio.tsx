@@ -58,7 +58,7 @@ export function Inicio({ nome }: { nome: string }) {
     <>
       <header className="topo">
         <div className="topo-in">
-          <Marca />
+          <Marca altura={42} />
           <div className="topo-dir">
             <span className="quem">{nome}</span>
             <form method="post" action="/auth/sair">

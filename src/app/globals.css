@@ -22,9 +22,6 @@ button, input { font-family: inherit; }
 :focus-visible { outline: 3px solid var(--lime); outline-offset: 2px; }
 
 /* ---------- Marca ---------- */
-.marca { font-weight: 800; letter-spacing: .01em; font-size: 18px; display: inline-flex; align-items: center; gap: 10px; }
-.marca b { color: var(--lime); }
-.marca-selo { width: 34px; height: 34px; border-radius: 10px; background: var(--lime); display: grid; place-items: center; }
 .eyebrow { font-size: 12px; font-weight: 800; letter-spacing: .18em; text-transform: uppercase; color: var(--lime); }
 
 /* ---------- Login ---------- */
@@ -77,6 +74,7 @@ button, input { font-family: inherit; }
   .login-lado { padding: 28px 24px 32px; gap: 18px; }
   .login-lado h1 { font-size: 30px; margin: 10px 0 8px; }
   .login-lado .lista, .login-lado .rodape, .login-lado .ondas { display: none; }
+  .login-lado .marca-logo { height: 46px !important; }
   .login-form-area { padding: 28px 20px 48px; place-items: start center; }
 }
 
@@ -123,8 +121,12 @@ button, input { font-family: inherit; }
 @media (max-width: 760px) {
   .cards { grid-template-columns: minmax(0, 1fr); }
   .topo-dir .quem { display: none; }
+  .topo .marca-logo { height: 36px !important; }
   .sim-arte { height: 130px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .sim-card, .sim-card:hover, .seta { transition: none; transform: none; }
 }
+
+/* Logo: nunca esticar dentro de containers flex */
+.marca-logo { flex: none; align-self: flex-start; max-width: 100%; object-fit: contain; }

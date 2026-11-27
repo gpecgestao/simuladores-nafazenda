@@ -25,7 +25,7 @@ export default function RedefinirSenha() {
   return (
     <main className="login-form-area" style={{ minHeight: '100dvh' }}>
       <div className="login-card">
-        <div style={{ marginBottom: 28, color: 'var(--brand)' }}><Marca /></div>
+        <div style={{ marginBottom: 28 }}><Marca variante="escura" altura={52} /></div>
         <h2>Nova senha</h2>
         <p className="sub">Escolha uma senha com pelo menos 6 caracteres.</p>
         {erro && <div className="aviso erro" role="alert">{erro}</div>}

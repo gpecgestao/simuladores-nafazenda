@@ -2,7 +2,7 @@
 
 Sistema com login para os simuladores de **Recria nas Águas** e **Engorda nas Águas**.
 
-**No ar:** https://simuladores-nafazenda.vercel.app (cada push na `main` publica automaticamente pela Vercel).
+**No ar:** https://simuladores.nafazenda.com (também em https://simuladores-nafazenda.vercel.app). Cada push na `main` publica automaticamente pela Vercel.
 
 - **Next.js 15** (React + TypeScript) — telas e rotas
 - **Supabase** — login/cadastro (Auth) e banco PostgreSQL com regras de acesso por usuário (RLS)
@@ -37,8 +37,12 @@ npm run dev                  # http://localhost:3000
 
 ## Configuração no Supabase (Authentication > URL Configuration)
 
-- **Site URL:** `https://simuladores-nafazenda.vercel.app` (trocar quando houver domínio próprio)
-- **Redirect URLs:** `https://simuladores-nafazenda.vercel.app/auth/callback` e `http://localhost:3000/auth/callback`
+- **Site URL:** `https://simuladores.nafazenda.com`
+- **Redirect URLs:** `https://simuladores.nafazenda.com/auth/callback`, `https://simuladores-nafazenda.vercel.app/auth/callback` e `http://localhost:3000/auth/callback`
+
+## Logo
+
+Arquivos em `public/`: `logo-nafazenda.webp` (texto branco, para fundo verde), `logo-nafazenda-escura.webp` (texto verde-escuro, para fundo claro), `favicon.png`, `apple-touch-icon.png` e `icone-512.png`. Componente: `src/app/marca.tsx`.
 
 ## Variáveis na Vercel
 

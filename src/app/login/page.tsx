@@ -6,7 +6,7 @@ export default function PaginaLogin() {
   return (
     <main className="login">
       <section className="login-lado">
-        <Marca />
+        <Marca altura={58} />
         <div>
           <div className="eyebrow">Meta + Planejamento = Viabilidade</div>
           <h1>Simuladores da pecuária a pasto</h1>
