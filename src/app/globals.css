@@ -1,0 +1,130 @@
+:root {
+  --bg: #f4f3ee;
+  --surface: #ffffff;
+  --ink: #0b2a1b;
+  --muted: #5b6660;
+  --faint: #8a918b;
+  --line: #e2e3dc;
+  --brand: #00501e;
+  --brand-deep: #003d17;
+  --lime: #86e321;
+  --lime-ink: #3f7a0c;
+  --pale: #eef8df;
+  --bad: #c2410c;
+  --bad-bg: #fbe1d6;
+  --f: 'Montserrat', Arial, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body { background: var(--bg); color: var(--ink); font-family: var(--f); font-size: 15px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+a { color: inherit; }
+button, input { font-family: inherit; }
+:focus-visible { outline: 3px solid var(--lime); outline-offset: 2px; }
+
+/* ---------- Marca ---------- */
+.marca { font-weight: 800; letter-spacing: .01em; font-size: 18px; display: inline-flex; align-items: center; gap: 10px; }
+.marca b { color: var(--lime); }
+.marca-selo { width: 34px; height: 34px; border-radius: 10px; background: var(--lime); display: grid; place-items: center; }
+.eyebrow { font-size: 12px; font-weight: 800; letter-spacing: .18em; text-transform: uppercase; color: var(--lime); }
+
+/* ---------- Login ---------- */
+.login { min-height: 100dvh; display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); }
+.login-lado {
+  position: relative; overflow: hidden; color: #fff; padding: 44px 48px;
+  background: radial-gradient(1200px 600px at -10% 110%, #0a6b2c 0%, transparent 60%), linear-gradient(160deg, var(--brand) 0%, var(--brand-deep) 100%);
+  display: flex; flex-direction: column; justify-content: space-between; gap: 40px;
+}
+.login-lado h1 { font-size: clamp(32px, 4vw, 50px); line-height: 1.04; letter-spacing: -.025em; font-weight: 800; margin: 14px 0 16px; max-width: 14ch; text-wrap: balance; }
+.login-lado p { color: #cfe0d3; max-width: 46ch; margin: 0; font-size: 16px; }
+.login-lado .lista { list-style: none; padding: 0; margin: 28px 0 0; display: grid; gap: 12px; }
+.login-lado .lista li { display: flex; gap: 12px; align-items: flex-start; color: #e7f0e9; font-weight: 600; }
+.login-lado .lista li span.ico { flex: none; width: 26px; height: 26px; border-radius: 8px; background: rgba(134,227,33,.16); color: var(--lime); display: grid; place-items: center; font-size: 14px; }
+.login-lado .rodape { color: #9fb8a6; font-size: 13px; }
+.login-lado .ondas { position: absolute; right: -60px; bottom: -40px; width: 460px; opacity: .14; pointer-events: none; }
+
+.login-form-area { display: grid; place-items: center; padding: 40px 24px; }
+.login-card { width: 100%; max-width: 420px; }
+.login-card h2 { font-size: 28px; font-weight: 800; letter-spacing: -.02em; margin: 0 0 6px; }
+.login-card .sub { color: var(--muted); margin: 0 0 26px; }
+.abas { display: grid; grid-template-columns: 1fr 1fr; background: #e9e8e1; border-radius: 999px; padding: 4px; margin-bottom: 26px; }
+.abas button { border: 0; background: transparent; padding: 10px; border-radius: 999px; font-weight: 700; font-size: 14px; color: var(--muted); cursor: pointer; }
+.abas button[aria-selected="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+
+.campo { margin-bottom: 16px; }
+.campo label { display: block; font-size: 13px; font-weight: 700; margin-bottom: 6px; }
+.campo input {
+  width: 100%; font-size: 16px; padding: 13px 14px; border-radius: 12px; border: 1.5px solid var(--line);
+  background: var(--surface); color: var(--ink); transition: border-color .15s;
+}
+.campo input:focus { border-color: var(--brand); outline: none; box-shadow: 0 0 0 4px rgba(0,80,30,.1); }
+.linha-entre { display: flex; justify-content: flex-end; margin: -6px 0 18px; }
+.link { background: none; border: 0; color: var(--lime-ink); font-weight: 700; font-size: 13px; cursor: pointer; padding: 0; text-decoration: underline; text-underline-offset: 3px; }
+
+.btn-primario {
+  width: 100%; border: 0; border-radius: 12px; padding: 14px 18px; font-size: 16px; font-weight: 800;
+  background: var(--brand); color: #fff; cursor: pointer; transition: background .15s, transform .05s;
+}
+.btn-primario:hover { background: #00642a; }
+.btn-primario:active { transform: translateY(1px); }
+.btn-primario:disabled { opacity: .6; cursor: progress; }
+.aviso { padding: 12px 14px; border-radius: 12px; font-size: 14px; margin-bottom: 16px; font-weight: 600; }
+.aviso.erro { background: var(--bad-bg); color: var(--bad); }
+.aviso.ok { background: var(--pale); color: var(--lime-ink); }
+.nota { color: var(--faint); font-size: 12px; margin-top: 18px; text-align: center; }
+
+@media (max-width: 900px) {
+  .login { grid-template-columns: minmax(0, 1fr); }
+  .login-lado { padding: 28px 24px 32px; gap: 18px; }
+  .login-lado h1 { font-size: 30px; margin: 10px 0 8px; }
+  .login-lado .lista, .login-lado .rodape, .login-lado .ondas { display: none; }
+  .login-form-area { padding: 28px 20px 48px; place-items: start center; }
+}
+
+/* ---------- Início ---------- */
+.topo { background: var(--brand); color: #fff; }
+.topo-in { max-width: 1120px; margin: 0 auto; padding: 16px 24px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.topo-dir { display: flex; align-items: center; gap: 14px; }
+.topo-dir .quem { color: #cfe0d3; font-size: 14px; font-weight: 600; }
+.btn-sair { border: 1.5px solid rgba(255,255,255,.35); background: transparent; color: #fff; font-weight: 700; font-size: 13px; padding: 8px 14px; border-radius: 999px; cursor: pointer; }
+.btn-sair:hover { background: rgba(255,255,255,.1); }
+
+.hero { background: linear-gradient(180deg, var(--brand) 0%, var(--brand) 55%, var(--bg) 55%); }
+.hero-in { max-width: 1120px; margin: 0 auto; padding: 34px 24px 0; }
+.hero h1 { color: #fff; font-size: clamp(28px, 4vw, 42px); font-weight: 800; letter-spacing: -.02em; margin: 8px 0 6px; }
+.hero .lead { color: #cfe0d3; margin: 0 0 30px; max-width: 60ch; }
+
+.cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+.sim-card {
+  position: relative; display: flex; flex-direction: column; text-decoration: none; color: var(--ink);
+  background: var(--surface); border: 1px solid var(--line); border-radius: 24px; overflow: hidden;
+  box-shadow: 0 10px 30px -12px rgba(11,42,27,.25); transition: transform .2s ease, box-shadow .2s ease;
+}
+.sim-card:hover { transform: translateY(-4px); box-shadow: 0 22px 40px -16px rgba(11,42,27,.35); }
+.sim-arte { height: 170px; position: relative; overflow: hidden; }
+.sim-arte svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.sim-corpo { padding: 24px 26px 26px; display: flex; flex-direction: column; gap: 12px; flex: 1; }
+.sim-tag { align-self: flex-start; font-size: 11px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--lime-ink); background: var(--pale); padding: 5px 10px; border-radius: 999px; }
+.sim-corpo h2 { font-size: 26px; font-weight: 800; letter-spacing: -.02em; margin: 0; }
+.sim-corpo p { margin: 0; color: var(--muted); }
+.sim-corpo ul { margin: 2px 0 0; padding: 0; list-style: none; display: grid; gap: 7px; }
+.sim-corpo li { display: flex; gap: 10px; font-size: 14px; font-weight: 600; }
+.sim-corpo li::before { content: ''; flex: none; width: 7px; height: 7px; margin-top: 8px; border-radius: 50%; background: var(--lime); }
+.sim-botao {
+  margin-top: auto; display: inline-flex; align-items: center; justify-content: space-between; gap: 10px;
+  background: var(--brand); color: #fff; font-weight: 800; padding: 14px 18px; border-radius: 14px; transition: background .15s;
+}
+.sim-card:hover .sim-botao { background: #00642a; }
+.sim-botao .seta { width: 30px; height: 30px; border-radius: 50%; background: var(--lime); color: var(--ink); display: grid; place-items: center; transition: transform .2s; }
+.sim-card:hover .seta { transform: translateX(3px); }
+
+.base { max-width: 1120px; margin: 0 auto; padding: 32px 24px 48px; display: flex; flex-wrap: wrap; gap: 8px 24px; justify-content: space-between; color: var(--muted); font-size: 13px; }
+.base strong { color: var(--ink); }
+
+@media (max-width: 760px) {
+  .cards { grid-template-columns: minmax(0, 1fr); }
+  .topo-dir .quem { display: none; }
+  .sim-arte { height: 130px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sim-card, .sim-card:hover, .seta { transition: none; transform: none; }
+}

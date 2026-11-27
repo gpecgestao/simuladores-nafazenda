@@ -1,0 +1,296 @@
+<!doctype html><html lang="pt-BR"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#faf9f5;color:#141413}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
+<title>Simulador de Engorda nas Águas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: ficha de campo — premissas à esquerda como planilha de bolso, resultado como placar à direita; tudo empilha no celular */
+:root{
+  --bg:#f4f3ee; --surface:#ffffff; --ink:#0b2a1b; --muted:#5b6660; --faint:#8a918b; --line:#e2e3dc;
+  --brand:#00501e; --lime:#86e321; --lime-ink:#3f7a0c; --pale:#eef8df; --input:#fff7d6; --input-ink:#1d3fc4;
+  --bad:#c2410c; --bad-bg:#fbe1d6; --bar:#c9ccc4;
+  --f-display:'Montserrat',Arial,sans-serif; --f-body:'Montserrat',Arial,sans-serif; --f-num:'IBM Plex Mono',ui-monospace,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0c1a12; --surface:#13251b; --ink:#eef2ea; --muted:#a9b6ad; --faint:#7f8d84; --line:#26392d;
+  --brand:#0f3b20; --lime:#8ee62f; --lime-ink:#a6ef5c; --pale:#1b3324; --input:#2a2a17; --input-ink:#9fb5ff;
+  --bad:#ff8a5c; --bad-bg:#3a1d12; --bar:#3a4a40; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0c1a12; --surface:#13251b; --ink:#eef2ea; --muted:#a9b6ad; --faint:#7f8d84; --line:#26392d;
+  --brand:#0f3b20; --lime:#8ee62f; --lime-ink:#a6ef5c; --pale:#1b3324; --input:#2a2a17; --input-ink:#9fb5ff;
+  --bad:#ff8a5c; --bad-bg:#3a1d12; --bar:#3a4a40; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.45}
+.wrap{max-width:1180px;margin:0 auto;padding-inline:20px;padding-block:0 48px}
+header.top{background:var(--brand);color:#fff;padding-block:28px 26px;margin-bottom:28px}
+header.top .wrap{padding-block:0;display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;justify-content:space-between}
+.eyebrow{font-size:12px;font-weight:800;letter-spacing:.18em;text-transform:uppercase;color:var(--lime)}
+h1{font-family:var(--f-display);font-weight:800;font-size:clamp(28px,4vw,42px);letter-spacing:-.02em;line-height:1.05;margin:6px 0 8px;text-wrap:balance}
+.lead{max-width:62ch;color:#cfe0d3;margin:0}
+.btn{font:700 13px var(--f-body);border-radius:999px;padding:9px 16px;border:1.5px solid var(--lime);background:transparent;color:var(--lime);cursor:pointer}
+.btn:hover{background:var(--lime);color:#0b2a1b}
+.btn:focus-visible,input:focus-visible,select:focus-visible,.chip:focus-visible{outline:3px solid var(--lime);outline-offset:2px}
+.grid{display:grid;grid-template-columns:minmax(0,540px) minmax(0,1fr);gap:24px;align-items:start}
+@media (max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:22px}
+h2{font-family:var(--f-display);font-size:13px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--lime-ink);margin:0 0 14px}
+h3{font-size:20px;font-weight:800;margin:0 0 4px;letter-spacing:-.01em}
+.hint{color:var(--muted);font-size:13px;margin:0 0 14px}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px}
+.field label{display:block;font-size:12px;font-weight:600;color:var(--muted);margin-bottom:4px}
+.field .unit{color:var(--faint);font-weight:500}
+input[type=number],select{width:100%;font:500 15px var(--f-num);color:var(--input-ink);background:var(--input);border:1px solid var(--line);border-radius:8px;padding:7px 9px;text-align:right;font-variant-numeric:tabular-nums}
+select{text-align:left;font-family:var(--f-body);font-weight:700}
+.tbl-scroll{overflow-x:auto;margin-inline:-4px;padding-inline:4px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left;white-space:normal}
+thead th{font-size:12px;font-weight:800;letter-spacing:.06em;color:var(--muted);text-transform:uppercase}
+.strat td input{min-width:58px;padding:6px 6px}
+.strat th,.strat td{padding:5px 3px}
+.strat td:first-child{font-size:13px;font-weight:600;color:var(--muted);min-width:120px}
+.section-row td{background:var(--pale);color:var(--lime-ink);font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;padding-top:9px}
+td.num{font-family:var(--f-num);font-size:14px}
+tr.key td{font-weight:800}
+tr.key td.num{font-weight:600;color:var(--ink)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+.chip{font:700 13px var(--f-body);padding:8px 13px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.verdict{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;margin-bottom:6px}
+.verdict .big{font-size:34px;font-weight:800;letter-spacing:-.02em}
+.verdict .who{font-weight:800;color:var(--lime-ink)}
+svg text{font-family:var(--f-body)}
+.rank{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;font-weight:800;font-size:12px;background:var(--bg);color:var(--muted)}
+.rank.r1{background:var(--lime);color:#0b2a1b}
+.rank.r5{background:var(--bad-bg);color:var(--bad)}
+.rank-tbl td{text-align:center}
+.rank-tbl td:first-child{text-align:left;font-weight:700}
+.rank-tbl td:last-child{font-weight:800;color:var(--lime-ink);text-align:left}
+.callout{margin-top:14px;padding:14px 16px;border-radius:12px;background:var(--pale);color:var(--ink);font-size:14px}
+.stack{display:grid;grid-template-columns:minmax(0,1fr);gap:24px;margin-top:24px}
+.card{min-width:0}
+.sens-head{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:12px}
+.sens-head select{width:auto;min-width:150px}
+.neg{color:var(--bad)}
+.heat td{font-family:var(--f-num);font-size:13px;text-align:center}
+.heat th{text-align:center}
+.heat td:first-child,.heat th:first-child{font-weight:700;text-align:right}
+footer{margin-top:28px;color:var(--muted);font-size:13px;display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between}
+footer strong{color:var(--ink)}
+@media (prefers-reduced-motion:no-preference){.bar{transition:height .35s ease,y .35s ease}}
+</style>
+</head><body>
+<header class="top">
+  <div class="wrap">
+    <div>
+      <div class="eyebrow">NaFazenda.com · Do bocado ao hectare</div>
+      <h1>Simulador de Engorda nas Águas</h1>
+      <p class="lead">Compare cinco estratégias de engorda a pasto por cabeça, por hectare, por dia e por real investido. Os valores de exemplo são os da palestra; troque pelos da sua fazenda.</p>
+    </div>
+    <button class="btn" id="reset" type="button">Restaurar exemplo</button>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="grid">
+    <section class="card" aria-labelledby="h-prem">
+      <h2 id="h-prem">Premissas gerais</h2>
+      <div class="fields" id="gen"></div>
+      <h2 style="margin-top:22px">Estratégias</h2>
+      <p class="hint">Consumos em % do peso vivo médio. 0,02% de sal mineral equivale a 0,1 kg/dia.</p>
+      <div class="tbl-scroll"><table class="strat" id="strat"></table></div>
+    </section>
+
+    <section class="card" aria-labelledby="h-res">
+      <h2 id="h-res">Resultado</h2>
+      <div class="chips" id="chips" role="group" aria-label="Unidade de resultado"></div>
+      <div class="verdict"><span class="big" id="vBig"></span><span>Melhor: <span class="who" id="vWho"></span></span></div>
+      <p class="hint" id="vHint"></p>
+      <svg id="chart" viewBox="0 0 640 300" width="100%" role="img" aria-label="Gráfico de barras por estratégia"></svg>
+      <div class="tbl-scroll" style="margin-top:18px"><table class="rank-tbl" id="rank"></table></div>
+      <div class="callout" id="insight"></div>
+    </section>
+  </div>
+
+  <div class="stack">
+    <section class="card" aria-labelledby="h-det">
+      <h2 id="h-det">Cálculo completo</h2>
+      <div class="tbl-scroll"><table id="detail"></table></div>
+    </section>
+
+    <section class="card" aria-labelledby="h-sens">
+      <h2 id="h-sens">Sensibilidade</h2>
+      <div class="sens-head">
+        <label for="sSel" style="font-weight:700">Estratégia</label>
+        <select id="sSel"></select>
+        <span class="hint" style="margin:0">Resultado por hectare quando uma premissa muda.</span>
+      </div>
+      <div class="tbl-scroll"><table id="sens"></table></div>
+      <h3 style="margin-top:26px">Mapa de resultado por hectare</h3>
+      <p class="hint">Preço do boi gordo × GMD, mantendo as demais premissas da estratégia escolhida.</p>
+      <div class="tbl-scroll"><table class="heat" id="heat"></table></div>
+    </section>
+  </div>
+
+  <footer>
+    <span><strong>Modelo de planejamento, não previsão.</strong> Não inclui mão de obra, sanidade, estrutura, frete ou impostos, salvo o que você informar em “Outros custos”.</span>
+    <span>© NaFazenda.com · Matheus Moretti</span>
+  </footer>
+</main>
+
+<script>
+(function(){
+const DEF = {
+  gen:{Pi:420,Ps:580,Gd:350,Ag:5,Ac:37.5,Ef:40,Sc:10,Psoja:150,Dm:30},
+  st:[
+    {nome:'SM',  gmd:1.1,rc:51,pa:2.0,co:0.02,pr:4.0,ou:0},
+    {nome:'SPE', gmd:1.5,rc:52,pa:2.0,co:0.5, pr:2.5,ou:0},
+    {nome:'Semi',gmd:1.5,rc:54,pa:1.5,co:1.0, pr:1.8,ou:0},
+    {nome:'TIP 1,5',gmd:1.5,rc:55,pa:1.0,co:1.5,pr:1.6,ou:0},
+    {nome:'TIP 2,0',gmd:1.5,rc:56,pa:0.5,co:2.0,pr:1.4,ou:0},
+  ]};
+const GEN = [
+  ['Pi','Peso de entrada','kg',1],['Ps','Peso de saída','kg',1],
+  ['Gd','Boi gordo','R$/@',1],['Ag','Ágio da reposição','%',0.5],
+  ['Ac','Acúmulo do pasto','kg MS/ha/dia',0.5],['Ef','Eficiência de pastejo','%',1],
+  ['Sc','Arrendamento','sc soja/ha/ano',0.5],['Psoja','Preço da soja','R$/sc',1]];
+const ST = [['gmd','GMD (kg/dia)',0.05],['rc','Rendimento (%)',0.5],['pa','Pasto (% PV)',0.1],['co','Cocho (% PV)',0.1],['pr','Cocho (R$/kg)',0.1],['ou','Outros (R$/cab/dia)',0.1]];
+const KEY='sim-aguas'+(window.__SIM_USER?':'+window.__SIM_USER:'');
+let S = JSON.parse(JSON.stringify(DEF));
+try{const s=localStorage.getItem(KEY); if(s){const o=JSON.parse(s); if(o&&o.gen&&o.st&&o.st.length===5) S=o;}}catch(e){}
+let metric='rha', sIdx=4;
+
+const nf=(d)=>new Intl.NumberFormat('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
+const R0=nf(0),R2=nf(2),N1=nf(1),N2=nf(2);
+const money=(v,d=0)=>(v<0?'−':'')+'R$ '+(d?R2:R0).format(Math.abs(v));
+const pct=(v,d=1)=>nf(d).format(v*100)+'%';
+
+function model(g,s,o={}){
+  const gmd=o.gmd??s.gmd, rc=(o.rc??s.rc)/100, pa=(o.pa??s.pa)/100, co=s.co/100, pr=o.pr??s.pr, ou=s.ou;
+  const Gd=o.Gd??g.Gd, Ac=o.Ac??g.Ac, Ef=g.Ef/100, Pm=(g.Pi+g.Ps)/2, terra=g.Sc*g.Psoja;
+  const dias=gmd>0?(g.Ps-g.Pi)/gmd:0, abate=g.Ps*rc/15, prod=abate-g.Pi/30;
+  const cpa=pa*Pm, cco=co*Pm, dem=Ef>0?cpa/Ef:0, lot=dem>0?Ac/dem:0;
+  const cpas=lot>0?terra/365/lot*dias:0, ccoc=cco*pr*dias, cout=ou*dias, cprod=cpas+ccoc+cout;
+  const rep=Gd*(1+g.Ag/100)*g.Pi/30, dtot=rep+cprod, rec=abate*Gd, rcab=rec-dtot;
+  const rha=rcab*lot, rper=dtot?rcab/dtot:0;
+  return {gmd,dias,abate,prod,gcar:dias?prod*15/dias:0,cpa,cco,pcoc:cco/(cco+cpa||1),lot,arha:lot*prod,cpar:prod?cco*dias/prod:0,
+    cpas,ccoc,cout,cprod,carp:prod?cprod/prod:0,rep,dtot,cfin:abate?dtot/abate:0,rec,rcab,rarr:abate?rcab/abate:0,rha,rhad:dias?rha/dias:0,
+    cap:dtot*lot,rper,rmes:dias?rper/(dias/g.Dm):0};
+}
+const METRICS=[
+  ['rcab','R$/cabeça',v=>money(v),1,'Resultado por cabeça no período.'],
+  ['arha','@/ha',v=>N1.format(v)+' @',1,'Arrobas produzidas por hectare no período.'],
+  ['rha','R$/ha',v=>money(v),1,'Resultado por hectare no período.'],
+  ['rhad','R$/ha/dia',v=>money(v,2),1,'Resultado por hectare dividido pelos dias de ocupação.'],
+  ['rmes','Retorno/mês',v=>pct(v,2),1,'Retorno simples ao mês sobre o desembolso total.'],
+  ['carp','Custo da @',v=>money(v),-1,'Custo produtivo por arroba produzida. Menor é melhor.'],
+];
+const DETAIL=[
+  ['§','Desempenho'],['gmd','GMD','kg/dia',v=>N2.format(v)],['dias','Dias de engorda','dias',v=>R0.format(v)],
+  ['abate','Peso de abate','@/cab',v=>N2.format(v)],['prod','Arrobas produzidas','@/cab',v=>N2.format(v)],['gcar','Ganho de carcaça','kg/dia',v=>N2.format(v)],
+  ['§','Pasto e lotação'],['cpa','Consumo de pasto','kg MS/dia',v=>N2.format(v)],['cco','Consumo de cocho','kg/dia',v=>N2.format(v)],
+  ['pcoc','Cocho na dieta','%',v=>pct(v)],['lot','Lotação','cab/ha',v=>N2.format(v)],['arha','Produção por hectare','@/ha',v=>N1.format(v),1],['cpar','Cocho por @ produzida','kg/@',v=>N1.format(v)],
+  ['§','Custos por cabeça'],['cpas','Pasto (arrendamento)','R$',v=>money(v)],['ccoc','Suplemento/ração','R$',v=>money(v)],['cout','Outros custos','R$',v=>money(v)],
+  ['carp','Custo da @ produzida','R$/@',v=>money(v),1],['rep','Reposição','R$',v=>money(v)],['dtot','Desembolso total','R$',v=>money(v)],['cfin','Preço de equilíbrio do gordo','R$/@',v=>money(v,2)],
+  ['§','Resultado'],['rcab','Resultado por cabeça','R$',v=>money(v),1],['rarr','Resultado por @ vendida','R$/@',v=>money(v,2)],
+  ['rha','Resultado por hectare','R$/ha',v=>money(v),1],['rhad','Resultado por hectare por dia','R$/ha/dia',v=>money(v,2),1],
+  ['§','Tempo e capital'],['cap','Capital empatado','R$/ha',v=>money(v)],['rper','Retorno no período','%',v=>pct(v)],['rmes','Retorno simples ao mês','%',v=>pct(v,2),1],
+];
+
+const $=id=>document.getElementById(id);
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+
+function buildInputs(){
+  $('gen').innerHTML=GEN.map(([k,l,u,st])=>`<div class="field"><label for="g-${k}">${l} <span class="unit">${u}</span></label><input type="number" id="g-${k}" data-g="${k}" step="${st}" value="${S.gen[k]}"></div>`).join('');
+  let h='<thead><tr><th></th>'+S.st.map((s,j)=>`<th><input type="text" id="n-${j}" data-n="${j}" value="${s.nome}" aria-label="Nome da estratégia ${j+1}" style="width:78px;font:800 13px var(--f-body);color:var(--input-ink);background:var(--input);border:1px solid var(--line);border-radius:8px;padding:6px 7px;text-align:center"></th>`).join('')+'</tr></thead><tbody>';
+  h+=ST.map(([k,l,st])=>`<tr><td>${l}</td>`+S.st.map((s,j)=>`<td><input type="number" id="s-${k}-${j}" data-s="${k}" data-j="${j}" step="${st}" value="${s[k]}" aria-label="${l}, ${s.nome}"></td>`).join('')+'</tr>').join('');
+  $('strat').innerHTML=h+'</tbody>';
+}
+const ADJ={gmd:-0.2,rc:-2,pr:20,Gd:-50,pa:0.6,Ac:-20};
+document.addEventListener('input',e=>{
+  const t=e.target, v=parseFloat(t.value);
+  if(t.dataset.g){ if(!isFinite(v))return; S.gen[t.dataset.g]=v; }
+  else if(t.dataset.s){ if(!isFinite(v))return; S.st[+t.dataset.j][t.dataset.s]=v; }
+  else if(t.dataset.n!==undefined){ S.st[+t.dataset.n].nome=t.value||('E'+(+t.dataset.n+1)); buildSelect(); }
+  else if(t.dataset.adj){ ADJ[t.dataset.adj]=isFinite(v)?v:0; }
+  else return;
+  const id=t.id, pos=t.selectionStart; save(); render();
+  const el=id&&document.getElementById(id); if(el&&el!==t){el.focus(); try{el.setSelectionRange(pos,pos)}catch(_){}}
+});
+$('reset').addEventListener('click',()=>{S=JSON.parse(JSON.stringify(DEF)); save(); buildInputs(); buildSelect(); render();});
+
+function buildChips(){
+  $('chips').innerHTML=METRICS.map(([k,l])=>`<button type="button" class="chip" data-m="${k}" aria-pressed="${k===metric}">${l}</button>`).join('');
+  $('chips').onclick=e=>{const b=e.target.closest('.chip'); if(!b)return; metric=b.dataset.m; buildChips(); render();};
+}
+function buildSelect(){
+  $('sSel').innerHTML=S.st.map((s,j)=>`<option value="${j}" ${j===sIdx?'selected':''}>${s.nome}</option>`).join('');
+}
+$('sSel').addEventListener('change',e=>{sIdx=+e.target.value; render();});
+
+function ranks(vals,dir){const s=vals.map((v,i)=>[v,i]).sort((a,b)=>dir>0?b[0]-a[0]:a[0]-b[0]); const r=[]; s.forEach(([,i],k)=>r[i]=k+1); return r;}
+
+function chart(vals,fmt,dir){
+  const W=640,H=300,top=36,bot=40,left=8,right=8, n=vals.length, slot=(W-left-right)/n, bw=Math.min(84,slot*0.62);
+  const max=Math.max(0,...vals), min=Math.min(0,...vals), span=(max-min)||1, ph=H-top-bot;
+  const y0=top+ph*max/span; const r=ranks(vals,dir);
+  let s=`<line x1="${left}" x2="${W-right}" y1="${y0}" y2="${y0}" stroke="var(--line)" stroke-width="2"/>`;
+  vals.forEach((v,i)=>{
+    const h=Math.abs(v)/span*ph, x=left+slot*i+(slot-bw)/2, y=v>=0?y0-h:y0;
+    const fill=r[i]===1?'var(--lime)':(v<0?'var(--bad)':'var(--bar)');
+    s+=`<rect class="bar" x="${x}" y="${y}" width="${bw}" height="${Math.max(h,1)}" rx="8" fill="${fill}"/>`;
+    const ly=v>=0?y-10:y+h+20;
+    s+=`<text x="${x+bw/2}" y="${ly}" text-anchor="middle" font-size="15" font-weight="800" fill="${v<0?'var(--bad)':'var(--ink)'}">${fmt(v)}</text>`;
+    s+=`<text x="${x+bw/2}" y="${H-12}" text-anchor="middle" font-size="14" font-weight="700" fill="var(--muted)">${S.st[i].nome}</text>`;
+  });
+  $('chart').innerHTML=s;
+}
+
+function render(){
+  const g=S.gen, res=S.st.map(s=>model(g,s));
+  const M=METRICS.find(m=>m[0]===metric), vals=res.map(r=>r[metric]), r=ranks(vals,M[3]), best=r.indexOf(1);
+  $('vBig').textContent=M[2](vals[best]); $('vWho').textContent=S.st[best].nome; $('vHint').textContent=M[4];
+  chart(vals,M[2],M[3]);
+  // ranking
+  let h='<thead><tr><th>Unidade</th>'+S.st.map(s=>`<th>${s.nome}</th>`).join('')+'<th>Melhor</th></tr></thead><tbody>';
+  const firsts={};
+  METRICS.forEach(([k,l,,dir])=>{const rr=ranks(res.map(x=>x[k]),dir); rr.forEach((v,i)=>{(firsts[i]=firsts[i]||[]).push(v)});
+    h+=`<tr><td>${l}</td>`+rr.map(v=>`<td><span class="rank ${v===1?'r1':v===5?'r5':''}">${v}º</span></td>`).join('')+`<td>${S.st[rr.indexOf(1)].nome}</td></tr>`;});
+  $('rank').innerHTML=h+'</tbody>';
+  const swing=Object.entries(firsts).filter(([,a])=>a.includes(1)&&a.includes(5)).map(([i])=>S.st[i].nome);
+  $('insight').innerHTML=swing.length?`<strong>${swing.join(' e ')}</strong> aparece${swing.length>1?'m':''} em 1º numa unidade e em 5º em outra. A pergunta não é qual estratégia é a melhor, e sim qual é a sua restrição: terra, capital ou tempo.`:'Mude a unidade de resultado acima e observe como a ordem das estratégias muda.';
+  // detail
+  let d='<thead><tr><th>Indicador</th>'+S.st.map(s=>`<th>${s.nome}</th>`).join('')+'<th>Unidade</th></tr></thead><tbody>';
+  DETAIL.forEach(row=>{
+    if(row[0]==='§'){d+=`<tr class="section-row"><td colspan="7">${row[1]}</td></tr>`;return;}
+    const [k,l,u,f,key]=row;
+    d+=`<tr class="${key?'key':''}"><td>${l}</td>`+res.map(x=>`<td class="num ${x[k]<0?'neg':''}">${f(x[k])}</td>`).join('')+`<td style="color:var(--faint);font-size:12px">${u}</td></tr>`;
+  });
+  $('detail').innerHTML=d+'</tbody>';
+  // sensitivity
+  const s=S.st[sIdx], base=model(g,s).rha;
+  const SC=[['Base','',null,null,{}],
+    ['GMD menor que o planejado','gmd','kg/dia',0.05,{gmd:s.gmd+ADJ.gmd}],
+    ['Rendimento de carcaça menor','rc','p.p.',0.5,{rc:s.rc+ADJ.rc}],
+    ['Cocho mais caro','pr','% no preço',5,{pr:s.pr*(1+ADJ.pr/100)}],
+    ['Boi gordo mais barato','Gd','R$/@',5,{Gd:g.Gd+ADJ.Gd}],
+    ['Pasto liberado não capturado','pa','% PV a mais de pasto',0.1,{pa:s.pa+ADJ.pa}],
+    ['Pasto cresce menos','Ac','% no acúmulo',5,{Ac:g.Ac*(1+ADJ.Ac/100)}]];
+  let t='<thead><tr><th>Cenário</th><th>Ajuste</th><th>R$/ha</th><th>Diferença</th><th>Variação</th></tr></thead><tbody>';
+  SC.forEach(([l,k,u,st,o])=>{
+    const v=model(g,s,o).rha, dlt=v-base;
+    t+=`<tr${k?'':' class="key"'}><td>${l}</td><td>${k?`<input type="number" id="adj-${k}" data-adj="${k}" step="${st}" value="${ADJ[k]}" style="width:86px" aria-label="Ajuste: ${l}"> <span style="color:var(--faint);font-size:12px">${u}</span>`:''}</td>
+      <td class="num ${v<0?'neg':''}">${money(v)}</td><td class="num ${dlt<0?'neg':''}">${k?money(dlt):''}</td><td class="num ${dlt<0?'neg':''}">${k&&base?pct(dlt/Math.abs(base)):''}</td></tr>`;
+  });
+  $('sens').innerHTML=t+'</tbody>';
+  // heat
+  const gmds=[0.9,1.0,1.1,1.2,1.3,1.4,1.5,1.6,1.7], prices=[290,310,330,350,370,390,410,430];
+  const cells=prices.map(p=>gmds.map(gm=>model(g,s,{gmd:gm,Gd:p}).rha)); const mx=Math.max(...cells.flat().map(Math.abs))||1;
+  let hm='<thead><tr><th>R$/@ ↓ · GMD →</th>'+gmds.map(x=>`<th>${N1.format(x)}</th>`).join('')+'</tr></thead><tbody>';
+  cells.forEach((row,i)=>{hm+=`<tr><td>R$ ${prices[i]}</td>`+row.map(v=>{const a=Math.min(1,Math.abs(v)/mx)*0.55+0.08; const c=v>=0?`rgba(134,227,33,${a})`:`rgba(224,87,42,${a})`; return `<td style="background:${c}">${R0.format(Math.round(v/10)*10)}</td>`;}).join('')+'</tr>';});
+  $('heat').innerHTML=hm+'</tbody>';
+}
+buildInputs(); buildChips(); buildSelect(); render();
+})();
+</script>
+
+</body></html>

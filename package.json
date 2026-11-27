@@ -1,0 +1,25 @@
+{
+  "name": "simulador-nafazenda",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "gen:sims": "node scripts/gerar-simuladores.mjs",
+    "predev": "npm run gen:sims",
+    "prebuild": "npm run gen:sims",
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start"
+  },
+  "dependencies": {
+    "@supabase/ssr": "^0.12.7",
+    "@supabase/supabase-js": "^2.119.2",
+    "next": "^15.5.29",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "typescript": "^5.9.3"
+  }
+}
