@@ -2,6 +2,8 @@
 
 Sistema com login para os simuladores de **Recria nas Águas** e **Engorda nas Águas**.
 
+**No ar:** https://simuladores-nafazenda.vercel.app (cada push na `main` publica automaticamente pela Vercel).
+
 - **Next.js 15** (React + TypeScript) — telas e rotas
 - **Supabase** — login/cadastro (Auth) e banco PostgreSQL com regras de acesso por usuário (RLS)
 - **Vercel** — hospedagem
@@ -35,8 +37,8 @@ npm run dev                  # http://localhost:3000
 
 ## Configuração no Supabase (Authentication > URL Configuration)
 
-- **Site URL:** o domínio final (ex.: `https://simulador.nafazenda.com`)
-- **Redirect URLs:** `https://SEU-DOMINIO/auth/callback` e `http://localhost:3000/auth/callback`
+- **Site URL:** `https://simuladores-nafazenda.vercel.app` (trocar quando houver domínio próprio)
+- **Redirect URLs:** `https://simuladores-nafazenda.vercel.app/auth/callback` e `http://localhost:3000/auth/callback`
 
 ## Variáveis na Vercel
 
