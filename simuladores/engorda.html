@@ -192,6 +192,46 @@ select.qtd:focus{border-color:var(--lime-ink);outline:none;box-shadow:0 0 0 3px 
 .mcard .cab .nm.nm-cor{font-size:15px;padding:10px 12px}
 body.semnome .vazio-card{display:block}
 body.semnome section[aria-labelledby="h-res"],body.semnome section[aria-labelledby="h-contas"],body.semnome section[aria-labelledby="h-cam"],body.semnome section[aria-labelledby="h-det"],body.semnome section[aria-labelledby="h-sens"]{display:none}
+
+/* ---- Botões do topo ---- */
+.acoes{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btn-cheio{background:var(--lime);color:#0b2a1b}
+.btn-cheio:hover{background:#9bf03a}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn:disabled:hover{background:transparent;color:var(--lime)}
+.btn-cheio:disabled:hover{background:var(--lime);color:#0b2a1b}
+.btn-sutil{border-color:rgba(255,255,255,.35);color:#cfe0d3}
+.btn-sutil:hover{background:rgba(255,255,255,.12);color:#fff}
+.print-meta{display:none}
+/* ---- Relatório em PDF (impressão) ---- */
+@media print{
+  @page{size:A4;margin:10mm}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  html,body{background:#fff!important}
+  .nf-barra,.acoes,#pick,#pickInfo,#refBox,.vazio-card,#stratM,p.hint:has(+ #stratWrap),.chips button[aria-pressed="false"]{display:none!important}
+  #stratWrap{display:block!important}
+  header.top{padding-block:16px;margin-bottom:12px}
+  header.top h1{font-size:24px}
+  header.top .lead{font-size:12px}
+  .print-meta{display:block;margin:10px 0 0;color:#fff;font-size:12px;font-weight:700}
+  .wrap{max-width:none;padding-inline:0;padding-block:0}
+  .grid,.two{grid-template-columns:minmax(0,1fr)!important;gap:12px}
+  .stack{gap:12px;margin-top:12px}
+  .card{border:1px solid #d9dbd3;border-radius:10px;padding:14px}
+  .tbl-scroll{overflow:visible!important}
+  table{font-size:10px}
+  th,td{padding:4px 5px}
+  input[type=number],select,.cab .nm{font-size:10px!important;padding:2px 4px!important;min-width:0!important}
+  .strat .cab{min-width:0!important}
+  .strat td input{min-width:0!important;width:100%}
+  .tbl-scroll th:first-child,.tbl-scroll td:first-child{position:static}
+  svg{break-inside:avoid}
+  h2,h3{break-after:avoid}
+  tr{break-inside:avoid}
+  footer{margin-top:12px;font-size:10px}
+  section[aria-labelledby="h-res"],section[aria-labelledby="h-cam"],section[aria-labelledby="h-sens"]{break-before:page}
+  .print-meta{margin-bottom:6px}
+}
 </style>
 </head><body>
 <header class="top">
@@ -199,9 +239,14 @@ body.semnome section[aria-labelledby="h-res"],body.semnome section[aria-labelled
     <div>
       <div class="eyebrow">NaFazenda.com · Do bocado ao hectare</div>
       <h1>Simulador de Engorda nas Águas</h1>
+      <p class="print-meta" id="printMeta"></p>
       <p class="lead">Monte as suas estratégias de engorda a pasto e compare por cabeça, por hectare, por dia e por real investido. Quer ver como funciona? Use o exemplo do treinamento.</p>
     </div>
-    <button class="btn" id="reset" type="button">Ver exemplo do treinamento</button>
+    <div class="acoes">
+      <button class="btn btn-cheio" id="btnPdf" type="button">Salvar em PDF</button>
+      <button class="btn" id="btnNova" type="button">Nova simulação</button>
+      <button class="btn btn-sutil" id="reset" type="button">Ver exemplo do treinamento</button>
+    </div>
   </div>
 </header>
 
@@ -379,13 +424,13 @@ function buildPick(){
     +`<div class="modo" role="radiogroup" aria-label="Começar com"><span>Começar com:</span>`
     +`<label class="${S.modo==='ex'?'on':''}"><input type="radio" name="modo" value="ex" ${S.modo==='ex'?'checked':''}>Números de exemplo</label>`
     +`<label class="${S.modo==='zero'?'on':''}"><input type="radio" name="modo" value="zero" ${S.modo==='zero'?'checked':''}>Em branco</label></div>`
-    +(S.n?'<button type="button" class="lnk" id="zerar">Começar do zero</button>':'');
+    ;
   $('pickInfo').innerHTML=S.n?'Escreva o nome da estratégia em cada cenário (obrigatório) e ajuste os números.':'';
   
 }
 function cabecalho(c,pre){
   const p=pal(c), k=idx(c)+1;
-  return `<div class="cab${isRef(c)?' ref':''}">${isRef(c)?'<span class="refmark">referência</span>':''}`
+  return `<div class="cab">`
     +`<input type="text" class="nm nm-cor${(c.nome||'').trim()?'':' falta'}" id="${pre}n-${c.id}" data-nome="${c.id}" value="${esc(c.nome)}" placeholder="Nome da estratégia *" maxlength="24" required aria-required="true" style="--nc:${p.c};--nt:${p.t}" aria-label="Nome da estratégia ${k} (obrigatório)"></div>`;
 }
 function campo(c,k,l,st,pre){
@@ -445,6 +490,19 @@ document.addEventListener('click',e=>{
     S.n=0; S.cen=[]; S.ref=-1; depois(); const q=$('qtd'); if(q) q.focus();
   }
 });
+const TITULO=document.title;
+$('btnPdf').addEventListener('click',()=>{
+  const A=ATIVOS(), d=new Date(), dt=d.toLocaleDateString('pt-BR'), hr=d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+  $('printMeta').textContent=`Simulação gerada em ${dt} às ${hr}`+(window.__SIM_NOME?` por ${window.__SIM_NOME}`:'')+` · ${A.length} cenário${A.length>1?'s':''}: ${A.map(label).join(', ')}`;
+  document.title=`${TITULO} - ${dt.replace(/\//g,'-')}`; // vira o nome do arquivo
+  window.print();
+});
+window.addEventListener('afterprint',()=>{ document.title=TITULO; });
+$('btnNova').addEventListener('click',()=>{
+  if((S.n||S.cen.length)&&!confirm('Começar uma nova simulação? Os cenários e as premissas voltam ao início.')) return;
+  S=clone(DEF); tabId=0; sId=0; depois();
+  const q=$('qtd'); if(q){ q.scrollIntoView({block:'center',behavior:'smooth'}); setTimeout(()=>q.focus({preventScroll:true}),300); }
+});
 $('reset').addEventListener('click',()=>{ if(S.n&&!confirm('Trocar os seus cenários pelo exemplo do treinamento?')) return; S=clone(EXEMPLO_S); tabId=0; sId=0; depois();});
 function buildChips(){
   $('chips').innerHTML=METRICS.map(([k,l])=>`<button type="button" class="chip" data-m="${k}" aria-pressed="${k===metric}">${l}</button>`).join('');
@@ -502,6 +560,7 @@ function chart(vals,fmt,dir,names){
 function render(){
   const g=S.gen, A=ATIVOS(), n=A.length, names=A.map(label), R={};
   const semNome=A.filter(c=>!(c.nome||'').trim()).length; // o nome da estratégia é obrigatório
+  $('btnPdf').disabled=!A.length||semNome>0; $('btnPdf').title=$('btnPdf').disabled?'Monte os cenários e dê nome às estratégias para gerar o PDF':'';
   document.body.classList.toggle('vazio',!A.length); document.body.classList.toggle('semnome',A.length>0&&semNome>0);
   if(!A.length){ $('vazioMsg').innerHTML='Escolha em <strong>“Quantos cenários você quer simular?”</strong> para ver os resultados aqui.'; return; }
   if(semNome){ $('vazioMsg').innerHTML=`Escreva o <strong>nome da estratégia</strong> em todos os cenários para ver os resultados (${semNome===1?'falta 1':'faltam '+semNome}).`; return; }

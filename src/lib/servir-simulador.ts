@@ -29,7 +29,7 @@ export async function servirSimulador(nome: Simulador, origem: string) {
   <span class="nf-dir"><span class="nf-nome">${nomeUsuario}</span>
     <form method="post" action="/auth/sair" style="margin:0"><button type="submit">Sair</button></form></span>
 </nav>
-<script>window.__SIM_USER=${JSON.stringify(atual.user.id)};</script>`;
+<script>window.__SIM_USER=${JSON.stringify(atual.user.id)};window.__SIM_NOME=${JSON.stringify(atual.perfil?.nome || atual.user.email || '').replace(/</g, '\\u003c')};</script>`;
 
   const html = sims[nome]
     .replace('</head>', '<link rel="icon" href="/favicon.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png"></head>')
