@@ -245,14 +245,34 @@ body.semnome section[aria-labelledby="h-res"],body.semnome section[aria-labelled
   section[aria-labelledby="h-res"],section[aria-labelledby="h-cam"],section[aria-labelledby="h-sens"]{break-before:page}
   .print-meta{margin-bottom:6px}
 }
+
+/* ---- PDF: cabeçalho com logo e chamada final ---- */
+.print-head,.print-cta{display:none}
+@media print{
+  header.top{display:none!important}
+  .print-head{display:flex;align-items:center;gap:20px;background:#00501e;color:#fff;border-radius:12px;padding:18px 24px;margin:0 0 14px}
+  .ph-logo{height:46px;width:auto;flex:none}
+  .ph-sep{width:1px;align-self:stretch;background:rgba(255,255,255,.25);flex:none}
+  .ph-t{margin:0;font-size:22px;font-weight:800;letter-spacing:-.01em;line-height:1.15}
+  .ph-m{margin:6px 0 0;font-size:12px;font-weight:700;color:#e7f0e9}
+  .ph-c{margin:2px 0 0;font-size:11.5px;color:#cfe0d3}
+  .print-cta{display:flex;align-items:center;justify-content:space-between;gap:20px;margin-top:16px;padding:20px 24px;border-radius:12px;background:#eef8df;border:2px solid #86e321;break-inside:avoid}
+  .pc-t{margin:0;font-size:17px;font-weight:800;color:#0b2a1b}
+  .pc-s{margin:4px 0 0;font-size:12px;color:#3f4a43}
+  .pc-btn{flex:none;background:#00501e;color:#fff!important;text-decoration:none;font-weight:800;font-size:14px;padding:12px 20px;border-radius:10px}
+}
 </style>
 </head><body>
+<div class="print-head" aria-hidden="true">
+  <img src="/logo-nafazenda.png" alt="NaFazenda.com" class="ph-logo">
+  <span class="ph-sep"></span>
+  <div><p class="ph-t">Simulação Recria nas Águas</p><p class="ph-m" id="printMeta"></p><p class="ph-c" id="printCen"></p></div>
+</div>
 <header class="top">
   <div class="wrap">
     <div>
       <div class="eyebrow">NaFazenda.com · Meta + Planejamento = Viabilidade</div>
       <h1>Simulador de Recria nas Águas</h1>
-      <p class="print-meta" id="printMeta"></p>
       <p class="lead">Monte as suas estratégias de suplementação na recria e veja o efeito no ciclo completo: recria nas águas mais confinamento. O cocho é avaliado sobre a base de cada estratégia (pasto + sal mineral na mesma lotação); o ciclo, contra a referência que você escolher. Quer ver como funciona? Use o exemplo do treinamento.</p>
     </div>
     <div class="acoes">
@@ -350,6 +370,11 @@ body.semnome section[aria-labelledby="h-res"],body.semnome section[aria-labelled
       </div>
     </section>
   </div>
+
+  <section class="print-cta">
+    <div><p class="pc-t">Quer colocar este planejamento em prática?</p><p class="pc-s">Conheça a NaFazenda.com e veja como podemos ajudar a sua fazenda.</p></div>
+    <a class="pc-btn" href="https://nafazenda.com" target="_blank" rel="noopener">Acessar nafazenda.com →</a>
+  </section>
 
   <footer>
     <span><strong>Modelo de planejamento, não previsão.</strong> Mesmo GMD no confinamento para todas as estratégias (sem ganho compensatório). Não inclui mão de obra, sanidade, estrutura ou impostos, salvo o que você informar em “Outros”.</span>
@@ -556,7 +581,8 @@ document.addEventListener('click',e=>{
 const TITULO=document.title;
 $('btnPdf').addEventListener('click',()=>{
   const A=ATIVOS(), d=new Date(), dt=d.toLocaleDateString('pt-BR'), hr=d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
-  $('printMeta').textContent=`Simulação gerada em ${dt} às ${hr}`+(window.__SIM_NOME?` por ${window.__SIM_NOME}`:'')+` · ${A.length} cenário${A.length>1?'s':''}: ${A.map(label).join(', ')}`;
+  $('printMeta').textContent=`Simulação gerada em ${dt} às ${hr}`+(window.__SIM_NOME?` por ${window.__SIM_NOME}`:'');
+  $('printCen').textContent=`Cenário${A.length>1?'s':''}: ${A.map(label).join(' · ')}`;
   document.title=`${TITULO} - ${dt.replace(/\//g,'-')}`; // vira o nome do arquivo
   window.print();
 });
