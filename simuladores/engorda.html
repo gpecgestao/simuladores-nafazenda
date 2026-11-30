@@ -84,6 +84,47 @@ footer strong{color:var(--ink)}
 .pick label.on{border-color:var(--lime-ink);background:var(--pale);color:var(--ink)}
 .pick input{width:18px;height:18px;accent-color:#00501e;margin:0;cursor:pointer}
 .pick .pick-todas{background:none;border:0;padding:4px 6px;color:var(--lime-ink);font:700 13px var(--f-body);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+
+/* ---- Estratégias e cenários ---- */
+.pick .pk{display:inline-flex;align-items:center;gap:4px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);padding:3px 5px 3px 3px;transition:border-color .15s,background .15s}
+.pick .pk:hover{border-color:var(--lime-ink)}
+.pick .pk.on{border-color:var(--lime-ink);background:var(--pale)}
+.pick .pk label{border:0;background:none;padding:5px 7px}
+.step{display:inline-flex;align-items:center;gap:2px;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:2px}
+.step button{width:26px;height:26px;border-radius:50%;border:0;background:transparent;color:var(--ink);font:800 16px var(--f-body);line-height:1;cursor:pointer}
+.step button:hover:not(:disabled){background:var(--pale)}
+.step button:disabled{opacity:.3;cursor:not-allowed}
+.step b{min-width:16px;text-align:center;font-size:14px}
+.pick-info{font-size:12px;color:var(--muted);margin:-6px 0 12px;font-weight:600}
+#refBox:not(:empty){display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 14px;font-size:13px;font-weight:700;padding:10px 12px;border-radius:12px;background:var(--pale)}
+#refBox select{width:auto;min-width:170px}
+.strat thead th{vertical-align:bottom;text-transform:none;letter-spacing:0}
+.cab{display:flex;flex-direction:column;align-items:stretch;gap:5px;min-width:100px}
+.tg{align-self:flex-start;font-size:11px;font-weight:800;letter-spacing:.03em;padding:2px 8px;border-radius:999px;white-space:nowrap}
+.cab .nm{width:100%;font:700 12px var(--f-body);color:var(--input-ink);background:var(--input);border:1px solid var(--line);border-radius:8px;padding:5px 6px;text-align:left}
+.cab .nm::placeholder{color:var(--faint);font-weight:500}
+.acts{display:flex;gap:4px;justify-content:flex-end}
+.acts button{display:grid;place-items:center;width:28px;height:28px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--muted);cursor:pointer}
+.acts button:hover:not(:disabled){color:var(--ink);border-color:var(--lime-ink)}
+.acts button:disabled{opacity:.35;cursor:not-allowed}
+#stratM{display:none}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:10px;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
+.tabs button{flex:none;font:700 13px var(--f-body);padding:7px 12px;border-radius:999px;border:1px solid var(--line);border-left:5px solid var(--tc);background:var(--bg);color:var(--ink);cursor:pointer}
+.tabs button[aria-selected="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink);border-left-color:var(--tc)}
+.mcard{border:1px solid var(--line);border-radius:14px;padding:12px}
+.mcard .cab{flex-direction:row;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:6px}
+.mcard .cab .nm{flex:1;min-width:120px;font-size:14px;padding:9px 10px}
+.mcard .acts button{width:38px;height:38px}
+.mrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--line)}
+.mrow:last-child{border-bottom:0}
+.mrow label{font-size:13px;font-weight:600;color:var(--muted)}
+.mrow input{width:116px;flex:none}
+@media (max-width:700px){#stratWrap{display:none}#stratM{display:block}}
+/* tabelas: primeira coluna fixa ao rolar para o lado; nomes podem quebrar linha */
+.tbl-scroll th:first-child,.tbl-scroll td:first-child{position:sticky;left:0;z-index:1;background:var(--surface)}
+.tbl-scroll .section-row td{position:static;background:var(--pale)}
+.rank-tbl th,#detail thead th,#contas thead th{white-space:normal;min-width:76px;vertical-align:bottom}
+.cam td{white-space:normal;min-width:86px}
 </style>
 </head><body>
 <header class="top">
@@ -103,10 +144,13 @@ footer strong{color:var(--ink)}
       <h2 id="h-prem">Premissas gerais</h2>
       <div class="fields" id="gen"></div>
       <h2 style="margin-top:22px">Estratégias</h2>
-      <p class="pick-q">Quais estratégias você quer simular?</p>
-      <div class="pick" id="pick" role="group" aria-label="Estratégias para simular"></div>
-      <p class="hint">Só as estratégias marcadas aparecem nos campos e nos resultados. Consumos em % do peso vivo médio. 0,02% de sal mineral equivale a 0,1 kg/dia.</p>
-      <div class="tbl-scroll"><table class="strat" id="strat"></table></div>
+      <p class="pick-q">Quais estratégias você quer simular, e em quantos cenários?</p>
+      <div class="pick" id="pick" role="group" aria-label="Estratégias e cenários"></div>
+      <p class="pick-info" id="pickInfo" aria-live="polite"></p>
+      
+      <p class="hint">Cada cenário é uma coluna: dê um nome e mude só o que for diferente (use <strong>+</strong> ou o botão de duplicar). Até 3 cenários por estratégia e 8 no total. Consumos em % do peso vivo médio. 0,02% de sal mineral equivale a 0,1 kg/dia.</p>
+      <div class="tbl-scroll" id="stratWrap"><table class="strat" id="strat"></table></div>
+      <div id="stratM"></div>
     </section>
 
     <section class="card" aria-labelledby="h-res">
@@ -148,29 +192,71 @@ footer strong{color:var(--ink)}
 
 <script>
 (function(){
-const DEF = {
+const TIPOS=['SM','SPE','Semi','TIP 1,5','TIP 2,0'];
+const BASE=[
+  {gmd:1.1,rc:51,pa:2.0,co:0.02,pr:4.0,ou:0},
+  {gmd:1.5,rc:52,pa:2.0,co:0.5, pr:2.5,ou:0},
+  {gmd:1.5,rc:54,pa:1.5,co:1.0, pr:1.8,ou:0},
+  {gmd:1.5,rc:55,pa:1.0,co:1.5, pr:1.6,ou:0},
+  {gmd:1.5,rc:56,pa:0.5,co:2.0, pr:1.4,ou:0},
+];
+const MAXT=3, MAXC=8; // cenários por estratégia / no total
+const SCOL=['#a7ada7','#2a8c9e','#e8862a','#f2c230','#0f4a2a'], STXT=['#0b2a1b','#fff','#0b2a1b','#0b2a1b','#fff'];
+const DEF={
   gen:{Pi:420,Ps:580,Gd:350,Ag:5,Ac:37.5,Ef:40,Sc:10,Psoja:150,Dm:30},
-  st:[
-    {nome:'SM',  gmd:1.1,rc:51,pa:2.0,co:0.02,pr:4.0,ou:0},
-    {nome:'SPE', gmd:1.5,rc:52,pa:2.0,co:0.5, pr:2.5,ou:0},
-    {nome:'Semi',gmd:1.5,rc:54,pa:1.5,co:1.0, pr:1.8,ou:0},
-    {nome:'TIP 1,5',gmd:1.5,rc:55,pa:1.0,co:1.5,pr:1.6,ou:0},
-    {nome:'TIP 2,0',gmd:1.5,rc:56,pa:0.5,co:2.0,pr:1.4,ou:0},
-  ],
-  sel:[true,true,true,true,true]};
+  cen:BASE.map((b,t)=>({id:t+1,tipo:t,nome:'',...b})),
+  ativo:[true,true,true,true,true]};
 const GEN = [
   ['Pi','Peso de entrada','kg',1],['Ps','Peso de saída','kg',1],
   ['Gd','Boi gordo','R$/@',1],['Ag','Ágio da reposição','%',0.5],
   ['Ac','Acúmulo do pasto','kg MS/ha/dia',0.5],['Ef','Eficiência de pastejo','%',1],
   ['Sc','Arrendamento','sc soja/ha/ano',0.5],['Psoja','Preço da soja','R$/sc',1]];
 const ST = [['gmd','GMD (kg/dia)',0.05],['rc','Rendimento (%)',0.5],['pa','Pasto (% PV)',0.1],['co','Cocho (% PV)',0.1],['pr','Cocho (R$/kg)',0.1],['ou','Outros (R$/cab/dia)',0.1]];
-const KEY='sim-aguas'+(window.__SIM_USER?':'+window.__SIM_USER:'');
-let S = JSON.parse(JSON.stringify(DEF));
-try{const s=localStorage.getItem(KEY); if(s){const o=JSON.parse(s); if(o&&o.gen&&o.st&&o.st.length===5) S=o;}}catch(e){}
-if(!Array.isArray(S.sel)||S.sel.length!==5) S.sel=[true,true,true,true,true];
-if(!S.sel.some(Boolean)) S.sel[0]=true;
-const SEL=()=>S.st.map((_,i)=>i).filter(i=>S.sel[i]);   // estratégias marcadas
-let metric='rha', sIdx=4;
+const U=window.__SIM_USER?':'+window.__SIM_USER:'';
+const KEY='sim-engorda-v3'+U, KEY_OLD='sim-aguas'+U;
+const clone=o=>JSON.parse(JSON.stringify(o));
+
+// Carrega o que o usuário salvou (inclui a versão antiga, com 5 estratégias fixas)
+function carregar(){
+  try{
+    const o=JSON.parse(localStorage.getItem(KEY)||'null');
+    if(o&&o.gen&&Array.isArray(o.cen)&&o.cen.length&&Array.isArray(o.ativo)) return o;
+    const v=JSON.parse(localStorage.getItem(KEY_OLD)||'null');
+    if(v&&v.gen&&Array.isArray(v.st)&&v.st.length===5){
+      return {gen:{...DEF.gen,...v.gen},
+        cen:v.st.map((s,t)=>{const c={id:t+1,tipo:t,nome:(s.nome&&s.nome!==TIPOS[t])?s.nome:'',...BASE[t]}; Object.keys(BASE[t]).forEach(k=>{if(typeof s[k]==='number')c[k]=s[k];}); return c;}),
+        ativo:(Array.isArray(v.sel)&&v.sel.length===5)?v.sel:[true,true,true,true,true]};
+    }
+  }catch(e){}
+  return clone(DEF);
+}
+let S=carregar();
+let metric='rha', sId=0, tabId=0, aviso='';
+
+const byId=id=>S.cen.find(c=>c.id===id);
+const doTipo=t=>S.cen.filter(c=>c.tipo===t);
+const ATIVOS=()=>S.cen.map((c,i)=>[c,i]).filter(([c])=>S.ativo[c.tipo]).sort((a,b)=>a[0].tipo-b[0].tipo||a[1]-b[1]).map(([c])=>c);
+const total=()=>ATIVOS().length;
+const nextId=()=>Math.max(0,...S.cen.map(c=>c.id))+1;
+const label=c=>TIPOS[c.tipo]+(c.nome&&c.nome.trim()?' · '+c.nome.trim():'');
+const curto=(s,n)=>s.length>n?s.slice(0,n-1)+'…':s;
+const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[ch]);
+
+function normalizar(){
+  S.cen=(Array.isArray(S.cen)?S.cen:[]).filter(c=>c&&typeof c.id==='number'&&c.tipo>=0&&c.tipo<5);
+  for(let t=0;t<5;t++){
+    if(!doTipo(t).length) S.cen.push({id:nextId(),tipo:t,nome:'',...BASE[t]});
+    while(doTipo(t).length>MAXT){const l=doTipo(t); S.cen.splice(S.cen.indexOf(l[l.length-1]),1);}
+  }
+  S.cen.forEach(c=>{Object.keys(BASE[c.tipo]).forEach(k=>{if(typeof c[k]!=='number'||!isFinite(c[k]))c[k]=BASE[c.tipo][k];}); if(typeof c.nome!=='string')c.nome='';});
+  if(!Array.isArray(S.ativo)||S.ativo.length!==5) S.ativo=[true,true,true,true,true];
+  if(!S.ativo.some(Boolean)) S.ativo[0]=true;
+  while(total()>MAXC){const t=S.ativo.lastIndexOf(true); if(t<=0)break; S.ativo[t]=false;}
+  const A=ATIVOS();
+  if(!A.some(c=>c.id===tabId)) tabId=A[0].id;
+  if(!A.some(c=>c.id===sId)) sId=A[A.length-1].id;
+}
+normalizar();
 
 const nf=(d)=>new Intl.NumberFormat('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
 const R0=nf(0),R2=nf(2),N1=nf(1),N2=nf(2);
@@ -211,95 +297,181 @@ const DETAIL=[
 
 const $=id=>document.getElementById(id);
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+const estreito=()=>window.matchMedia('(max-width:700px)').matches;
 
+const IC_DUP='<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>';
+const IC_DEL='<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>';
+
+function buildPick(){
+  const tot=total();
+  $('pick').innerHTML=TIPOS.map((nm,t)=>{const on=S.ativo[t], n=doTipo(t).length;
+    return `<div class="pk${on?' on':''}"><label><input type="checkbox" data-pick="${t}" ${on?'checked':''}>${nm}</label>`
+      +(on?`<span class="step"><button type="button" data-menos="${t}" ${n<=1?'disabled':''} aria-label="Um cenário a menos de ${nm}">−</button><b title="${n} cenário${n>1?'s':''}">${n}</b><button type="button" data-mais="${t}" ${(n>=MAXT||tot>=MAXC)?'disabled':''} aria-label="Um cenário a mais de ${nm}">+</button></span>`:'')
+      +'</div>';}).join('')
+    +(S.ativo.every(Boolean)?'':'<button type="button" class="pick-todas" id="pickAll">Marcar todas</button>');
+  $('pickInfo').innerHTML=`${tot} de ${MAXC} cenários`+(aviso?` · <span class="neg">${aviso}</span>`:'');
+}
+function cabecalho(c,pre){
+  const n=doTipo(c.tipo).length, podeDup=n<MAXT&&total()<MAXC;
+  return `<div class="cab"><span class="tg" style="background:${SCOL[c.tipo]};color:${STXT[c.tipo]}">${TIPOS[c.tipo]}</span>`
+    +`<input type="text" class="nm" id="${pre}n-${c.id}" data-nome="${c.id}" value="${esc(c.nome)}" placeholder="${n>1?'Nome do cenário':'Nome (opcional)'}" maxlength="24" aria-label="Nome do cenário de ${TIPOS[c.tipo]}">`
+    +`<span class="acts"><button type="button" data-dup="${c.id}" ${podeDup?'':'disabled'} title="Duplicar cenário" aria-label="Duplicar cenário">${IC_DUP}</button>`
+    +(n>1?`<button type="button" data-del="${c.id}" title="Remover cenário" aria-label="Remover cenário">${IC_DEL}</button>`:'')+'</span></div>';
+}
+function campo(c,k,l,st,pre){
+  return `<input type="number" id="${pre}s-${k}-${c.id}" data-s="${k}" data-cid="${c.id}" step="${st}" value="${c[k]}" aria-label="${l}, ${esc(label(c))}">`;
+}
 function buildInputs(){
   $('gen').innerHTML=GEN.map(([k,l,u,st])=>`<div class="field"><label for="g-${k}">${l} <span class="unit">${u}</span></label><input type="number" id="g-${k}" data-g="${k}" step="${st}" value="${S.gen[k]}"></div>`).join('');
   buildPick();
-  let h='<thead><tr><th></th>'+S.st.map((s,j)=>!S.sel[j]?'':`<th><input type="text" id="n-${j}" data-n="${j}" value="${s.nome}" aria-label="Nome da estratégia ${j+1}" style="width:78px;font:800 13px var(--f-body);color:var(--input-ink);background:var(--input);border:1px solid var(--line);border-radius:8px;padding:6px 7px;text-align:center"></th>`).join('')+'</tr></thead><tbody>';
-  h+=ST.map(([k,l,st])=>`<tr><td>${l}</td>`+S.st.map((s,j)=>!S.sel[j]?'':`<td><input type="number" id="s-${k}-${j}" data-s="${k}" data-j="${j}" step="${st}" value="${s[k]}" aria-label="${l}, ${s.nome}"></td>`).join('')+'</tr>').join('');
+  const A=ATIVOS();
+  let h='<thead><tr><th></th>'+A.map(c=>`<th>${cabecalho(c,'')}</th>`).join('')+'</tr></thead><tbody>';
+  h+=ST.map(([k,l,st])=>`<tr><td>${l}</td>`+A.map(c=>`<td>${campo(c,k,l,st,'')}</td>`).join('')+'</tr>').join('');
   $('strat').innerHTML=h+'</tbody>';
+  const c=byId(tabId)||A[0];
+  let m='<div class="tabs" role="tablist" aria-label="Cenários">'+A.map(x=>`<button type="button" role="tab" data-tab="${x.id}" aria-selected="${x.id===c.id}" style="--tc:${SCOL[x.tipo]}">${esc(label(x))}</button>`).join('')+'</div>';
+  m+='<div class="mcard">'+cabecalho(c,'m')+ST.map(([k,l,st])=>`<div class="mrow"><label for="ms-${k}-${c.id}">${l}</label>${campo(c,k,l,st,'m')}</div>`).join('')+'</div>';
+  $('stratM').innerHTML=m;
+}
+function rotulos(){
+  document.querySelectorAll('[data-tab]').forEach(b=>{const c=byId(+b.dataset.tab); if(c) b.textContent=label(c);});
+  buildSelect();
+}
+function gemeos(t){
+  const sel=t.dataset.cid?`[data-cid="${t.dataset.cid}"][data-s="${t.dataset.s}"]`:`[data-nome="${t.dataset.nome}"]`;
+  document.querySelectorAll(sel).forEach(el=>{ if(el!==t) el.value=t.value; });
+}
+function depois(){ normalizar(); save(); buildInputs(); buildChips(); buildSelect(); render(); }
+function duplicar(id){
+  const c=byId(id); if(!c) return; const n=doTipo(c.tipo).length; aviso='';
+  if(n>=MAXT){ aviso=`Máximo de ${MAXT} cenários por estratégia.`; buildPick(); return; }
+  if(total()>=MAXC){ aviso=`Limite de ${MAXC} cenários no total.`; buildPick(); return; }
+  const novo={...clone(c),id:nextId(),nome:'Cenário '+(n+1)};
+  const l=doTipo(c.tipo); S.cen.splice(S.cen.indexOf(l[l.length-1])+1,0,novo); tabId=novo.id; depois();
+}
+function remover(id){
+  const c=byId(id); if(!c||doTipo(c.tipo).length<=1) return; aviso='';
+  S.cen.splice(S.cen.indexOf(c),1); depois();
 }
 const ADJ={gmd:-0.2,rc:-2,pr:20,Gd:-50,pa:0.6,Ac:-20};
-function buildPick(){
-  $('pick').innerHTML=S.st.map((s,j)=>`<label class="${S.sel[j]?'on':''}"><input type="checkbox" data-pick="${j}" ${S.sel[j]?'checked':''}>${s.nome}</label>`).join('')
-    +(S.sel.every(Boolean)?'':'<button type="button" class="pick-todas" id="pickAll">Marcar todas</button>');
-}
-function afterPick(){
-  if(!S.sel[sIdx]) sIdx=SEL()[SEL().length-1];
-  save(); buildInputs(); buildSelect(); render();
-}
-document.addEventListener('change',e=>{
-  const t=e.target; if(t.dataset.pick===undefined) return;
-  const j=+t.dataset.pick; S.sel[j]=t.checked;
-  if(!S.sel.some(Boolean)){ S.sel[j]=true; t.checked=true; return; } // sempre pelo menos uma
-  afterPick();
-});
-$('pick').addEventListener('click',e=>{ if(e.target.id==='pickAll'){ S.sel=S.sel.map(()=>true); afterPick(); } });
 document.addEventListener('input',e=>{
   const t=e.target, v=parseFloat(t.value);
   if(t.dataset.g){ if(!isFinite(v))return; S.gen[t.dataset.g]=v; }
-  else if(t.dataset.s){ if(!isFinite(v))return; S.st[+t.dataset.j][t.dataset.s]=v; }
-  else if(t.dataset.n!==undefined){ S.st[+t.dataset.n].nome=t.value||('E'+(+t.dataset.n+1)); buildSelect(); buildPick(); }
+  else if(t.dataset.cid){ if(!isFinite(v))return; const c=byId(+t.dataset.cid); if(!c)return; c[t.dataset.s]=v; gemeos(t); }
+  else if(t.dataset.nome){ const c=byId(+t.dataset.nome); if(!c)return; c.nome=t.value; gemeos(t); rotulos(); }
   else if(t.dataset.adj){ ADJ[t.dataset.adj]=isFinite(v)?v:0; }
   else return;
   const id=t.id, pos=t.selectionStart; save(); render();
   const el=id&&document.getElementById(id); if(el&&el!==t){el.focus(); try{el.setSelectionRange(pos,pos)}catch(_){}}
 });
-$('reset').addEventListener('click',()=>{S=JSON.parse(JSON.stringify(DEF)); save(); buildInputs(); buildSelect(); render();});
+document.addEventListener('change',e=>{
+  const t=e.target; if(t.dataset.pick===undefined) return;
+  const k=+t.dataset.pick; aviso='';
+  if(t.checked){
+    if(total()+doTipo(k).length>MAXC){ t.checked=false; aviso=`Limite de ${MAXC} cenários: remova algum antes de marcar ${TIPOS[k]}.`; buildPick(); return; }
+    S.ativo[k]=true;
+  } else {
+    S.ativo[k]=false;
+    if(!S.ativo.some(Boolean)){ S.ativo[k]=true; t.checked=true; return; } // sempre pelo menos uma
+  }
+  depois();
+});
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b) return; const d=b.dataset;
+  if(d.dup) duplicar(+d.dup);
+  else if(d.del) remover(+d.del);
+  else if(d.mais!==undefined){ const l=doTipo(+d.mais); duplicar(l[l.length-1].id); }
+  else if(d.menos!==undefined){ const l=doTipo(+d.menos); remover(l[l.length-1].id); }
+  else if(d.tab){ tabId=+d.tab; buildInputs(); const tb=document.querySelector(`[data-tab="${d.tab}"]`); if(tb){ tb.focus(); tb.scrollIntoView({block:'nearest',inline:'nearest'}); } }
+  else if(b.id==='pickAll'){
+    aviso='';
+    for(let t=0;t<5;t++){ if(S.ativo[t]) continue; if(total()+doTipo(t).length<=MAXC) S.ativo[t]=true; else aviso=`Nem todas couberam no limite de ${MAXC} cenários.`; }
+    depois();
+  }
+});
+$('reset').addEventListener('click',()=>{S=clone(DEF); tabId=0; sId=0; aviso=''; depois();});
 
 function buildChips(){
   $('chips').innerHTML=METRICS.map(([k,l])=>`<button type="button" class="chip" data-m="${k}" aria-pressed="${k===metric}">${l}</button>`).join('');
   $('chips').onclick=e=>{const b=e.target.closest('.chip'); if(!b)return; metric=b.dataset.m; buildChips(); render();};
 }
 function buildSelect(){
-  if(!S.sel[sIdx]) sIdx=SEL()[SEL().length-1];
-  $('sSel').innerHTML=S.st.map((s,j)=>!S.sel[j]?'':`<option value="${j}" ${j===sIdx?'selected':''}>${s.nome}</option>`).join('');
+  $('sSel').innerHTML=ATIVOS().map(c=>`<option value="${c.id}" ${c.id===sId?'selected':''}>${esc(label(c))}</option>`).join('');
 }
-$('sSel').addEventListener('change',e=>{sIdx=+e.target.value; render();});
-
+$('sSel').addEventListener('change',e=>{sId=+e.target.value; render();});
 function ranks(vals,dir){const s=vals.map((v,i)=>[v,i]).sort((a,b)=>dir>0?b[0]-a[0]:a[0]-b[0]); const r=[]; s.forEach(([,i],k)=>r[i]=k+1); return r;}
 
+// Barras em pé com poucos cenários no computador; deitadas no celular ou com muitos cenários
 function chart(vals,fmt,dir,names){
-  const W=640,H=300,top=36,bot=40,left=8,right=8, n=vals.length, slot=(W-left-right)/n, bw=Math.min(84,slot*0.62);
-  const max=Math.max(0,...vals), min=Math.min(0,...vals), span=(max-min)||1, ph=H-top-bot;
-  const y0=top+ph*max/span; const r=ranks(vals,dir);
-  let s=`<line x1="${left}" x2="${W-right}" y1="${y0}" y2="${y0}" stroke="var(--line)" stroke-width="2"/>`;
-  vals.forEach((v,i)=>{
-    const h=Math.abs(v)/span*ph, x=left+slot*i+(slot-bw)/2, y=v>=0?y0-h:y0;
-    const fill=r[i]===1?'var(--lime)':(v<0?'var(--bad)':'var(--bar)');
-    s+=`<rect class="bar" x="${x}" y="${y}" width="${bw}" height="${Math.max(h,1)}" rx="8" fill="${fill}"/>`;
-    const ly=v>=0?y-10:y+h+20;
-    s+=`<text x="${x+bw/2}" y="${ly}" text-anchor="middle" font-size="15" font-weight="800" fill="${v<0?'var(--bad)':'var(--ink)'}">${fmt(v)}</text>`;
-    s+=`<text x="${x+bw/2}" y="${H-12}" text-anchor="middle" font-size="14" font-weight="700" fill="var(--muted)">${names[i]}</text>`;
-  });
+  const r=ranks(vals,dir), n=vals.length, nar=estreito(), longo=Math.max(...names.map(s=>s.length));
+  const fill=i=>r[i]===1?'var(--lime)':(vals[i]<0?'var(--bad)':'var(--bar)');
+  let s='';
+  if(!nar&&n<=5&&longo<=12){
+    const W=640,H=300,top=36,bot=40,left=8,right=8,slot=(W-left-right)/n,bw=Math.min(84,slot*0.62);
+    const max=Math.max(0,...vals),min=Math.min(0,...vals),span=(max-min)||1,ph=H-top-bot,y0=top+ph*max/span;
+    $('chart').setAttribute('viewBox',`0 0 ${W} ${H}`);
+    s=`<line x1="${left}" x2="${W-right}" y1="${y0}" y2="${y0}" stroke="var(--line)" stroke-width="2"/>`;
+    vals.forEach((v,i)=>{
+      const h=Math.abs(v)/span*ph,x=left+slot*i+(slot-bw)/2,y=v>=0?y0-h:y0;
+      s+=`<rect class="bar" x="${x}" y="${y}" width="${bw}" height="${Math.max(h,1)}" rx="8" fill="${fill(i)}"/>`;
+      const ly=v>=0?y-10:y+h+20;
+      s+=`<text x="${x+bw/2}" y="${ly}" text-anchor="middle" font-size="15" font-weight="800" fill="${v<0?'var(--bad)':'var(--ink)'}">${fmt(v)}</text>`;
+      s+=`<text x="${x+bw/2}" y="${H-12}" text-anchor="middle" font-size="14" font-weight="700" fill="var(--muted)">${esc(names[i])}</text>`;
+    });
+  } else if(nar){
+    // celular: nome inteiro em cima de cada barra
+    const W=360, Rv=84, rowH=46, top=4, H=top+n*rowH, chars=40;
+    const max=Math.max(0,...vals),min=Math.min(0,...vals),span=(max-min)||1, X=v=>(v-min)/span*(W-Rv), x0=X(0);
+    $('chart').setAttribute('viewBox',`0 0 ${W} ${H}`);
+    vals.forEach((v,i)=>{
+      const y=top+i*rowH, by=y+20, bh=18, xa=Math.min(X(v),x0), w=Math.max(Math.abs(X(v)-x0),1);
+      s+=`<text x="0" y="${y+13}" font-size="13" font-weight="700" fill="${r[i]===1?'var(--lime-ink)':'var(--muted)'}">${esc(curto(names[i],chars))}</text>`;
+      s+=`<rect class="bar" x="${xa}" y="${by}" width="${w}" height="${bh}" rx="5" fill="${fill(i)}"/>`;
+      s+=`<text x="${v>=0?xa+w+6:xa-6}" y="${by+14}" text-anchor="${v>=0?'start':'end'}" font-size="13" font-weight="800" fill="${v<0?'var(--bad)':'var(--ink)'}">${fmt(v)}</text>`;
+    });
+    if(min<0) s+=`<line x1="${x0}" x2="${x0}" y1="0" y2="${H}" stroke="var(--line)" stroke-width="2"/>`;
+  } else {
+    const W=nar?360:640, L=nar?128:210, Rv=nar?78:110, rowH=nar?34:40, top=8, H=top+n*rowH+4, chars=nar?17:28;
+    const max=Math.max(0,...vals),min=Math.min(0,...vals),span=(max-min)||1, X=v=>L+(v-min)/span*(W-L-Rv), x0=X(0);
+    $('chart').setAttribute('viewBox',`0 0 ${W} ${H}`);
+    s=`<line x1="${x0}" x2="${x0}" y1="${top-4}" y2="${H-2}" stroke="var(--line)" stroke-width="2"/>`;
+    vals.forEach((v,i)=>{
+      const y=top+i*rowH, bh=rowH-12, xa=Math.min(X(v),x0), w=Math.max(Math.abs(X(v)-x0),1);
+      s+=`<text x="${L-8}" y="${y+bh/2+5}" text-anchor="end" font-size="13" font-weight="700" fill="var(--muted)"><title>${esc(names[i])}</title>${esc(curto(names[i],chars))}</text>`;
+      s+=`<rect class="bar" x="${xa}" y="${y}" width="${w}" height="${bh}" rx="6" fill="${fill(i)}"/>`;
+      s+=`<text x="${v>=0?xa+w+6:xa-6}" y="${y+bh/2+5}" text-anchor="${v>=0?'start':'end'}" font-size="13" font-weight="800" fill="${v<0?'var(--bad)':'var(--ink)'}">${fmt(v)}</text>`;
+    });
+  }
   $('chart').innerHTML=s;
 }
 
 function render(){
-  const g=S.gen, res=S.st.map(s=>model(g,s)), I=SEL(), n=I.length, names=I.map(i=>S.st[i].nome);
-  const M=METRICS.find(m=>m[0]===metric), vals=I.map(i=>res[i][metric]), r=ranks(vals,M[3]), bk=r.indexOf(1);
-  $('vBig').textContent=M[2](vals[bk]); $('vWho').textContent=names[bk]; $('vLab').textContent=n>1?'Melhor':'Estratégia'; $('vHint').textContent=M[4];
+  const g=S.gen, A=ATIVOS(), n=A.length, names=A.map(label), R={};
+  S.cen.forEach(c=>{R[c.id]=model(g,c);});
+  const M=METRICS.find(m=>m[0]===metric), vals=A.map(c=>R[c.id][metric]), r=ranks(vals,M[3]), bk=r.indexOf(1);
+  $('vBig').textContent=M[2](vals[bk]); $('vWho').textContent=names[bk]; $('vLab').textContent=n>1?'Melhor':'Cenário'; $('vHint').textContent=M[4];
   chart(vals,M[2],M[3],names);
-  // ranking entre as marcadas
-  let h='<thead><tr><th>Unidade</th>'+names.map(x=>`<th>${x}</th>`).join('')+'<th>Melhor</th></tr></thead><tbody>';
+  // ranking entre os cenários
+  let h='<thead><tr><th>Unidade</th>'+names.map(x=>`<th>${esc(x)}</th>`).join('')+'<th>Melhor</th></tr></thead><tbody>';
   const firsts={};
-  METRICS.forEach(([k,l,,dir])=>{const rr=ranks(I.map(i=>res[i][k]),dir); rr.forEach((v,q)=>{(firsts[q]=firsts[q]||[]).push(v)});
-    h+=`<tr><td>${l}</td>`+rr.map(v=>`<td><span class="rank ${v===1?'r1':(v===n&&n>1)?'r5':''}">${v}º</span></td>`).join('')+`<td>${names[rr.indexOf(1)]}</td></tr>`;});
+  METRICS.forEach(([k,l,,dir])=>{const rr=ranks(A.map(c=>R[c.id][k]),dir); rr.forEach((v,q)=>{(firsts[q]=firsts[q]||[]).push(v)});
+    h+=`<tr><td>${l}</td>`+rr.map(v=>`<td><span class="rank ${v===1?'r1':(v===n&&n>1)?'r5':''}">${v}º</span></td>`).join('')+`<td>${esc(names[rr.indexOf(1)])}</td></tr>`;});
   $('rank').innerHTML=n>1?h+'</tbody>':'';
-  const swing=n>=3?Object.entries(firsts).filter(([,a])=>a.includes(1)&&a.includes(n)).map(([q])=>names[q]):[];
-  $('insight').innerHTML=n===1?`Você está simulando só <strong>${names[0]}</strong>. Marque outras estratégias em “Estratégias” para comparar.`
+  const swing=n>=3?Object.entries(firsts).filter(([,a])=>a.includes(1)&&a.includes(n)).map(([q])=>esc(names[q])):[];
+  $('insight').innerHTML=n===1?`Você está simulando só <strong>${esc(names[0])}</strong>. Marque outras estratégias ou crie mais cenários em “Estratégias” para comparar.`
     :swing.length?`<strong>${swing.join(' e ')}</strong> aparece${swing.length>1?'m':''} em 1º numa unidade e em último em outra. A pergunta não é qual estratégia é a melhor, e sim qual é a sua restrição: terra, capital ou tempo.`
-    :'Mude a unidade de resultado acima e observe como a ordem das estratégias muda.';
-  // detalhe (só as marcadas)
-  let d='<thead><tr><th>Indicador</th>'+names.map(x=>`<th>${x}</th>`).join('')+'<th>Unidade</th></tr></thead><tbody>';
+    :'Mude a unidade de resultado acima e observe como a ordem dos cenários muda.';
+  // cálculo completo
+  let d='<thead><tr><th>Indicador</th>'+names.map(x=>`<th>${esc(x)}</th>`).join('')+'<th>Unidade</th></tr></thead><tbody>';
   DETAIL.forEach(row=>{
     if(row[0]==='§'){d+=`<tr class="section-row"><td colspan="${n+2}">${row[1]}</td></tr>`;return;}
     const [k,l,u,f,key]=row;
-    d+=`<tr class="${key?'key':''}"><td>${l}</td>`+I.map(i=>{const x=res[i]; return `<td class="num ${x[k]<0?'neg':''}">${f(x[k])}</td>`;}).join('')+`<td style="color:var(--faint);font-size:12px">${u}</td></tr>`;
+    d+=`<tr class="${key?'key':''}"><td>${l}</td>`+A.map(c=>{const x=R[c.id]; return `<td class="num ${x[k]<0?'neg':''}">${f(x[k])}</td>`;}).join('')+`<td style="color:var(--faint);font-size:12px">${u}</td></tr>`;
   });
   $('detail').innerHTML=d+'</tbody>';
-  // sensitivity
-  const s=S.st[sIdx], base=model(g,s).rha;
+  // sensibilidade
+  if(!A.some(c=>c.id===sId)){ sId=A[A.length-1].id; buildSelect(); }
+  const s=byId(sId), base=model(g,s).rha;
   const SC=[['Base','',null,null,{}],
     ['GMD menor que o planejado','gmd','kg/dia',0.05,{gmd:s.gmd+ADJ.gmd}],
     ['Rendimento de carcaça menor','rc','p.p.',0.5,{rc:s.rc+ADJ.rc}],
@@ -314,13 +486,14 @@ function render(){
       <td class="num ${v<0?'neg':''}">${money(v)}</td><td class="num ${dlt<0?'neg':''}">${k?money(dlt):''}</td><td class="num ${dlt<0?'neg':''}">${k&&base?pct(dlt/Math.abs(base)):''}</td></tr>`;
   });
   $('sens').innerHTML=t+'</tbody>';
-  // heat
+  // mapa
   const gmds=[0.9,1.0,1.1,1.2,1.3,1.4,1.5,1.6,1.7], prices=[290,310,330,350,370,390,410,430];
   const cells=prices.map(p=>gmds.map(gm=>model(g,s,{gmd:gm,Gd:p}).rha)); const mx=Math.max(...cells.flat().map(Math.abs))||1;
   let hm='<thead><tr><th>R$/@ ↓ · GMD →</th>'+gmds.map(x=>`<th>${N1.format(x)}</th>`).join('')+'</tr></thead><tbody>';
   cells.forEach((row,i)=>{hm+=`<tr><td>R$ ${prices[i]}</td>`+row.map(v=>{const a=Math.min(1,Math.abs(v)/mx)*0.55+0.08; const c=v>=0?`rgba(134,227,33,${a})`:`rgba(224,87,42,${a})`; return `<td style="background:${c}">${R0.format(Math.round(v/10)*10)}</td>`;}).join('')+'</tr>';});
   $('heat').innerHTML=hm+'</tbody>';
 }
+try{ window.matchMedia('(max-width:700px)').addEventListener('change',()=>render()); }catch(e){}
 buildInputs(); buildChips(); buildSelect(); render();
 })();
 </script>
