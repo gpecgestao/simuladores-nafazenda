@@ -268,7 +268,8 @@ const GEN = [
   ['Sc','Arrendamento','sc soja/ha/ano',0.5],['Psoja','Preço da soja','R$/sc',1]];
 const ST = [['gmd','GMD (kg/dia)',0.05],['rc','Rendimento (%)',0.5],['pa','Pasto (% PV)',0.1],['co','Cocho (% PV)',0.1],['pr','Cocho (R$/kg)',0.1],['ou','Outros (R$/cab/dia)',0.1]];
 const U=window.__SIM_USER?':'+window.__SIM_USER:'';
-const KEY='sim-engorda-v4'+U, KEY_V3='sim-engorda-v3'+U, KEY_OLD='sim-aguas'+U;
+const KEY='sim-engorda-v5'+U, KEY_V3='sim-engorda-v3'+U, KEY_OLD='sim-aguas'+U;
+try{[KEY_OLD,KEY_V3,'sim-engorda-v4'+U].forEach(k=>localStorage.removeItem(k));}catch(e){} // versões antigas não são mais carregadas
 const clone=o=>JSON.parse(JSON.stringify(o));
 
 // Carrega o que o usuário salvou, convertendo as versões anteriores
@@ -281,9 +282,9 @@ function carregar(){
   try{
     const o=JSON.parse(localStorage.getItem(KEY)||'null');
     if(o&&o.gen&&Array.isArray(o.est)&&Array.isArray(o.cen)) return o;
-    const v3=JSON.parse(localStorage.getItem(KEY_V3)||'null');
+    const v3=null;
     if(v3&&v3.gen&&Array.isArray(v3.cen)&&v3.cen.length) return deV3(v3);
-    const v=JSON.parse(localStorage.getItem(KEY_OLD)||'null');
+    const v=null;
     if(v&&v.gen&&Array.isArray(v.st)&&v.st.length===5){
       return deV3({gen:v.gen,
         cen:v.st.map((s,t)=>{const c={id:t+1,tipo:t,nome:(s.nome&&s.nome!==EXEMPLO[t])?s.nome:'',...BASE[t]}; CAMPOS.forEach(k=>{if(typeof s[k]==='number')c[k]=s[k];}); return c;}),
@@ -388,7 +389,7 @@ function buildPick(){
       +'</div>';}).join('')+'</div>';
   if(addAberto){
     h+=`<div class="add-est"><p class="add-t">${S.est.length?'Nova estratégia':'Comece adicionando uma estratégia'}</p>`
-      +`<input type="text" id="novoNome" list="sugestoes" value="${esc(novoNome)}" maxlength="24" placeholder="Nome (ex.: Semi, TIP 1,5)" aria-label="Nome da nova estratégia"><datalist id="sugestoes">${EXEMPLO.map(n=>`<option value="${n}">`).join('')}</datalist>`
+      +`<input type="text" id="novoNome" value="${esc(novoNome)}" maxlength="24" placeholder="Nome da nova estratégia" aria-label="Nome da nova estratégia">`
       +`<p class="add-s">Começar com:</p><div class="add-base" role="radiogroup" aria-label="Começar com">`
       +`<label class="${novoModo==='ex'?'on':''}"><input type="radio" name="novoModo" value="ex" ${novoModo==='ex'?'checked':''}>Números de exemplo</label>`
       +`<label class="${novoModo==='zero'?'on':''}"><input type="radio" name="novoModo" value="zero" ${novoModo==='zero'?'checked':''}>Em branco</label></div>`
