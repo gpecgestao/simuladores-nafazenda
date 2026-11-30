@@ -184,6 +184,18 @@ body.vazio section[aria-labelledby="h-res"],body.vazio section[aria-labelledby="
 body.vazio #stratWrap,body.vazio #stratM{display:none!important}
 .vazio-txt{margin:0;padding:28px 20px;border:1.5px dashed var(--line);border-radius:14px;text-align:center;color:var(--muted);font-size:15px;line-height:1.5}
 .add-dica{margin:8px 0 0;font-size:12px;color:var(--muted)}
+
+/* ---- Quantos cenários (1 a 5) ---- */
+.qtd-l{display:block;font-size:18px;font-weight:800;letter-spacing:-.01em;margin:0 0 10px;color:var(--ink)}
+select.qtd{display:block;width:100%;max-width:300px;font:700 16px var(--f-body);color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;text-align:left;cursor:pointer}
+select.qtd:focus{border-color:var(--lime-ink);outline:none;box-shadow:0 0 0 3px var(--pale)}
+.modo{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:14px 0 2px;font-size:13px;font-weight:600;color:var(--muted)}
+.modo label{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border:1px solid var(--line);border-radius:999px;font-weight:700;color:var(--ink);cursor:pointer;background:var(--bg)}
+.modo label.on{border-color:var(--lime-ink);background:var(--pale)}
+.modo input{accent-color:#00501e;margin:0}
+#zerar{margin-top:10px}
+.cab .nm{font-size:13px}
+.strat .cab{min-width:132px}
 </style>
 </head><body>
 <header class="top">
@@ -205,11 +217,10 @@ body.vazio #stratWrap,body.vazio #stratM{display:none!important}
       <h2 style="margin-top:22px">Confinamento depois da recria</h2>
       <div class="fields" id="conf"></div>
       <h2 style="margin-top:22px">Estratégias</h2>
-      <p class="pick-q">Monte as estratégias que você quer simular.</p>
       <div class="pick" id="pick" role="group" aria-label="Estratégias e cenários"></div>
       <p class="pick-info" id="pickInfo" aria-live="polite"></p>
       <div id="refBox"></div>
-      <p class="hint">Cada cenário é uma coluna: dê um nome e mude só o que for diferente. Use <strong>+</strong> para criar mais cenários da mesma estratégia e <strong>+ Adicionar estratégia</strong> para incluir outra (com números de exemplo ou em branco). <strong>GMD base</strong> = o que o pasto + sal mineral daria na lotação daquela estratégia; o adicional é GMD − GMD base. Consumos em % do peso vivo médio; o sal mineral entra em kg/dia fixo.</p>
+      <p class="hint">Cada cenário é uma coluna: escreva o nome da estratégia e preencha os números. Para testar a mesma estratégia de jeitos diferentes, use um cenário para cada (ex.: “RIP fornecedor X” e “RIP fornecedor Y”). <strong>GMD base</strong> = o que o pasto + sal mineral daria na lotação daquela estratégia; o adicional é GMD − GMD base. Consumos em % do peso vivo médio; o sal mineral entra em kg/dia fixo.</p>
       <div class="tbl-scroll" id="stratWrap"><table class="strat" id="strat"></table></div>
       <div id="stratM"></div>
     </section>
@@ -294,7 +305,7 @@ body.vazio #stratWrap,body.vazio #stratM{display:none!important}
 
 <script>
 (function(){
-// Exemplo do treinamento
+// Números de exemplo do treinamento: o cenário 1 usa os do SM, o 2 os do SPR 1g, e assim por diante
 const EXEMPLO=['SM','SPR 1g','SPE 3g','SPE 5g','RIP'];
 const BASE=[
   {gmd:0.60,gb:0.60,pa:2.0,co:0,  fx:0.1,pr:4.5,ou:0},
@@ -303,89 +314,58 @@ const BASE=[
   {gmd:0.85,gb:0.50,pa:1.8,co:0.5,fx:0,  pr:2.3,ou:0},
   {gmd:1.00,gb:0.45,pa:1.3,co:1.0,fx:0,  pr:2.0,ou:0},
 ];
-const CAMPOS=Object.keys(BASE[0]);
-const MAXT=3, MAXC=8, MAXE=10; // cenários por estratégia / cenários no total / estratégias na lista
-// cor de fundo, texto sobre a cor, cor de linha/texto sobre branco
-const PAL=[
-  {c:'#a7ada7',t:'#0b2a1b',l:'#6b716b'},{c:'#2a8c9e',t:'#fff',l:'#2a8c9e'},{c:'#e8862a',t:'#0b2a1b',l:'#c46a12'},
-  {c:'#f2c230',t:'#0b2a1b',l:'#b8860b'},{c:'#0f4a2a',t:'#fff',l:'#0f4a2a'},{c:'#8e5bd0',t:'#fff',l:'#7a45c0'},
-  {c:'#d94f70',t:'#fff',l:'#c23a5c'},{c:'#6f9a2b',t:'#fff',l:'#55801a'},{c:'#3a6fd8',t:'#fff',l:'#3a6fd8'},{c:'#8b5a2b',t:'#fff',l:'#8b5a2b'}];
-const EXEMPLO_S={
-  gen:{Pi:240,Dr:180,Pb:450,Pg:400,Ac:35,Ef:40,Sc:10,Psoja:150},
-  conf:{Ca:21,Rc:54,Gc:1.6,Di:16,Gd:380},
-  est:EXEMPLO.map((n,i)=>({id:i+1,nome:n,cor:i,on:true})),
-  cen:BASE.map((b,i)=>({id:i+1,est:i+1,nome:'',...b})),
-  ref:1};
-const DEF=Object.assign(JSON.parse(JSON.stringify(EXEMPLO_S)),{est:[],cen:[],ref:-1}); // abre sem estratégias
+const GEN0={Pi:240,Dr:180,Pb:450,Pg:400,Ac:35,Ef:40,Sc:10,Psoja:150}, CONF0={Ca:21,Rc:54,Gc:1.6,Di:16,Gd:380};
 const GEN=[['Pi','Peso de entrada','kg',1],['Dr','Dias de recria','dias',5],['Pb','Bezerro (reposição)','R$/@',1],['Pg','Boi magro (venda)','R$/@',1],
   ['Ac','Acúmulo do pasto','kg MS/ha/dia',0.5],['Ef','Eficiência de pastejo','%',1],['Sc','Arrendamento','sc soja/ha/ano',0.5],['Psoja','Preço da soja','R$/sc',1]];
 const CONF=[['Ca','Carcaça no abate','@',0.5],['Rc','Rendimento de carcaça','%',0.5],['Gc','GMD no confinamento','kg/dia',0.05],['Di','Diária do confinamento','R$/dia',0.5],['Gd','Boi gordo','R$/@',1]];
 const ST=[['gmd','GMD total (kg/dia)',0.05],['gb','GMD base: pasto + SM (kg/dia)',0.05],['pa','Pasto (% PV)',0.1],['co','Suplemento (% PV)',0.1],['fx','Fixo (kg/dia)',0.05],['pr','Suplemento (R$/kg)',0.1],['ou','Outros (R$/cab/dia)',0.1]];
-const U=window.__SIM_USER?':'+window.__SIM_USER:'';
-const KEY='sim-recria-v5'+U, KEY_V3='sim-recria-v3'+U, KEY_V2='sim-recria-v2'+U;
-try{[KEY_V2,KEY_V3,'sim-recria-v4'+U].forEach(k=>localStorage.removeItem(k));}catch(e){} // versões antigas não são mais carregadas
+const ADJ={dg:[-0.05,0.05],Di:[-4,4],Gc:[-0.2,0.2],pr:[-30,20],Sc:[-2,2],Gd:[-50,50],Ac:[-20,20]};
+const KEY_BASE='sim-recria', VELHAS=['sim-recria-v2','sim-recria-v3','sim-recria-v4','sim-recria-v5'];
+const EXTRA0={conf:CONF0};
+const CAMPOS=Object.keys(BASE[0]);
+const MAXN=5; // até 5 cenários
+const PAL=[
+  {c:'#2a8c9e',t:'#fff',l:'#2a8c9e'},{c:'#e8862a',t:'#0b2a1b',l:'#c46a12'},{c:'#0f4a2a',t:'#fff',l:'#0f4a2a'},
+  {c:'#8e5bd0',t:'#fff',l:'#7a45c0'},{c:'#d94f70',t:'#fff',l:'#c23a5c'}];
+const ZEROS=()=>Object.fromEntries(CAMPOS.map(k=>[k,0]));
 const clone=o=>JSON.parse(JSON.stringify(o));
-
-// Carrega o que o usuário salvou, convertendo as versões anteriores
-function deV3(o){ // 5 estratégias fixas (tipo 0..4) com cenários
-  return {gen:o.gen,conf:o.conf,
-    est:EXEMPLO.map((n,i)=>({id:i+1,nome:n,cor:i,on:Array.isArray(o.ativo)?o.ativo[i]!==false:true})),
-    cen:o.cen.map(c=>{const x={...c,est:c.tipo+1}; delete x.tipo; return x;}), ref:o.ref||1};
-}
+// exemplo completo do treinamento (botão no topo) e estado inicial vazio
+const EXEMPLO_S={gen:{...GEN0},...clone(EXTRA0),n:5,modo:'ex',cen:BASE.map((b,i)=>({id:i+1,est:i+1,nome:EXEMPLO[i],...b})),ref:1};
+const DEF={gen:{...GEN0},...clone(EXTRA0),n:0,modo:'ex',cen:[],ref:-1};
+const U=window.__SIM_USER?':'+window.__SIM_USER:'';
+const KEY=KEY_BASE+'-v6'+U;
+try{VELHAS.forEach(k=>localStorage.removeItem(k+U));}catch(e){} // versões antigas não são mais carregadas
 function carregar(){
-  try{
-    const o=JSON.parse(localStorage.getItem(KEY)||'null');
-    if(o&&o.gen&&o.conf&&Array.isArray(o.est)&&Array.isArray(o.cen)) return o;
-    const v3=null;
-    if(v3&&v3.gen&&v3.conf&&Array.isArray(v3.cen)&&v3.cen.length) return deV3(v3);
-    const v=null;
-    if(v&&v.gen&&v.conf&&Array.isArray(v.st)&&v.st.length===5){
-      return deV3({gen:v.gen,conf:v.conf,
-        cen:v.st.map((s,t)=>{const c={id:t+1,tipo:t,nome:(s.nome&&s.nome!==EXEMPLO[t])?s.nome:'',...BASE[t]}; CAMPOS.forEach(k=>{if(typeof s[k]==='number')c[k]=s[k];}); return c;}),
-        ativo:(Array.isArray(v.sel)&&v.sel.length===5)?v.sel:[true,true,true,true,true], ref:1});
-    }
-  }catch(e){}
+  try{ const o=JSON.parse(localStorage.getItem(KEY)||'null'); if(o&&o.gen&&Array.isArray(o.cen)) return {...clone(DEF),...o}; }catch(e){}
   return clone(DEF);
 }
 let S=carregar();
-let metric='rcab', sId=0, tabId=0, camUnit='rrec', kgMode='magro', aviso='';
-let addAberto=!S.est.length, novoNome='', novoModo='ex';
+let metric='rcab', sId=0, tabId=0, camUnit='rrec', kgMode='magro';
 
-const estDe=c=>S.est.find(e=>e.id===c.est);
 const byId=id=>S.cen.find(c=>c.id===id);
-const doEst=eid=>S.cen.filter(c=>c.est===eid);
-const ATIVOS=()=>S.est.filter(e=>e.on).flatMap(e=>doEst(e.id));
-const total=()=>ATIVOS().length;
-const nextCen=()=>Math.max(0,...S.cen.map(c=>c.id))+1;
-const nextEst=()=>Math.max(0,...S.est.map(e=>e.id))+1;
-const nomeEst=e=>(e.nome||'').trim()||'Sem nome';
-const label=c=>nomeEst(estDe(c))+(doEst(c.est).length>1&&c.nome&&c.nome.trim()?' · '+c.nome.trim():'');
-const pal=c=>PAL[(estDe(c).cor||0)%PAL.length];
+const ATIVOS=()=>S.cen.slice(0,S.n);
+const idx=c=>S.cen.indexOf(c);
+const label=c=>(c.nome||'').trim()||('Cenário '+(idx(c)+1));
+const pal=c=>PAL[idx(c)%PAL.length];
 const curto=(s,n)=>s.length>n?s.slice(0,n-1)+'…':s;
-const chave=s=>String(s||'').toLowerCase().replace(/\s+/g,'');
-const exemploPara=nome=>{const i=EXEMPLO.findIndex(n=>chave(n)===chave(nome)); return i>=0?i:2;};
-function dicaNovo(){ if(novoModo==='zero') return 'Todos os campos começam zerados para você preencher.'; return `Começa com os números do exemplo do treinamento para <strong>${EXEMPLO[exemploPara(novoNome)]}</strong>; depois é só ajustar.`; }
 const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[ch]);
-// Referência das comparações: o cenário escolhido em "Comparar contra" (0 = sem comparação; se sair da simulação, vale o primeiro cenário)
+// Referência das comparações (Recria): o cenário escolhido em "Comparar contra" (0 = sem comparação; padrão: o primeiro)
 const refC=()=>{ if(S.ref===0) return null; const A=ATIVOS(); return A.find(c=>c.id===S.ref)||A[0]||null; };
 const isRef=c=>{const r=refC(); return !!r&&r.id===c.id;};
+const novoCen=k=>({id:k+1,est:k+1,nome:'',...(S.modo==='zero'?ZEROS():BASE[k])});
 
 function normalizar(){
-  S.est=(Array.isArray(S.est)?S.est:[]).filter(e=>e&&typeof e.id==='number');
-  S.est.forEach(e=>{delete e.ref; e.on=e.on!==false; if(typeof e.nome!=='string')e.nome=''; if(typeof e.cor!=='number')e.cor=0;});
-  const ids=new Set(S.est.map(e=>e.id));
-  S.cen=(Array.isArray(S.cen)?S.cen:[]).filter(c=>c&&typeof c.id==='number'&&ids.has(c.est));
-  S.est.forEach((e,i)=>{
-    if(!doEst(e.id).length) S.cen.push({id:nextCen(),est:e.id,nome:'',...BASE[Math.min(i,4)]});
-    while(doEst(e.id).length>MAXT){const l=doEst(e.id); S.cen.splice(S.cen.indexOf(l[l.length-1]),1);}
-  });
-  S.cen.forEach(c=>{CAMPOS.forEach(k=>{if(typeof c[k]!=='number'||!isFinite(c[k]))c[k]=0;}); if(typeof c.nome!=='string')c.nome='';});
-  while(total()>MAXC){const l=S.est.filter(e=>e.on); if(l.length<=1)break; l[l.length-1].on=false;}
+  if(!Array.isArray(S.cen)) S.cen=[];
+  S.n=Math.max(0,Math.min(MAXN,parseInt(S.n)||0));
+  if(S.modo!=='zero') S.modo='ex';
+  S.cen=S.cen.filter(c=>c&&typeof c==='object').slice(0,MAXN);
+  S.cen.forEach((c,k)=>{c.id=k+1; c.est=k+1; CAMPOS.forEach(x=>{if(typeof c[x]!=='number'||!isFinite(c[x]))c[x]=0;}); if(typeof c.nome!=='string')c.nome='';});
+  while(S.cen.length<S.n) S.cen.push(novoCen(S.cen.length)); // cenários a mais ficam guardados se a pessoa diminuir a quantidade
   if(typeof S.ref!=='number') S.ref=-1;
-  const A=ATIVOS(), rc=refC();
+  const A=ATIVOS();
   if(!A.some(c=>c.id===tabId)) tabId=A.length?A[0].id:0;
   const J=A.filter(c=>!isRef(c)); if(!J.some(c=>c.id===sId)) sId=J.length?J[Math.min(1,J.length-1)].id:0;
-  if(!rc&&(metric==='vcab'||metric==='vha')) metric='rcab';
+  if(!refC()&&(metric==='vcab'||metric==='vha')) metric='rcab';
 }
 normalizar();
 
@@ -445,44 +425,23 @@ const IC_EDIT='<svg width="13" height="13" viewBox="0 0 24 24" fill="none" strok
 
 function fieldHTML(list,obj,attr){return list.map(([k,l,u,st])=>`<div class="field"><label for="${attr}-${k}">${l} <span class="unit">${u}</span></label><input type="number" id="${attr}-${k}" data-${attr}="${k}" step="${st}" value="${obj[k]}"></div>`).join('');}
 
-// Lista "Suas estratégias"
+// ===== Escolha da quantidade de cenários (1 a 5) =====
 function buildPick(){
-  if(!S.est.length) addAberto=true;
-  const tot=total(), unica=false;
-  let h='<div class="elist">'+S.est.map(e=>{const n=doEst(e.id).length, p=PAL[e.cor%PAL.length];
-    return `<div class="er${e.on?' on':''}">`
-      +`<input type="checkbox" class="er-chk" data-pick="${e.id}" ${e.on?'checked':''} aria-label="Incluir ${esc(nomeEst(e))} na simulação">`
-      +`<span class="er-dot" style="background:${p.c}"></span>`
-      +`<span class="er-nm"><span class="er-edit"><input type="text" id="en-${e.id}" data-enome="${e.id}" value="${esc(e.nome)}" maxlength="24" placeholder="Nome da estratégia" aria-label="Nome da estratégia">${IC_EDIT}</span>`
-      +'</span>'
-      +(e.on?`<span class="step"><button type="button" data-menos="${e.id}" ${n<=1?'disabled':''} aria-label="Um cenário a menos de ${esc(nomeEst(e))}">−</button><b title="${n} cenário${n>1?'s':''}">${n}</b><button type="button" data-mais="${e.id}" ${(n>=MAXT||tot>=MAXC)?'disabled':''} aria-label="Um cenário a mais de ${esc(nomeEst(e))}">+</button></span>`:'<span class="step-off">fora da simulação</span>')
-      +(unica?'<span class="er-x"></span>':`<button type="button" class="er-x" data-edel="${e.id}" title="Remover estratégia" aria-label="Remover ${esc(nomeEst(e))}">${IC_DEL}</button>`)
-      +'</div>';}).join('')+'</div>';
-  // adicionar estratégia
-  if(addAberto){
-    h+=`<div class="add-est"><p class="add-t">${S.est.length?'Nova estratégia':'Comece adicionando uma estratégia'}</p>`
-      +`<input type="text" id="novoNome" value="${esc(novoNome)}" maxlength="24" placeholder="Nome da nova estratégia" aria-label="Nome da nova estratégia">`
-      +`<p class="add-s">Começar com:</p><div class="add-base" role="radiogroup" aria-label="Começar com">`
-      +`<label class="${novoModo==='ex'?'on':''}"><input type="radio" name="novoModo" value="ex" ${novoModo==='ex'?'checked':''}>Números de exemplo</label>`
-      +`<label class="${novoModo==='zero'?'on':''}"><input type="radio" name="novoModo" value="zero" ${novoModo==='zero'?'checked':''}>Em branco</label></div>`
-      +`<p class="add-dica" id="addDica">${dicaNovo()}</p>`
-      +`<div class="add-acts"><button type="button" class="btn-ok" id="addOk">Adicionar</button>${S.est.length?'<button type="button" class="lnk" id="addCancel">Cancelar</button>':''}</div></div>`;
-  } else {
-    h+=`<div class="e-acts"><button type="button" class="btn-add" id="addOpen" ${S.est.length>=MAXE?'disabled':''}>+ Adicionar estratégia</button>`
-      +(S.est.every(e=>e.on)?'':'<button type="button" class="lnk" id="pickAll">Marcar todas</button>')
-      +(S.est.length?'<button type="button" class="lnk" id="zerar">Começar do zero</button>':'')+'</div>';
-  }
-  $('pick').innerHTML=h;
-  $('pickInfo').innerHTML=`${tot} de ${MAXC} cenários · até ${MAXT} por estratégia`+(aviso?` · <span class="neg">${aviso}</span>`:'');
+  $('pick').innerHTML=`<label class="qtd-l" for="qtd">Quantos cenários você quer simular?</label>`
+    +`<select id="qtd" class="qtd">${S.n?'':'<option value="0" selected disabled>Selecione aqui</option>'}${[1,2,3,4,5].map(k=>`<option value="${k}" ${k===S.n?'selected':''}>${k}</option>`).join('')}</select>`
+    +`<div class="modo" role="radiogroup" aria-label="Começar com"><span>Começar com:</span>`
+    +`<label class="${S.modo==='ex'?'on':''}"><input type="radio" name="modo" value="ex" ${S.modo==='ex'?'checked':''}>Números de exemplo</label>`
+    +`<label class="${S.modo==='zero'?'on':''}"><input type="radio" name="modo" value="zero" ${S.modo==='zero'?'checked':''}>Em branco</label></div>`
+    +(S.n?'<button type="button" class="lnk" id="zerar">Começar do zero</button>':'');
+  $('pickInfo').innerHTML=S.n?'Escreva o nome da estratégia em cada cenário e ajuste os números.':'';
   const A=ATIVOS(), r=refC();
   $('refBox').innerHTML=A.length>1?`<label for="refSel">Comparar contra:</label><select id="refSel">${A.map(c=>`<option value="${c.id}" ${r&&c.id===r.id?'selected':''}>${esc(label(c))}</option>`).join('')}<option value="0" ${r?'':'selected'}>Sem comparação</option></select><span class="ref-dica">Vantagem, contas do adicional e sensibilidade comparam cada cenário com este.</span>`:'';
 }
 function cabecalho(c,pre){
-  const e=estDe(c), p=PAL[e.cor%PAL.length], n=doEst(e.id).length, podeDup=n<MAXT&&total()<MAXC;
-  return `<div class="cab${isRef(c)?' ref':''}">${isRef(c)?'<span class="refmark">referência</span>':''}<span class="tg" data-etag="${e.id}" style="background:${p.c};color:${p.t}" title="${esc(nomeEst(e))}">${esc(nomeEst(e))}</span>`
-    +(n>1?`<input type="text" class="nm" id="${pre}n-${c.id}" data-nome="${c.id}" value="${esc(c.nome)}" placeholder="Nome do cenário" maxlength="24" aria-label="Nome do cenário">`:'')
-    +`<span class="acts"><button type="button" data-dup="${c.id}" ${podeDup?'':'disabled'} title="Duplicar cenário" aria-label="Duplicar cenário">${IC_DUP}</button>`
-    +(n>1?`<button type="button" data-del="${c.id}" title="Remover cenário" aria-label="Remover cenário">${IC_DEL}</button>`:'')+'</span></div>';
+  const p=pal(c), k=idx(c)+1;
+  return `<div class="cab${isRef(c)?' ref':''}">${isRef(c)?'<span class="refmark">referência</span>':''}`
+    +`<span class="tg" style="background:${p.c};color:${p.t}">Cenário ${k}</span>`
+    +`<input type="text" class="nm" id="${pre}n-${c.id}" data-nome="${c.id}" value="${esc(c.nome)}" placeholder="Nome da estratégia" maxlength="24" aria-label="Nome da estratégia do cenário ${k}"></div>`;
 }
 function campo(c,k,l,st,pre){
   return `<input type="number" id="${pre}s-${k}-${c.id}" data-s="${k}" data-cid="${c.id}" step="${st}" value="${c[k]}" aria-label="${l}, ${esc(label(c))}">`;
@@ -502,53 +461,20 @@ function buildInputs(){
 }
 function rotulos(){
   document.querySelectorAll('[data-tab]').forEach(b=>{const c=byId(+b.dataset.tab); if(c) b.textContent=label(c);});
-  document.querySelectorAll('[data-etag]').forEach(t=>{const e=S.est.find(x=>x.id===+t.dataset.etag); if(e){t.textContent=nomeEst(e); t.title=nomeEst(e);}});
   const rs=$('refSel'); if(rs) [...rs.options].forEach(o=>{const c=byId(+o.value); if(c) o.textContent=label(c);});
   buildSelect();
 }
 function gemeos(t){ // mantém iguais os campos do computador e do celular
-  const sel=t.dataset.cid?`[data-cid="${t.dataset.cid}"]`:`[data-nome="${t.dataset.nome}"]`;
-  document.querySelectorAll(sel).forEach(el=>{ if(el===t) return;
-    if(!t.dataset.cid){ el.value=t.value; return; }
-    if(el.dataset.s===t.dataset.s) el.value=t.value;
-  });
+  const sel=t.dataset.cid?`[data-cid="${t.dataset.cid}"][data-s="${t.dataset.s}"]`:`[data-nome="${t.dataset.nome}"]`;
+  document.querySelectorAll(sel).forEach(el=>{ if(el!==t) el.value=t.value; });
 }
 function depois(){ normalizar(); save(); buildInputs(); buildChips(); buildSelect(); render(); }
-function duplicar(id){
-  const c=byId(id); if(!c) return; const n=doEst(c.est).length; aviso='';
-  if(n>=MAXT){ aviso=`Máximo de ${MAXT} cenários por estratégia.`; buildPick(); return; }
-  if(total()>=MAXC){ aviso=`Limite de ${MAXC} cenários no total.`; buildPick(); return; }
-  const novo={...clone(c),id:nextCen(),nome:'Cenário '+(n+1)};
-  const l=doEst(c.est); S.cen.splice(S.cen.indexOf(l[l.length-1])+1,0,novo); tabId=novo.id; depois();
-}
-function remover(id){
-  const c=byId(id); if(!c||doEst(c.est).length<=1) return; aviso='';
-  S.cen.splice(S.cen.indexOf(c),1); depois();
-}
-function adicionarEstrategia(){
-  const nome=novoNome.trim();
-  if(!nome){ aviso='Dê um nome para a nova estratégia.'; buildPick(); const i=$('novoNome'); if(i) i.focus(); return; }
-  if(S.est.length>=MAXE){ aviso=`Máximo de ${MAXE} estratégias na lista.`; buildPick(); return; }
-  const usadas=new Set(S.est.map(e=>e.cor)), ix=EXEMPLO.findIndex(n=>chave(n)===chave(nome));
-  let cor=(ix>=0&&!usadas.has(ix))?ix:PAL.findIndex((_,i)=>i>0&&!usadas.has(i)); if(cor<0) cor=1+S.est.length%(PAL.length-1);
-  const e={id:nextEst(),nome,cor,on:true,ref:false};
-  const valores=novoModo==='ex'?{...BASE[exemploPara(nome)]}:Object.fromEntries(CAMPOS.map(k=>[k,0]));
-  aviso='';
-  if(total()+1>MAXC){ e.on=false; aviso=`“${esc(nome)}” foi adicionada desmarcada: o limite é de ${MAXC} cenários.`; }
-  S.est.push(e);
-  const c={id:nextCen(),est:e.id,nome:'',...valores}; S.cen.push(c);
-  if(e.on) tabId=c.id;
-  addAberto=false; novoNome=''; depois();
-}
-const ADJ={dg:[-0.05,0.05],Di:[-4,4],Gc:[-0.2,0.2],pr:[-30,20],Sc:[-2,2],Gd:[-50,50],Ac:[-20,20]};
 document.addEventListener('input',e=>{
   const t=e.target, v=parseFloat(t.value);
-  if(t.id==='novoNome'){ novoNome=t.value; const d=$('addDica'); if(d) d.innerHTML=dicaNovo(); return; }
   if(t.dataset.g){ if(!isFinite(v))return; S.gen[t.dataset.g]=v; }
   else if(t.dataset.c){ if(!isFinite(v))return; S.conf[t.dataset.c]=v; }
   else if(t.dataset.cid){ if(!isFinite(v))return; const c=byId(+t.dataset.cid); if(!c)return; c[t.dataset.s]=v; gemeos(t); }
   else if(t.dataset.nome){ const c=byId(+t.dataset.nome); if(!c)return; c.nome=t.value; gemeos(t); rotulos(); }
-  else if(t.dataset.enome){ const es=S.est.find(x=>x.id===+t.dataset.enome); if(!es)return; es.nome=t.value; rotulos(); }
   else if(t.dataset.adj){ ADJ[t.dataset.adj][+t.dataset.side]=isFinite(v)?v:0; }
   else return;
   const id=t.id, pos=t.selectionStart; save(); render();
@@ -556,46 +482,25 @@ document.addEventListener('input',e=>{
 });
 document.addEventListener('change',e=>{
   const t=e.target;
-  if(t.dataset.pick!==undefined){
-    const es=S.est.find(x=>x.id===+t.dataset.pick); if(!es) return; aviso='';
-    if(t.checked){
-      if(total()+doEst(es.id).length>MAXC){ t.checked=false; aviso=`Limite de ${MAXC} cenários: desmarque ou remova algum antes de incluir ${esc(nomeEst(es))}.`; buildPick(); return; }
-      es.on=true;
-    } else {
-      es.on=false;
-    }
+  if(t.id==='qtd'){
+    S.n=+t.value; depois();
+    const pr=ATIVOS().find(c=>!c.nome.trim()); if(pr){ const i=document.getElementById((estreito()?'m':'')+'n-'+pr.id); if(i&&!estreito()) i.focus(); }
+  } else if(t.name==='modo'){
+    if(S.n&&!confirm(t.value==='ex'?'Trocar os números dos cenários pelos números de exemplo? Os nomes continuam.':'Zerar os números dos cenários? Os nomes continuam.')){ buildPick(); return; }
+    S.modo=t.value;
+    S.cen.forEach((c,k)=>Object.assign(c,S.modo==='zero'?ZEROS():BASE[k]));
     depois();
-  } else if(t.name==='novoModo'){ novoModo=t.value; document.querySelectorAll('.add-base label').forEach(l=>l.classList.toggle('on',l.querySelector('input').checked)); const d=$('addDica'); if(d) d.innerHTML=dicaNovo(); }
-  else if(t.id==='refSel'){ S.ref=+t.value; depois(); }
+  } else if(t.id==='refSel'){ S.ref=+t.value; depois(); }
 });
-document.addEventListener('keydown',e=>{ if(e.key==='Enter'&&e.target.id==='novoNome'){ e.preventDefault(); adicionarEstrategia(); } });
 document.addEventListener('click',e=>{
   const b=e.target.closest('button'); if(!b) return; const d=b.dataset;
-  if(d.dup) duplicar(+d.dup);
-  else if(d.del) remover(+d.del);
-  else if(d.mais!==undefined){ const l=doEst(+d.mais); duplicar(l[l.length-1].id); }
-  else if(d.menos!==undefined){ const l=doEst(+d.menos); remover(l[l.length-1].id); }
-  else if(d.edel){
-    const es=S.est.find(x=>x.id===+d.edel); if(!es) return;
-    if(!confirm(`Remover a estratégia “${nomeEst(es)}” e os cenários dela?`)) return;
-    S.est=S.est.filter(x=>x!==es); S.cen=S.cen.filter(c=>c.est!==es.id); aviso=''; depois();
-  }
-  else if(d.tab){ tabId=+d.tab; buildInputs(); const tb=document.querySelector(`[data-tab="${d.tab}"]`); if(tb){ tb.focus(); tb.scrollIntoView({block:'nearest',inline:'nearest'}); } }
-  else if(b.id==='addOpen'){ addAberto=true; aviso=''; buildPick(); const i=$('novoNome'); if(i) i.focus(); }
-  else if(b.id==='addCancel'){ addAberto=false; novoNome=''; aviso=''; buildPick(); }
-  else if(b.id==='addOk') adicionarEstrategia();
-  else if(b.id==='pickAll'){
-    aviso='';
-    S.est.forEach(es=>{ if(es.on) return; if(total()+doEst(es.id).length<=MAXC) es.on=true; else aviso=`Nem todas couberam no limite de ${MAXC} cenários.`; });
-    depois();
-  }
+  if(d.tab){ tabId=+d.tab; buildInputs(); const tb=document.querySelector(`[data-tab="${d.tab}"]`); if(tb){ tb.focus(); tb.scrollIntoView({block:'nearest',inline:'nearest'}); } }
   else if(b.id==='zerar'){
-    if(!confirm('Começar do zero? Todas as estratégias e cenários serão removidos. As premissas da fazenda continuam como estão.')) return;
-    S.est=[]; S.cen=[]; S.ref=-1; aviso=''; addAberto=true; novoNome=''; depois();
-    const i=$('novoNome'); if(i) i.focus();
+    if(!confirm('Começar do zero? Os cenários e os números deles serão apagados. As premissas da fazenda continuam como estão.')) return;
+    S.n=0; S.cen=[]; S.ref=-1; depois(); const q=$('qtd'); if(q) q.focus();
   }
 });
-$('reset').addEventListener('click',()=>{ if(S.est.length&&!confirm('Trocar as suas estratégias pelo exemplo do treinamento?')) return; S=clone(EXEMPLO_S); tabId=0; sId=0; aviso=''; addAberto=false; novoNome=''; depois();});
+$('reset').addEventListener('click',()=>{ if(S.n&&!confirm('Trocar os seus cenários pelo exemplo do treinamento?')) return; S=clone(EXEMPLO_S); tabId=0; sId=0; depois();});
 function buildChips(){
   const temRef=!!refC();
   $('chips').innerHTML=METRICS.filter(([k])=>temRef||(k!=='vcab'&&k!=='vha')).map(([k,l])=>`<button type="button" class="chip" data-m="${k}" aria-pressed="${k===metric}">${l}</button>`).join('');
@@ -717,13 +622,13 @@ function camRender(){
   ends.sort((a,b)=>a[0]-b[0]); let last=-99; ends.forEach(e=>{e[0]=Math.max(e[0],last+15); last=e[0]; const c=e[1];
     s+=`<text x="${W-Rr+8}" y="${e[0]+4}" font-size="12" font-weight="800" fill="${isRef(c)?'var(--muted)':pal(c).l}"><title>${esc(label(c))}</title>${esc(curto(label(c),20))}</text>`;});
   $('camLine').innerHTML=s;
-  const varios=S.est.some(e=>e.on&&doEst(e.id).length>1);
+  const varios=false;
   $('camHint').textContent=(camUnit==='rrec'?'R$ por cabeça':'R$ por hectare')+` · magro a R$ ${R0.format(g.Pg)}/@ · de 20% mais caro a 30% mais barato`+(refC()?` · referência (${label(refC())}) tracejada e com custo fixo`:'')+(varios?' · cenários da mesma estratégia têm a mesma cor e traços diferentes':'')+'.';
 }
 function render(){
   const g=S.gen,cf=S.conf,A=ATIVOS(),n=A.length,names=A.map(label),ref=refC();
   document.body.classList.toggle('vazio',!A.length);
-  if(!A.length){ $('vazioMsg').innerHTML=S.est.length?'Marque pelo menos uma estratégia em “Estratégias” para ver os resultados.':'Adicione a sua primeira estratégia em “Estratégias” para ver os resultados aqui.'; return; }
+  if(!A.length){ $('vazioMsg').innerHTML='Escolha em <strong>“Quantos cenários você quer simular?”</strong> para ver os resultados aqui.'; return; }
   const R={}; S.cen.forEach(c=>{R[c.id]=model(g,cf,c);});
   const V={}; if(ref) S.cen.forEach(c=>{V[c.id]=vs(R[c.id],R[ref.id],g,c); R[c.id].vcab=V[c.id].vcab; R[c.id].vha=V[c.id].vha;});
   if(!ref&&(metric==='vcab'||metric==='vha')){ metric='rcab'; buildChips(); }
@@ -736,7 +641,7 @@ function render(){
     h+=`<tr><td>${l}</td>`+rr.map(v=>`<td><span class="rank ${v===1?'r1':(v===n&&n>1)?'r5':''}">${v}º</span></td>`).join('')+`<td>${esc(names[rr.indexOf(1)])}</td></tr>`;});
   $('rank').innerHTML=n>1?h+'</tbody>':'';
   const swing=n>=3?Object.entries(firsts).filter(([,a])=>a.includes(1)&&a.includes(n)).map(([q])=>esc(names[q])):[];
-  $('insight').innerHTML=n===1?`Você está simulando só <strong>${esc(names[0])}</strong>. Inclua outras estratégias ou crie mais cenários em “Estratégias” para comparar.`
+  $('insight').innerHTML=n===1?`Você está simulando só <strong>${esc(names[0])}</strong>. Escolha mais cenários em “Quantos cenários você quer simular?” para comparar.`
     :swing.length?`<strong>${swing.join(' e ')}</strong> aparece${swing.length>1?'m':''} em 1º numa unidade e em último em outra. A pergunta não é qual estratégia é a melhor, e sim qual é a restrição da fazenda: terra pede R$/ha; capital pede R$/cab.`
     :'Mude a unidade de resultado acima e observe como a ordem dos cenários muda.';
   // contas do adicional (contra a referência)
