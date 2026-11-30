@@ -168,6 +168,9 @@ button.er-x:hover{color:var(--bad);border-color:var(--bad-bg);background:var(--s
 .add-acts{display:flex;align-items:center;gap:14px;margin-top:12px}
 .btn-ok{font:800 14px var(--f-body);padding:10px 18px;border-radius:10px;border:0;background:var(--brand);color:#fff;cursor:pointer}
 .tg{max-width:140px;overflow:hidden;text-overflow:ellipsis}
+.refmark{align-self:flex-start;font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--lime-ink);background:var(--pale);border:1px solid var(--lime-ink);border-radius:999px;padding:1px 7px}
+.ref-dica{flex-basis:100%;font-size:12px;font-weight:500;color:var(--muted)}
+#refBox:not(:empty){display:flex}
 @media (max-width:700px){
   .er{grid-template-columns:auto auto minmax(0,1fr) 30px;grid-template-areas:"c d n x" ". . s s";row-gap:2px}
   .er-chk{grid-area:c}.er-dot{grid-area:d}.er-nm{grid-area:n}.er-x{grid-area:x}
@@ -279,7 +282,7 @@ button.er-x:hover{color:var(--bad);border-color:var(--bad-bg);background:var(--s
 
 <script>
 (function(){
-// Exemplo do treinamento: a primeira estratégia é a referência (sal mineral)
+// Exemplo do treinamento
 const EXEMPLO=['SM','SPR 1g','SPE 3g','SPE 5g','RIP'];
 const BASE=[
   {gmd:0.60,gb:0.60,pa:2.0,co:0,  fx:0.1,pr:4.5,ou:0},
@@ -298,7 +301,7 @@ const PAL=[
 const DEF={
   gen:{Pi:240,Dr:180,Pb:450,Pg:400,Ac:35,Ef:40,Sc:10,Psoja:150},
   conf:{Ca:21,Rc:54,Gc:1.6,Di:16,Gd:380},
-  est:EXEMPLO.map((n,i)=>({id:i+1,nome:n,cor:i,on:true,ref:i===0})),
+  est:EXEMPLO.map((n,i)=>({id:i+1,nome:n,cor:i,on:true})),
   cen:BASE.map((b,i)=>({id:i+1,est:i+1,nome:'',...b})),
   ref:1};
 const GEN=[['Pi','Peso de entrada','kg',1],['Dr','Dias de recria','dias',5],['Pb','Bezerro (reposição)','R$/@',1],['Pg','Boi magro (venda)','R$/@',1],
@@ -312,7 +315,7 @@ const clone=o=>JSON.parse(JSON.stringify(o));
 // Carrega o que o usuário salvou, convertendo as versões anteriores
 function deV3(o){ // 5 estratégias fixas (tipo 0..4) com cenários
   return {gen:o.gen,conf:o.conf,
-    est:EXEMPLO.map((n,i)=>({id:i+1,nome:n,cor:i,on:Array.isArray(o.ativo)?o.ativo[i]!==false:true,ref:i===0})),
+    est:EXEMPLO.map((n,i)=>({id:i+1,nome:n,cor:i,on:Array.isArray(o.ativo)?o.ativo[i]!==false:true})),
     cen:o.cen.map(c=>{const x={...c,est:c.tipo+1}; delete x.tipo; return x;}), ref:o.ref||1};
 }
 function carregar(){
@@ -337,7 +340,6 @@ let addAberto=false, novoNome='', novoBase=null;
 const estDe=c=>S.est.find(e=>e.id===c.est);
 const byId=id=>S.cen.find(c=>c.id===id);
 const doEst=eid=>S.cen.filter(c=>c.est===eid);
-const isRef=c=>!!estDe(c).ref;
 const ATIVOS=()=>S.est.filter(e=>e.on).flatMap(e=>doEst(e.id));
 const total=()=>ATIVOS().length;
 const nextCen=()=>Math.max(0,...S.cen.map(c=>c.id))+1;
@@ -347,29 +349,25 @@ const label=c=>nomeEst(estDe(c))+(c.nome&&c.nome.trim()?' · '+c.nome.trim():'')
 const pal=c=>PAL[(estDe(c).cor||0)%PAL.length];
 const curto=(s,n)=>s.length>n?s.slice(0,n-1)+'…':s;
 const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[ch]);
-const refEst=()=>S.est.find(e=>e.ref);
-const SMs=()=>ATIVOS().filter(isRef);
-const refC=()=>{const l=SMs(); return l.find(c=>c.id===S.ref)||l[0]||null;};
+// Referência das comparações: o cenário escolhido em "Comparar contra" (0 = sem comparação; se sair da simulação, vale o primeiro cenário)
+const refC=()=>{ if(S.ref===0) return null; const A=ATIVOS(); return A.find(c=>c.id===S.ref)||A[0]||null; };
+const isRef=c=>{const r=refC(); return !!r&&r.id===c.id;};
 
 function normalizar(){
   S.est=(Array.isArray(S.est)?S.est:[]).filter(e=>e&&typeof e.id==='number');
-  S.est.forEach(e=>{e.ref=!!e.ref; e.on=e.on!==false; if(typeof e.nome!=='string')e.nome=''; if(typeof e.cor!=='number')e.cor=0;});
-  // exatamente uma referência, sempre na primeira linha
-  let r=S.est.find(e=>e.ref);
-  if(!r){ r={id:nextEst(),nome:'SM',cor:0,on:true,ref:true}; S.est.unshift(r); }
-  S.est.forEach(e=>{if(e!==r)e.ref=false;});
-  S.est=[r,...S.est.filter(e=>e!==r)];
+  if(!S.est.length) S.est=clone(DEF.est).slice(0,1);
+  S.est.forEach(e=>{delete e.ref; e.on=e.on!==false; if(typeof e.nome!=='string')e.nome=''; if(typeof e.cor!=='number')e.cor=0;});
   const ids=new Set(S.est.map(e=>e.id));
   S.cen=(Array.isArray(S.cen)?S.cen:[]).filter(c=>c&&typeof c.id==='number'&&ids.has(c.est));
   S.est.forEach((e,i)=>{
-    if(!doEst(e.id).length) S.cen.push({id:nextCen(),est:e.id,nome:'',...(e.ref?BASE[0]:BASE[Math.min(i,4)])});
+    if(!doEst(e.id).length) S.cen.push({id:nextCen(),est:e.id,nome:'',...BASE[Math.min(i,4)]});
     while(doEst(e.id).length>MAXT){const l=doEst(e.id); S.cen.splice(S.cen.indexOf(l[l.length-1]),1);}
   });
-  S.cen.forEach(c=>{CAMPOS.forEach(k=>{if(typeof c[k]!=='number'||!isFinite(c[k]))c[k]=0;}); if(typeof c.nome!=='string')c.nome=''; if(isRef(c))c.gb=c.gmd;});
+  S.cen.forEach(c=>{CAMPOS.forEach(k=>{if(typeof c[k]!=='number'||!isFinite(c[k]))c[k]=0;}); if(typeof c.nome!=='string')c.nome='';});
   if(!S.est.some(e=>e.on)) S.est[0].on=true;
-  while(total()>MAXC){const l=S.est.filter(e=>e.on); const e=l[l.length-1]; if(!e||e.ref)break; e.on=false;}
+  while(total()>MAXC){const l=S.est.filter(e=>e.on); if(l.length<=1)break; l[l.length-1].on=false;}
+  if(typeof S.ref!=='number') S.ref=(ATIVOS()[0]||{}).id||0;
   const A=ATIVOS(), rc=refC();
-  S.ref=rc?rc.id:doEst(r.id)[0].id;
   if(!A.some(c=>c.id===tabId)) tabId=A[0].id;
   const J=A.filter(c=>!isRef(c)); if(!J.some(c=>c.id===sId)) sId=J.length?J[Math.min(1,J.length-1)].id:0;
   if(!rc&&(metric==='vcab'||metric==='vha')) metric='rcab';
@@ -407,8 +405,8 @@ const adv=(c,o={},og={})=>{const g=S.gen,cf=S.conf,r=refC(); return model(g,cf,c
 const METRICS=[
   ['rcab','Ciclo R$/cab',v=>money(v),1,'Resultado do ciclo completo (recria + confinamento) por cabeça.'],
   ['rha','Ciclo R$/ha',v=>money(v),1,'Resultado do ciclo por hectare de recria: resultado por cabeça × lotação.'],
-  ['vcab','Vantagem/cab',v=>smoney(v),1,'Quanto cada cenário deixa a mais que a referência (sal mineral) no ciclo, por cabeça.'],
-  ['vha','Vantagem/ha',v=>smoney(v),1,'Quanto cada cenário deixa a mais que a referência (sal mineral) no ciclo, por hectare.'],
+  ['vcab','Vantagem/cab',v=>smoney(v),1,'Quanto cada cenário deixa a mais que a referência (escolhida em “Comparar contra”) no ciclo, por cabeça.'],
+  ['vha','Vantagem/ha',v=>smoney(v),1,'Quanto cada cenário deixa a mais que a referência (escolhida em “Comparar contra”) no ciclo, por hectare.'],
   ['rrec','Recria R$/cab',v=>money(v),1,'Resultado se o garrote for vendido magro ao fim da recria.'],
   ['arha','@/ha',v=>N1.format(v)+' @',1,'Arrobas produzidas por hectare na recria.'],
   ['cfin','Custo da @',v=>money(v),-1,'Custo da arroba de carcaça no ciclo. Menor é melhor.'],
@@ -435,15 +433,15 @@ function fieldHTML(list,obj,attr){return list.map(([k,l,u,st])=>`<div class="fie
 
 // Lista "Suas estratégias"
 function buildPick(){
-  const tot=total();
+  const tot=total(), unica=S.est.length<=1;
   let h='<div class="elist">'+S.est.map(e=>{const n=doEst(e.id).length, p=PAL[e.cor%PAL.length];
     return `<div class="er${e.on?' on':''}">`
       +`<input type="checkbox" class="er-chk" data-pick="${e.id}" ${e.on?'checked':''} aria-label="Incluir ${esc(nomeEst(e))} na simulação">`
       +`<span class="er-dot" style="background:${p.c}"></span>`
       +`<span class="er-nm"><span class="er-edit"><input type="text" id="en-${e.id}" data-enome="${e.id}" value="${esc(e.nome)}" maxlength="24" placeholder="Nome da estratégia" aria-label="Nome da estratégia">${IC_EDIT}</span>`
-      +(e.ref?'<small>referência · base de comparação</small>':'')+'</span>'
+      +'</span>'
       +(e.on?`<span class="step"><button type="button" data-menos="${e.id}" ${n<=1?'disabled':''} aria-label="Um cenário a menos de ${esc(nomeEst(e))}">−</button><b title="${n} cenário${n>1?'s':''}">${n}</b><button type="button" data-mais="${e.id}" ${(n>=MAXT||tot>=MAXC)?'disabled':''} aria-label="Um cenário a mais de ${esc(nomeEst(e))}">+</button></span>`:'<span class="step-off">fora da simulação</span>')
-      +(e.ref?'<span class="er-x"></span>':`<button type="button" class="er-x" data-edel="${e.id}" title="Remover estratégia" aria-label="Remover ${esc(nomeEst(e))}">${IC_DEL}</button>`)
+      +(unica?'<span class="er-x"></span>':`<button type="button" class="er-x" data-edel="${e.id}" title="Remover estratégia" aria-label="Remover ${esc(nomeEst(e))}">${IC_DEL}</button>`)
       +'</div>';}).join('')+'</div>';
   // adicionar estratégia
   if(addAberto){
@@ -460,18 +458,18 @@ function buildPick(){
   }
   $('pick').innerHTML=h;
   $('pickInfo').innerHTML=`${tot} de ${MAXC} cenários · até ${MAXT} por estratégia`+(aviso?` · <span class="neg">${aviso}</span>`:'');
-  const sm=SMs();
-  $('refBox').innerHTML=sm.length>1?`<label for="refSel">Comparar contra:</label><select id="refSel">${sm.map(c=>`<option value="${c.id}" ${c.id===S.ref?'selected':''}>${esc(label(c))}</option>`).join('')}</select>`:'';
+  const A=ATIVOS(), r=refC();
+  $('refBox').innerHTML=A.length>1?`<label for="refSel">Comparar contra:</label><select id="refSel">${A.map(c=>`<option value="${c.id}" ${r&&c.id===r.id?'selected':''}>${esc(label(c))}</option>`).join('')}<option value="0" ${r?'':'selected'}>Sem comparação</option></select><span class="ref-dica">Vantagem, contas do adicional e sensibilidade comparam cada cenário com este.</span>`:'';
 }
 function cabecalho(c,pre){
   const e=estDe(c), p=PAL[e.cor%PAL.length], n=doEst(e.id).length, podeDup=n<MAXT&&total()<MAXC;
-  return `<div class="cab"><span class="tg" data-etag="${e.id}" style="background:${p.c};color:${p.t}" title="${esc(nomeEst(e))}">${esc(nomeEst(e))}</span>`
+  return `<div class="cab${isRef(c)?' ref':''}">${isRef(c)?'<span class="refmark">referência</span>':''}<span class="tg" data-etag="${e.id}" style="background:${p.c};color:${p.t}" title="${esc(nomeEst(e))}">${esc(nomeEst(e))}</span>`
     +`<input type="text" class="nm" id="${pre}n-${c.id}" data-nome="${c.id}" value="${esc(c.nome)}" placeholder="${n>1?'Nome do cenário':'Nome (opcional)'}" maxlength="24" aria-label="Nome do cenário">`
     +`<span class="acts"><button type="button" data-dup="${c.id}" ${podeDup?'':'disabled'} title="Duplicar cenário" aria-label="Duplicar cenário">${IC_DUP}</button>`
     +(n>1?`<button type="button" data-del="${c.id}" title="Remover cenário" aria-label="Remover cenário">${IC_DEL}</button>`:'')+'</span></div>';
 }
 function campo(c,k,l,st,pre){
-  return `<input type="number" id="${pre}s-${k}-${c.id}" data-s="${k}" data-cid="${c.id}" step="${st}" value="${c[k]}" aria-label="${l}, ${esc(label(c))}"${k==='gb'&&isRef(c)?' disabled title="Na referência, a base é o próprio GMD"':''}>`;
+  return `<input type="number" id="${pre}s-${k}-${c.id}" data-s="${k}" data-cid="${c.id}" step="${st}" value="${c[k]}" aria-label="${l}, ${esc(label(c))}">`;
 }
 function buildInputs(){
   $('gen').innerHTML=fieldHTML(GEN,S.gen,'g'); $('conf').innerHTML=fieldHTML(CONF,S.conf,'c');
@@ -497,7 +495,6 @@ function gemeos(t){ // mantém iguais os campos do computador e do celular
   document.querySelectorAll(sel).forEach(el=>{ if(el===t) return;
     if(!t.dataset.cid){ el.value=t.value; return; }
     if(el.dataset.s===t.dataset.s) el.value=t.value;
-    else if(t.dataset.s==='gmd'&&el.dataset.s==='gb'&&isRef(byId(+t.dataset.cid))) el.value=t.value;
   });
 }
 function depois(){ normalizar(); save(); buildInputs(); buildChips(); buildSelect(); render(); }
@@ -520,7 +517,6 @@ function adicionarEstrategia(){
   const e={id:nextEst(),nome,cor,on:true,ref:false};
   const base=S.est.find(x=>x.id===novoBase), modelo=base?doEst(base.id)[0]:null;
   const valores=modelo?Object.fromEntries(CAMPOS.map(k=>[k,modelo[k]])):Object.fromEntries(CAMPOS.map(k=>[k,0]));
-  if(modelo&&isRef(modelo)) valores.gb=modelo.gmd;
   aviso='';
   if(total()+1>MAXC){ e.on=false; aviso=`“${esc(nome)}” foi adicionada desmarcada: o limite é de ${MAXC} cenários.`; }
   S.est.push(e);
@@ -534,7 +530,7 @@ document.addEventListener('input',e=>{
   if(t.id==='novoNome'){ novoNome=t.value; return; }
   if(t.dataset.g){ if(!isFinite(v))return; S.gen[t.dataset.g]=v; }
   else if(t.dataset.c){ if(!isFinite(v))return; S.conf[t.dataset.c]=v; }
-  else if(t.dataset.cid){ if(!isFinite(v))return; const c=byId(+t.dataset.cid); if(!c)return; c[t.dataset.s]=v; if(isRef(c)&&t.dataset.s==='gmd') c.gb=v; gemeos(t); }
+  else if(t.dataset.cid){ if(!isFinite(v))return; const c=byId(+t.dataset.cid); if(!c)return; c[t.dataset.s]=v; gemeos(t); }
   else if(t.dataset.nome){ const c=byId(+t.dataset.nome); if(!c)return; c.nome=t.value; gemeos(t); rotulos(); }
   else if(t.dataset.enome){ const es=S.est.find(x=>x.id===+t.dataset.enome); if(!es)return; es.nome=t.value; rotulos(); }
   else if(t.dataset.adj){ ADJ[t.dataset.adj][+t.dataset.side]=isFinite(v)?v:0; }
@@ -555,7 +551,7 @@ document.addEventListener('change',e=>{
     }
     depois();
   } else if(t.name==='novoBase'){ novoBase=+t.value; document.querySelectorAll('.add-base label').forEach(l=>l.classList.toggle('on',l.querySelector('input').checked)); }
-  else if(t.id==='refSel'){ S.ref=+t.value; save(); buildChips(); render(); }
+  else if(t.id==='refSel'){ S.ref=+t.value; depois(); }
 });
 document.addEventListener('keydown',e=>{ if(e.key==='Enter'&&e.target.id==='novoNome'){ e.preventDefault(); adicionarEstrategia(); } });
 document.addEventListener('click',e=>{
@@ -565,7 +561,7 @@ document.addEventListener('click',e=>{
   else if(d.mais!==undefined){ const l=doEst(+d.mais); duplicar(l[l.length-1].id); }
   else if(d.menos!==undefined){ const l=doEst(+d.menos); remover(l[l.length-1].id); }
   else if(d.edel){
-    const es=S.est.find(x=>x.id===+d.edel); if(!es||es.ref) return;
+    const es=S.est.find(x=>x.id===+d.edel); if(!es||S.est.length<=1) return;
     if(!confirm(`Remover a estratégia “${nomeEst(es)}” e os cenários dela?`)) return;
     S.est=S.est.filter(x=>x!==es); S.cen=S.cen.filter(c=>c.est!==es.id); aviso=''; depois();
   }
@@ -579,8 +575,9 @@ document.addEventListener('click',e=>{
     depois();
   }
   else if(b.id==='zerar'){
-    if(!confirm('Começar do zero? A lista fica só com a referência (sal mineral), com os valores do exemplo. As premissas da fazenda continuam como estão.')) return;
-    const r=refEst(); S.est=[{...r,on:true}]; S.cen=[{id:nextCen(),est:r.id,nome:'',...BASE[0]}]; aviso=''; addAberto=true; novoNome=''; novoBase=r.id; depois();
+    const p=S.est[0];
+    if(!confirm(`Começar do zero? A lista fica só com “${nomeEst(p)}”, para você adicionar as suas estratégias. As premissas da fazenda continuam como estão.`)) return;
+    const c0=doEst(p.id)[0]; S.est=[{...p,on:true}]; S.cen=[{...clone(c0),nome:''}]; S.ref=c0.id; aviso=''; addAberto=true; novoNome=''; novoBase=p.id; depois();
     const i=$('novoNome'); if(i) i.focus();
   }
 });
@@ -707,7 +704,7 @@ function camRender(){
     s+=`<text x="${W-Rr+8}" y="${e[0]+4}" font-size="12" font-weight="800" fill="${isRef(c)?'var(--muted)':pal(c).l}"><title>${esc(label(c))}</title>${esc(curto(label(c),20))}</text>`;});
   $('camLine').innerHTML=s;
   const varios=S.est.some(e=>e.on&&doEst(e.id).length>1);
-  $('camHint').textContent=(camUnit==='rrec'?'R$ por cabeça':'R$ por hectare')+` · magro a R$ ${R0.format(g.Pg)}/@ · de 20% mais caro a 30% mais barato`+(SMs().length?` · ${nomeEst(refEst())} tracejado`:'')+(varios?' · cenários da mesma estratégia têm a mesma cor e traços diferentes':'')+'.';
+  $('camHint').textContent=(camUnit==='rrec'?'R$ por cabeça':'R$ por hectare')+` · magro a R$ ${R0.format(g.Pg)}/@ · de 20% mais caro a 30% mais barato`+(refC()?` · referência (${label(refC())}) tracejada e com custo fixo`:'')+(varios?' · cenários da mesma estratégia têm a mesma cor e traços diferentes':'')+'.';
 }
 function render(){
   const g=S.gen,cf=S.conf,A=ATIVOS(),n=A.length,names=A.map(label),ref=refC();
@@ -727,9 +724,9 @@ function render(){
     :swing.length?`<strong>${swing.join(' e ')}</strong> aparece${swing.length>1?'m':''} em 1º numa unidade e em último em outra. A pergunta não é qual estratégia é a melhor, e sim qual é a restrição da fazenda: terra pede R$/ha; capital pede R$/cab.`
     :'Mude a unidade de resultado acima e observe como a ordem dos cenários muda.';
   // contas do adicional (contra a referência)
-  const J=A.filter(c=>!isRef(c)), okSM=!!ref&&J.length>0, rn=esc(nomeEst(refEst()));
-  const msgSM=!ref?`Estas contas comparam cada estratégia com a referência (sal mineral). Marque <strong>${rn}</strong> em “Estratégias” para vê-las.`
-    :'Inclua pelo menos uma estratégia além da referência para ver estas contas.';
+  const J=A.filter(c=>!isRef(c)), okSM=!!ref&&J.length>0;
+  const msgSM=!ref?'Estas contas comparam cada cenário com uma referência. Escolha uma em <strong>“Comparar contra”</strong>, em “Estratégias”, para vê-las.'
+    :'Inclua pelo menos mais um cenário para comparar com a referência.';
   $('riskBox').style.display=okSM?'':'none';
   if(!okSM){
     $('kgChips').innerHTML=''; $('vkHint').innerHTML=''; $('contas').innerHTML=`<tbody><tr><td style="border:0;padding:0;position:static"><p class="aviso-sm">${msgSM}</p></td></tr></tbody>`;
