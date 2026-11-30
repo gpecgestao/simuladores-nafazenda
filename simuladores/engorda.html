@@ -77,6 +77,13 @@ svg text{font-family:var(--f-body)}
 footer{margin-top:28px;color:var(--muted);font-size:13px;display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between}
 footer strong{color:var(--ink)}
 @media (prefers-reduced-motion:no-preference){.bar{transition:height .35s ease,y .35s ease}}
+.pick-q{font-size:14px;font-weight:700;margin:0 0 10px}
+.pick{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 16px}
+.pick label{display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);font-weight:700;font-size:14px;cursor:pointer;user-select:none;transition:border-color .15s,background .15s}
+.pick label:hover{border-color:var(--lime-ink)}
+.pick label.on{border-color:var(--lime-ink);background:var(--pale);color:var(--ink)}
+.pick input{width:18px;height:18px;accent-color:#00501e;margin:0;cursor:pointer}
+.pick .pick-todas{background:none;border:0;padding:4px 6px;color:var(--lime-ink);font:700 13px var(--f-body);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 </style>
 </head><body>
 <header class="top">
@@ -96,14 +103,16 @@ footer strong{color:var(--ink)}
       <h2 id="h-prem">Premissas gerais</h2>
       <div class="fields" id="gen"></div>
       <h2 style="margin-top:22px">Estratégias</h2>
-      <p class="hint">Consumos em % do peso vivo médio. 0,02% de sal mineral equivale a 0,1 kg/dia.</p>
+      <p class="pick-q">Quais estratégias você quer simular?</p>
+      <div class="pick" id="pick" role="group" aria-label="Estratégias para simular"></div>
+      <p class="hint">Só as estratégias marcadas aparecem nos campos e nos resultados. Consumos em % do peso vivo médio. 0,02% de sal mineral equivale a 0,1 kg/dia.</p>
       <div class="tbl-scroll"><table class="strat" id="strat"></table></div>
     </section>
 
     <section class="card" aria-labelledby="h-res">
       <h2 id="h-res">Resultado</h2>
       <div class="chips" id="chips" role="group" aria-label="Unidade de resultado"></div>
-      <div class="verdict"><span class="big" id="vBig"></span><span>Melhor: <span class="who" id="vWho"></span></span></div>
+      <div class="verdict"><span class="big" id="vBig"></span><span><span id="vLab">Melhor</span>: <span class="who" id="vWho"></span></span></div>
       <p class="hint" id="vHint"></p>
       <svg id="chart" viewBox="0 0 640 300" width="100%" role="img" aria-label="Gráfico de barras por estratégia"></svg>
       <div class="tbl-scroll" style="margin-top:18px"><table class="rank-tbl" id="rank"></table></div>
@@ -147,7 +156,8 @@ const DEF = {
     {nome:'Semi',gmd:1.5,rc:54,pa:1.5,co:1.0, pr:1.8,ou:0},
     {nome:'TIP 1,5',gmd:1.5,rc:55,pa:1.0,co:1.5,pr:1.6,ou:0},
     {nome:'TIP 2,0',gmd:1.5,rc:56,pa:0.5,co:2.0,pr:1.4,ou:0},
-  ]};
+  ],
+  sel:[true,true,true,true,true]};
 const GEN = [
   ['Pi','Peso de entrada','kg',1],['Ps','Peso de saída','kg',1],
   ['Gd','Boi gordo','R$/@',1],['Ag','Ágio da reposição','%',0.5],
@@ -157,6 +167,9 @@ const ST = [['gmd','GMD (kg/dia)',0.05],['rc','Rendimento (%)',0.5],['pa','Pasto
 const KEY='sim-aguas'+(window.__SIM_USER?':'+window.__SIM_USER:'');
 let S = JSON.parse(JSON.stringify(DEF));
 try{const s=localStorage.getItem(KEY); if(s){const o=JSON.parse(s); if(o&&o.gen&&o.st&&o.st.length===5) S=o;}}catch(e){}
+if(!Array.isArray(S.sel)||S.sel.length!==5) S.sel=[true,true,true,true,true];
+if(!S.sel.some(Boolean)) S.sel[0]=true;
+const SEL=()=>S.st.map((_,i)=>i).filter(i=>S.sel[i]);   // estratégias marcadas
 let metric='rha', sIdx=4;
 
 const nf=(d)=>new Intl.NumberFormat('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
@@ -201,16 +214,32 @@ function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 
 function buildInputs(){
   $('gen').innerHTML=GEN.map(([k,l,u,st])=>`<div class="field"><label for="g-${k}">${l} <span class="unit">${u}</span></label><input type="number" id="g-${k}" data-g="${k}" step="${st}" value="${S.gen[k]}"></div>`).join('');
-  let h='<thead><tr><th></th>'+S.st.map((s,j)=>`<th><input type="text" id="n-${j}" data-n="${j}" value="${s.nome}" aria-label="Nome da estratégia ${j+1}" style="width:78px;font:800 13px var(--f-body);color:var(--input-ink);background:var(--input);border:1px solid var(--line);border-radius:8px;padding:6px 7px;text-align:center"></th>`).join('')+'</tr></thead><tbody>';
-  h+=ST.map(([k,l,st])=>`<tr><td>${l}</td>`+S.st.map((s,j)=>`<td><input type="number" id="s-${k}-${j}" data-s="${k}" data-j="${j}" step="${st}" value="${s[k]}" aria-label="${l}, ${s.nome}"></td>`).join('')+'</tr>').join('');
+  buildPick();
+  let h='<thead><tr><th></th>'+S.st.map((s,j)=>!S.sel[j]?'':`<th><input type="text" id="n-${j}" data-n="${j}" value="${s.nome}" aria-label="Nome da estratégia ${j+1}" style="width:78px;font:800 13px var(--f-body);color:var(--input-ink);background:var(--input);border:1px solid var(--line);border-radius:8px;padding:6px 7px;text-align:center"></th>`).join('')+'</tr></thead><tbody>';
+  h+=ST.map(([k,l,st])=>`<tr><td>${l}</td>`+S.st.map((s,j)=>!S.sel[j]?'':`<td><input type="number" id="s-${k}-${j}" data-s="${k}" data-j="${j}" step="${st}" value="${s[k]}" aria-label="${l}, ${s.nome}"></td>`).join('')+'</tr>').join('');
   $('strat').innerHTML=h+'</tbody>';
 }
 const ADJ={gmd:-0.2,rc:-2,pr:20,Gd:-50,pa:0.6,Ac:-20};
+function buildPick(){
+  $('pick').innerHTML=S.st.map((s,j)=>`<label class="${S.sel[j]?'on':''}"><input type="checkbox" data-pick="${j}" ${S.sel[j]?'checked':''}>${s.nome}</label>`).join('')
+    +(S.sel.every(Boolean)?'':'<button type="button" class="pick-todas" id="pickAll">Marcar todas</button>');
+}
+function afterPick(){
+  if(!S.sel[sIdx]) sIdx=SEL()[SEL().length-1];
+  save(); buildInputs(); buildSelect(); render();
+}
+document.addEventListener('change',e=>{
+  const t=e.target; if(t.dataset.pick===undefined) return;
+  const j=+t.dataset.pick; S.sel[j]=t.checked;
+  if(!S.sel.some(Boolean)){ S.sel[j]=true; t.checked=true; return; } // sempre pelo menos uma
+  afterPick();
+});
+$('pick').addEventListener('click',e=>{ if(e.target.id==='pickAll'){ S.sel=S.sel.map(()=>true); afterPick(); } });
 document.addEventListener('input',e=>{
   const t=e.target, v=parseFloat(t.value);
   if(t.dataset.g){ if(!isFinite(v))return; S.gen[t.dataset.g]=v; }
   else if(t.dataset.s){ if(!isFinite(v))return; S.st[+t.dataset.j][t.dataset.s]=v; }
-  else if(t.dataset.n!==undefined){ S.st[+t.dataset.n].nome=t.value||('E'+(+t.dataset.n+1)); buildSelect(); }
+  else if(t.dataset.n!==undefined){ S.st[+t.dataset.n].nome=t.value||('E'+(+t.dataset.n+1)); buildSelect(); buildPick(); }
   else if(t.dataset.adj){ ADJ[t.dataset.adj]=isFinite(v)?v:0; }
   else return;
   const id=t.id, pos=t.selectionStart; save(); render();
@@ -223,13 +252,14 @@ function buildChips(){
   $('chips').onclick=e=>{const b=e.target.closest('.chip'); if(!b)return; metric=b.dataset.m; buildChips(); render();};
 }
 function buildSelect(){
-  $('sSel').innerHTML=S.st.map((s,j)=>`<option value="${j}" ${j===sIdx?'selected':''}>${s.nome}</option>`).join('');
+  if(!S.sel[sIdx]) sIdx=SEL()[SEL().length-1];
+  $('sSel').innerHTML=S.st.map((s,j)=>!S.sel[j]?'':`<option value="${j}" ${j===sIdx?'selected':''}>${s.nome}</option>`).join('');
 }
 $('sSel').addEventListener('change',e=>{sIdx=+e.target.value; render();});
 
 function ranks(vals,dir){const s=vals.map((v,i)=>[v,i]).sort((a,b)=>dir>0?b[0]-a[0]:a[0]-b[0]); const r=[]; s.forEach(([,i],k)=>r[i]=k+1); return r;}
 
-function chart(vals,fmt,dir){
+function chart(vals,fmt,dir,names){
   const W=640,H=300,top=36,bot=40,left=8,right=8, n=vals.length, slot=(W-left-right)/n, bw=Math.min(84,slot*0.62);
   const max=Math.max(0,...vals), min=Math.min(0,...vals), span=(max-min)||1, ph=H-top-bot;
   const y0=top+ph*max/span; const r=ranks(vals,dir);
@@ -240,30 +270,32 @@ function chart(vals,fmt,dir){
     s+=`<rect class="bar" x="${x}" y="${y}" width="${bw}" height="${Math.max(h,1)}" rx="8" fill="${fill}"/>`;
     const ly=v>=0?y-10:y+h+20;
     s+=`<text x="${x+bw/2}" y="${ly}" text-anchor="middle" font-size="15" font-weight="800" fill="${v<0?'var(--bad)':'var(--ink)'}">${fmt(v)}</text>`;
-    s+=`<text x="${x+bw/2}" y="${H-12}" text-anchor="middle" font-size="14" font-weight="700" fill="var(--muted)">${S.st[i].nome}</text>`;
+    s+=`<text x="${x+bw/2}" y="${H-12}" text-anchor="middle" font-size="14" font-weight="700" fill="var(--muted)">${names[i]}</text>`;
   });
   $('chart').innerHTML=s;
 }
 
 function render(){
-  const g=S.gen, res=S.st.map(s=>model(g,s));
-  const M=METRICS.find(m=>m[0]===metric), vals=res.map(r=>r[metric]), r=ranks(vals,M[3]), best=r.indexOf(1);
-  $('vBig').textContent=M[2](vals[best]); $('vWho').textContent=S.st[best].nome; $('vHint').textContent=M[4];
-  chart(vals,M[2],M[3]);
-  // ranking
-  let h='<thead><tr><th>Unidade</th>'+S.st.map(s=>`<th>${s.nome}</th>`).join('')+'<th>Melhor</th></tr></thead><tbody>';
+  const g=S.gen, res=S.st.map(s=>model(g,s)), I=SEL(), n=I.length, names=I.map(i=>S.st[i].nome);
+  const M=METRICS.find(m=>m[0]===metric), vals=I.map(i=>res[i][metric]), r=ranks(vals,M[3]), bk=r.indexOf(1);
+  $('vBig').textContent=M[2](vals[bk]); $('vWho').textContent=names[bk]; $('vLab').textContent=n>1?'Melhor':'Estratégia'; $('vHint').textContent=M[4];
+  chart(vals,M[2],M[3],names);
+  // ranking entre as marcadas
+  let h='<thead><tr><th>Unidade</th>'+names.map(x=>`<th>${x}</th>`).join('')+'<th>Melhor</th></tr></thead><tbody>';
   const firsts={};
-  METRICS.forEach(([k,l,,dir])=>{const rr=ranks(res.map(x=>x[k]),dir); rr.forEach((v,i)=>{(firsts[i]=firsts[i]||[]).push(v)});
-    h+=`<tr><td>${l}</td>`+rr.map(v=>`<td><span class="rank ${v===1?'r1':v===5?'r5':''}">${v}º</span></td>`).join('')+`<td>${S.st[rr.indexOf(1)].nome}</td></tr>`;});
-  $('rank').innerHTML=h+'</tbody>';
-  const swing=Object.entries(firsts).filter(([,a])=>a.includes(1)&&a.includes(5)).map(([i])=>S.st[i].nome);
-  $('insight').innerHTML=swing.length?`<strong>${swing.join(' e ')}</strong> aparece${swing.length>1?'m':''} em 1º numa unidade e em 5º em outra. A pergunta não é qual estratégia é a melhor, e sim qual é a sua restrição: terra, capital ou tempo.`:'Mude a unidade de resultado acima e observe como a ordem das estratégias muda.';
-  // detail
-  let d='<thead><tr><th>Indicador</th>'+S.st.map(s=>`<th>${s.nome}</th>`).join('')+'<th>Unidade</th></tr></thead><tbody>';
+  METRICS.forEach(([k,l,,dir])=>{const rr=ranks(I.map(i=>res[i][k]),dir); rr.forEach((v,q)=>{(firsts[q]=firsts[q]||[]).push(v)});
+    h+=`<tr><td>${l}</td>`+rr.map(v=>`<td><span class="rank ${v===1?'r1':(v===n&&n>1)?'r5':''}">${v}º</span></td>`).join('')+`<td>${names[rr.indexOf(1)]}</td></tr>`;});
+  $('rank').innerHTML=n>1?h+'</tbody>':'';
+  const swing=n>=3?Object.entries(firsts).filter(([,a])=>a.includes(1)&&a.includes(n)).map(([q])=>names[q]):[];
+  $('insight').innerHTML=n===1?`Você está simulando só <strong>${names[0]}</strong>. Marque outras estratégias em “Estratégias” para comparar.`
+    :swing.length?`<strong>${swing.join(' e ')}</strong> aparece${swing.length>1?'m':''} em 1º numa unidade e em último em outra. A pergunta não é qual estratégia é a melhor, e sim qual é a sua restrição: terra, capital ou tempo.`
+    :'Mude a unidade de resultado acima e observe como a ordem das estratégias muda.';
+  // detalhe (só as marcadas)
+  let d='<thead><tr><th>Indicador</th>'+names.map(x=>`<th>${x}</th>`).join('')+'<th>Unidade</th></tr></thead><tbody>';
   DETAIL.forEach(row=>{
-    if(row[0]==='§'){d+=`<tr class="section-row"><td colspan="7">${row[1]}</td></tr>`;return;}
+    if(row[0]==='§'){d+=`<tr class="section-row"><td colspan="${n+2}">${row[1]}</td></tr>`;return;}
     const [k,l,u,f,key]=row;
-    d+=`<tr class="${key?'key':''}"><td>${l}</td>`+res.map(x=>`<td class="num ${x[k]<0?'neg':''}">${f(x[k])}</td>`).join('')+`<td style="color:var(--faint);font-size:12px">${u}</td></tr>`;
+    d+=`<tr class="${key?'key':''}"><td>${l}</td>`+I.map(i=>{const x=res[i]; return `<td class="num ${x[k]<0?'neg':''}">${f(x[k])}</td>`;}).join('')+`<td style="color:var(--faint);font-size:12px">${u}</td></tr>`;
   });
   $('detail').innerHTML=d+'</tbody>';
   // sensitivity
