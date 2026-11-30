@@ -196,6 +196,15 @@ select.qtd:focus{border-color:var(--lime-ink);outline:none;box-shadow:0 0 0 3px 
 #zerar{margin-top:10px}
 .cab .nm{font-size:13px}
 .strat .cab{min-width:132px}
+
+/* ---- Nome da estratégia colorido e obrigatório ---- */
+.cab .nm.nm-cor{background:var(--nc);color:var(--nt);border:2px solid var(--nc);font-weight:800;font-size:13px;padding:7px 8px}
+.cab .nm.nm-cor::placeholder{color:var(--nt);opacity:.8;font-weight:600}
+.cab .nm.nm-cor.falta{border-color:var(--bad);box-shadow:0 0 0 2px var(--bad-bg)}
+.cab .nm.nm-cor:focus{outline:3px solid var(--lime);outline-offset:1px}
+.mcard .cab .nm.nm-cor{font-size:15px;padding:10px 12px}
+body.semnome .vazio-card{display:block}
+body.semnome section[aria-labelledby="h-res"],body.semnome section[aria-labelledby="h-contas"],body.semnome section[aria-labelledby="h-cam"],body.semnome section[aria-labelledby="h-det"],body.semnome section[aria-labelledby="h-sens"]{display:none}
 </style>
 </head><body>
 <header class="top">
@@ -345,7 +354,7 @@ let metric='rcab', sId=0, tabId=0, camUnit='rrec', kgMode='magro';
 const byId=id=>S.cen.find(c=>c.id===id);
 const ATIVOS=()=>S.cen.slice(0,S.n);
 const idx=c=>S.cen.indexOf(c);
-const label=c=>(c.nome||'').trim()||('Cenário '+(idx(c)+1));
+const label=c=>(c.nome||'').trim()||'Sem nome';
 const pal=c=>PAL[idx(c)%PAL.length];
 const curto=(s,n)=>s.length>n?s.slice(0,n-1)+'…':s;
 const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[ch]);
@@ -433,15 +442,14 @@ function buildPick(){
     +`<label class="${S.modo==='ex'?'on':''}"><input type="radio" name="modo" value="ex" ${S.modo==='ex'?'checked':''}>Números de exemplo</label>`
     +`<label class="${S.modo==='zero'?'on':''}"><input type="radio" name="modo" value="zero" ${S.modo==='zero'?'checked':''}>Em branco</label></div>`
     +(S.n?'<button type="button" class="lnk" id="zerar">Começar do zero</button>':'');
-  $('pickInfo').innerHTML=S.n?'Escreva o nome da estratégia em cada cenário e ajuste os números.':'';
+  $('pickInfo').innerHTML=S.n?'Escreva o nome da estratégia em cada cenário (obrigatório) e ajuste os números.':'';
   const A=ATIVOS(), r=refC();
   $('refBox').innerHTML=A.length>1?`<label for="refSel">Comparar contra:</label><select id="refSel">${A.map(c=>`<option value="${c.id}" ${r&&c.id===r.id?'selected':''}>${esc(label(c))}</option>`).join('')}<option value="0" ${r?'':'selected'}>Sem comparação</option></select><span class="ref-dica">Vantagem, contas do adicional e sensibilidade comparam cada cenário com este.</span>`:'';
 }
 function cabecalho(c,pre){
   const p=pal(c), k=idx(c)+1;
   return `<div class="cab${isRef(c)?' ref':''}">${isRef(c)?'<span class="refmark">referência</span>':''}`
-    +`<span class="tg" style="background:${p.c};color:${p.t}">Cenário ${k}</span>`
-    +`<input type="text" class="nm" id="${pre}n-${c.id}" data-nome="${c.id}" value="${esc(c.nome)}" placeholder="Nome da estratégia" maxlength="24" aria-label="Nome da estratégia do cenário ${k}"></div>`;
+    +`<input type="text" class="nm nm-cor${(c.nome||'').trim()?'':' falta'}" id="${pre}n-${c.id}" data-nome="${c.id}" value="${esc(c.nome)}" placeholder="Nome da estratégia *" maxlength="24" required aria-required="true" style="--nc:${p.c};--nt:${p.t}" aria-label="Nome da estratégia ${k} (obrigatório)"></div>`;
 }
 function campo(c,k,l,st,pre){
   return `<input type="number" id="${pre}s-${k}-${c.id}" data-s="${k}" data-cid="${c.id}" step="${st}" value="${c[k]}" aria-label="${l}, ${esc(label(c))}">`;
@@ -474,7 +482,7 @@ document.addEventListener('input',e=>{
   if(t.dataset.g){ if(!isFinite(v))return; S.gen[t.dataset.g]=v; }
   else if(t.dataset.c){ if(!isFinite(v))return; S.conf[t.dataset.c]=v; }
   else if(t.dataset.cid){ if(!isFinite(v))return; const c=byId(+t.dataset.cid); if(!c)return; c[t.dataset.s]=v; gemeos(t); }
-  else if(t.dataset.nome){ const c=byId(+t.dataset.nome); if(!c)return; c.nome=t.value; gemeos(t); rotulos(); }
+  else if(t.dataset.nome){ const c=byId(+t.dataset.nome); if(!c)return; c.nome=t.value; gemeos(t); rotulos(); document.querySelectorAll(`[data-nome="${c.id}"]`).forEach(el=>el.classList.toggle('falta',!c.nome.trim())); }
   else if(t.dataset.adj){ ADJ[t.dataset.adj][+t.dataset.side]=isFinite(v)?v:0; }
   else return;
   const id=t.id, pos=t.selectionStart; save(); render();
@@ -627,8 +635,10 @@ function camRender(){
 }
 function render(){
   const g=S.gen,cf=S.conf,A=ATIVOS(),n=A.length,names=A.map(label),ref=refC();
-  document.body.classList.toggle('vazio',!A.length);
+  const semNome=A.filter(c=>!(c.nome||'').trim()).length; // o nome da estratégia é obrigatório
+  document.body.classList.toggle('vazio',!A.length); document.body.classList.toggle('semnome',A.length>0&&semNome>0);
   if(!A.length){ $('vazioMsg').innerHTML='Escolha em <strong>“Quantos cenários você quer simular?”</strong> para ver os resultados aqui.'; return; }
+  if(semNome){ $('vazioMsg').innerHTML=`Escreva o <strong>nome da estratégia</strong> em todos os cenários para ver os resultados (${semNome===1?'falta 1':'faltam '+semNome}).`; return; }
   const R={}; S.cen.forEach(c=>{R[c.id]=model(g,cf,c);});
   const V={}; if(ref) S.cen.forEach(c=>{V[c.id]=vs(R[c.id],R[ref.id],g,c); R[c.id].vcab=V[c.id].vcab; R[c.id].vha=V[c.id].vha;});
   if(!ref&&(metric==='vcab'||metric==='vha')){ metric='rcab'; buildChips(); }
