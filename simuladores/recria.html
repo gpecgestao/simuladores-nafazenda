@@ -267,6 +267,10 @@ body.semnome section[aria-labelledby="h-des"],body.semnome section[aria-labelled
 
 /* ---- Botões do topo ---- */
 .acoes{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.top-dir{display:flex;flex-direction:column;align-items:flex-end;gap:12px}
+.top-boi{height:118px;width:auto;display:block;filter:drop-shadow(0 6px 10px rgba(0,0,0,.25))}
+@media (max-width:900px){.top-boi{display:none}.top-dir{align-items:flex-start}}
+@media print{.top-boi{display:none}}
 .btn-cheio{background:var(--lime);color:#0b2a1b}
 .btn-cheio:hover{background:#9bf03a}
 .btn:disabled{opacity:.45;cursor:not-allowed}
@@ -379,9 +383,12 @@ select.cu{width:100%;min-width:0}
       <h1>Simulador de Recria</h1>
       <p class="lead">Monte as suas estratégias de suplementação na recria e veja o efeito no ciclo completo: recria mais confinamento. O cocho é avaliado sobre a base de cada estratégia (pasto + sal mineral na mesma lotação); o ciclo, contra a referência que você escolher.</p>
     </div>
+    <div class="top-dir">
+    <img class="top-boi" src="/boi-recria.webp" alt="" aria-hidden="true">
     <div class="acoes">
       <button class="btn btn-cheio" id="btnPdf" type="button">Salvar em PDF</button>
       <button class="btn" id="btnNova" type="button">Nova simulação</button>
+    </div>
     </div>
   </div>
 </header>
@@ -534,16 +541,17 @@ const MAXN=5; // até 5 cenários
 const PAL=[ // 1 sal mineral (cinza claro), 2 proteinado (azul), 3 proteico energético (amarelo), 4 laranja, 5 marrom-avermelhado
   {c:'#d3d6cf',t:'#0b2a1b',l:'#5b6660'},{c:'#86bde8',t:'#0b2a1b',l:'#2f6fa8'},{c:'#f2c94c',t:'#0b2a1b',l:'#8f6b00'},
   {c:'#e8862a',t:'#0b2a1b',l:'#c46a12'},{c:'#9a4a2e',t:'#fff',l:'#8a3f26'}];
-const ZEROS=()=>Object.fromEntries(CAMPOS.map(k=>[k,0]));
+const ZEROS=()=>Object.fromEntries(CAMPOS.map(k=>[k,null])); // campos dos cenários começam vazios
 const clone=o=>JSON.parse(JSON.stringify(o));
 // exemplo completo do treinamento (botão no topo) e estado inicial vazio
 const EXEMPLO_S={gen:{...GEN0},...clone(EXTRA0),n:5,modo:'ex',cen:BASE.map((b,i)=>({id:i+1,est:i+1,nome:EXEMPLO[i],...b})),ref:1};
-const DEF={gen:{...GEN0},...clone(EXTRA0),n:0,modo:'ex',cen:[],ref:-1};
+const BRANCO=l=>Object.fromEntries(l.map(x=>[x[0],null]));
+const DEF={gen:{...BRANCO(GEN),Cp:null,Cu:'ha_ano'},conf:BRANCO(CONF),confOn:true,n:0,modo:'ex',cen:[],ref:-1}; // tudo em branco
 const U=window.__SIM_USER?':'+window.__SIM_USER:'';
 const KEY=KEY_BASE+'-v6'+U;
 try{VELHAS.forEach(k=>localStorage.removeItem(k+U));}catch(e){} // versões antigas não são mais carregadas
-function carregar(){
-  try{ const o=JSON.parse(localStorage.getItem(KEY)||'null'); if(o&&o.gen&&Array.isArray(o.cen)) return {...clone(DEF),...o}; }catch(e){}
+function carregar(){ // sempre abre uma simulação em branco
+  try{ localStorage.removeItem(KEY); }catch(e){}
   return clone(DEF);
 }
 let S=carregar();
@@ -568,12 +576,12 @@ const unidNome=u=>(UNID.find(x=>x[0]===u)||UNID[0])[1];
 const pastoCab=(V,u,lot,dias)=>u==='cab_mes'?V*12/365*dias:u==='cab_ano'?V/365*dias:(lot>0?(u==='ha_mes'?V*12:V)/365/lot*dias:0);
 function campoPasto(){
   const u=S.gen.Cu;
-  return `<div class="field field-cp"><label for="g-Cp">Custo do pasto</label><div class="cp-row"><input type="number" id="g-Cp" data-g="Cp" step="10" value="${S.gen.Cp}"><select id="g-Cu" class="cu" aria-label="Unidade do custo do pasto">${UNID.map(([k,l])=>`<option value="${k}" ${k===u?'selected':''}>${l}</option>`).join('')}</select></div>`
+  return `<div class="field field-cp"><label for="g-Cp">Custo do pasto</label><div class="cp-row"><input type="number" id="g-Cp" data-g="Cp" step="10" value="${S.gen.Cp??''}"><select id="g-Cu" class="cu" aria-label="Unidade do custo do pasto">${UNID.map(([k,l])=>`<option value="${k}" ${k===u?'selected':''}>${l}</option>`).join('')}</select></div>`
     +`<p class="cp-aviso" id="cpAviso" ${String(u).startsWith('cab')?'':'hidden'}>Com custo por cabeça, cada animal paga o mesmo valor por dia em qualquer estratégia: o ganho de lotação deixa de reduzir o custo do pasto.</p></div>`;
 }
 function migrarPasto(){ // versões anteriores: arrendamento em sacas de soja × preço da soja (R$/ha/ano)
   const g=S.gen||(S.gen={});
-  if(typeof g.Cp!=='number'||!isFinite(g.Cp)) g.Cp=(g.Sc>0&&g.Psoja>0)?g.Sc*g.Psoja:1500;
+  if(typeof g.Cp!=='number'||!isFinite(g.Cp)) g.Cp=(g.Sc>0&&g.Psoja>0)?g.Sc*g.Psoja:null;
   if(!UNID.some(x=>x[0]===g.Cu)) g.Cu='ha_ano';
   delete g.Sc; delete g.Psoja;
 }
@@ -584,8 +592,8 @@ function normalizar(){
   S.cen=S.cen.filter(c=>c&&typeof c==='object').slice(0,MAXN);
   S.cen.forEach((c,k)=>{c.id=k+1; c.est=k+1;
     if(typeof c.ga!=='number'&&typeof c.gmd==='number'&&typeof c.gb==='number') c.ga=+(c.gmd-c.gb).toFixed(4); // dados antigos: adicional = total − base
-    CAMPOS.forEach(x=>{if(typeof c[x]!=='number'||!isFinite(c[x]))c[x]=0;}); if(typeof c.nome!=='string')c.nome='';
-    c.gmd=+(c.gb+c.ga).toFixed(4);
+    CAMPOS.forEach(x=>{if(typeof c[x]!=='number'||!isFinite(c[x]))c[x]=null;}); if(typeof c.nome!=='string')c.nome='';
+    c.gmd=(c.gb==null&&c.ga==null)?null:+((c.gb||0)+(c.ga||0)).toFixed(4);
     if(c.fx>0){ const g=S.gen||{}, pm=((g.Pi||0)*2+c.gmd*(g.Dr||0))/2; if(pm>0) c.co=+(c.co+c.fx/pm*100).toFixed(3); } delete c.fx; });
   S.confOn=S.confOn!==false;
   while(S.cen.length<S.n) S.cen.push(novoCen(S.cen.length)); // cenários a mais ficam guardados se a pessoa diminuir a quantidade
@@ -652,14 +660,14 @@ const DETAIL=[
   ['dcic','Duração do ciclo','dias',v=>R0.format(v)],['cap','Capital empatado por hectare','R$/ha',v=>money(v)],
 ];
 const $=id=>document.getElementById(id);
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function save(){} // a simulação não fica guardada: sempre abre em branco
 const estreito=()=>window.matchMedia('(max-width:700px)').matches;
 
 const IC_DUP='<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>';
 const IC_DEL='<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>';
 const IC_EDIT='<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg>';
 
-function fieldHTML(list,obj,attr){return list.map(([k,l,u,st])=>`<div class="field"><label for="${attr}-${k}">${l} <span class="unit">${u}</span></label><input type="number" id="${attr}-${k}" data-${attr}="${k}" step="${st}" value="${obj[k]}"></div>`).join('');}
+function fieldHTML(list,obj,attr){return list.map(([k,l,u,st])=>`<div class="field"><label for="${attr}-${k}">${l} <span class="unit">${u}</span></label><input type="number" id="${attr}-${k}" data-${attr}="${k}" step="${st}" value="${obj[k]??''}"></div>`).join('');}
 
 // ===== Escolha da quantidade de cenários (1 a 5) =====
 function buildPick(){
@@ -677,8 +685,8 @@ function cabecalho(c,pre){
     +`<input type="text" class="nm nm-cor${(c.nome||'').trim()?'':' falta'}" id="${pre}n-${c.id}" data-nome="${c.id}" value="${esc(c.nome)}" placeholder="Nome da estratégia *" maxlength="24" required aria-required="true" style="--nc:${p.c};--nt:${p.t}" aria-label="Nome da estratégia ${k} (obrigatório)"></div>`;
 }
 function campo(c,k,l,st,pre){
-  if(k==='gmd') return `<output class="calc" id="${pre}s-gmd-${c.id}" data-tot="${c.id}" aria-label="${rtxt(l)}, ${esc(label(c))}">${N2.format(c.gmd)}</output>`;
-  return `<input type="number" id="${pre}s-${k}-${c.id}" data-s="${k}" data-cid="${c.id}" step="${st}" value="${c[k]}" aria-label="${rtxt(l)}, ${esc(label(c))}">`;
+  if(k==='gmd') return `<output class="calc" id="${pre}s-gmd-${c.id}" data-tot="${c.id}" aria-label="${rtxt(l)}, ${esc(label(c))}">${c.gmd==null?'—':N2.format(c.gmd)}</output>`;
+  return `<input type="number" id="${pre}s-${k}-${c.id}" data-s="${k}" data-cid="${c.id}" step="${st}" value="${c[k]??''}" aria-label="${rtxt(l)}, ${esc(label(c))}">`;
 }
 function buildInputs(){
   $('genA').innerHTML=fieldHTML(GEN.filter(r=>['Pi','Dr','Pb','Pg'].includes(r[0])),S.gen,'g'); $('genP').innerHTML=fieldHTML(GEN.filter(r=>!['Pi','Dr','Pb','Pg'].includes(r[0])),S.gen,'g')+campoPasto(); $('conf').innerHTML=fieldHTML(CONF,S.conf,'c'); $('confOn').checked=comConf(); $('conf').hidden=!comConf();
@@ -705,9 +713,9 @@ function gemeos(t){ // mantém iguais os campos do computador e do celular
 function depois(){ normalizar(); save(); buildInputs(); buildChips(); buildSelect(); render(); }
 document.addEventListener('input',e=>{
   const t=e.target, v=parseFloat(t.value);
-  if(t.dataset.g){ if(!isFinite(v))return; S.gen[t.dataset.g]=v; }
-  else if(t.dataset.c){ if(!isFinite(v))return; S.conf[t.dataset.c]=v; }
-  else if(t.dataset.cid){ if(!isFinite(v))return; const c=byId(+t.dataset.cid); if(!c)return; c[t.dataset.s]=v; if(t.dataset.s==='gb'||t.dataset.s==='ga'){ c.gmd=+(c.gb+c.ga).toFixed(4); document.querySelectorAll(`[data-tot="${c.id}"]`).forEach(o=>o.textContent=N2.format(c.gmd)); } gemeos(t); }
+  if(t.dataset.g){ if(t.value==='') S.gen[t.dataset.g]=null; else if(!isFinite(v))return; else S.gen[t.dataset.g]=v; }
+  else if(t.dataset.c){ if(t.value==='') S.conf[t.dataset.c]=null; else if(!isFinite(v))return; else S.conf[t.dataset.c]=v; }
+  else if(t.dataset.cid){ if(t.value!==''&&!isFinite(v))return; const c=byId(+t.dataset.cid); if(!c)return; c[t.dataset.s]=t.value===''?null:v; if(t.dataset.s==='gb'||t.dataset.s==='ga'){ c.gmd=(c.gb==null&&c.ga==null)?null:+((c.gb||0)+(c.ga||0)).toFixed(4); document.querySelectorAll(`[data-tot="${c.id}"]`).forEach(o=>o.textContent=c.gmd==null?'—':N2.format(c.gmd)); } gemeos(t); }
   else if(t.dataset.nome){ const c=byId(+t.dataset.nome); if(!c)return; c.nome=t.value; gemeos(t); rotulos(); document.querySelectorAll(`[data-nome="${c.id}"]`).forEach(el=>el.classList.toggle('falta',!c.nome.trim())); }
   else if(t.dataset.adj){ ADJ[t.dataset.adj][+t.dataset.side]=isFinite(v)?v:0; }
   else return;
@@ -909,6 +917,7 @@ function camRender(){
 }
 // Contas da compra: ágio/deságio entre reposição e venda (1 @ = 30 kg de peso vivo)
 function agioRender(){
+  if(S.gen.Pi==null||S.gen.Pb==null||S.gen.Pg==null){ $('agio').innerHTML=''; return; } // aparece quando peso e preços estiverem preenchidos
   const g=S.gen, dif=(g.Pb||0)-(g.Pg||0), arr=(g.Pi||0)/30, cab=dif*arr, paga=g.Pg>0?Math.abs(cab)/g.Pg:0;
   const tipo=dif>0?'Ágio':dif<0?'Deságio':'Sem ágio', cls=dif>0?'ag-neg':dif<0?'ag-pos':'';
   const card=(t,v,d,c='')=>`<div class="ag ${c}"><span>${t}</span><b>${v}</b><small>${d}</small></div>`;
@@ -919,6 +928,13 @@ function agioRender(){
    +(dif>=0?card('Produção para pagar o ágio',`${N2.format(paga)} @/cab`,`${money(Math.abs(cab))} ÷ ${money(g.Pg||0)} (venda)`)
            :card('O deságio equivale a',`${N2.format(paga)} @/cab`,`${money(Math.abs(cab))} ÷ ${money(g.Pg||0)} (venda)`,'ag-pos'));
 }
+// o que falta preencher para calcular (tudo começa em branco)
+function faltando(A){
+  const vaz=[...GEN.filter(x=>S.gen[x[0]]==null).map(x=>x[1]),...(S.gen.Cp==null?['Custo do pasto']:[]),...(comConf()?CONF.filter(x=>S.conf[x[0]]==null).map(x=>x[1]):[]),];
+  const zero=[...['Pi','Dr','Ac','Ef'].filter(k=>S.gen[k]!=null&&!(S.gen[k]>0)).map(k=>GEN.find(x=>x[0]===k)[1]),...(comConf()?['Rc','Gc'].filter(k=>S.conf[k]!=null&&!(S.conf[k]>0)).map(k=>CONF.find(x=>x[0]===k)[1]):[]),];
+  const cen=[]; A.forEach(c=>[['gb','GMD base'],['pa','Consumo de pasto']].forEach(([k,l])=>{ if(!(c[k]>0)) cen.push(`${l} (${esc(label(c))})`); }));
+  return {vaz,zero,cen,n:vaz.length+zero.length+cen.length};
+}
 function render(){
   agioRender();
   const g=S.gen,cf=S.conf,A=ATIVOS(),n=A.length,names=A.map(label),ref=refC();
@@ -927,6 +943,14 @@ function render(){
   document.body.classList.toggle('vazio',!A.length); document.body.classList.toggle('semnome',A.length>0&&semNome>0);
   if(!A.length){ $('vazioMsg').innerHTML='Escolha em <strong>“Quantos cenários você quer simular?”</strong> para ver os resultados aqui.'; return; }
   if(semNome){ $('vazioMsg').innerHTML=`Escreva o <strong>nome da estratégia</strong> em todos os cenários para ver os resultados (${semNome===1?'falta 1':'faltam '+semNome}).`; return; }
+  const F=faltando(A);
+  if(F.n){ document.body.classList.add('semnome'); $('btnPdf').disabled=true; $('btnPdf').title='Preencha os dados para gerar o PDF';
+    const lst=a=>a.slice(0,6).join(', ')+(a.length>6?` e mais ${a.length-6}`:'');
+    $('vazioMsg').innerHTML='Preencha os dados para ver os resultados.'
+      +(F.vaz.length?`<br><strong>Falta preencher:</strong> ${lst(F.vaz)}.`:'')
+      +(F.zero.length?`<br><strong>Precisa ser maior que zero:</strong> ${lst(F.zero)}.`:'')
+      +(F.cen.length?`<br><strong>Nos cenários:</strong> ${lst(F.cen)} — precisa ser maior que zero.`:'');
+    return; }
   const R={}; S.cen.forEach(c=>{R[c.id]=model(g,cf,c);});
   const V={}; if(ref) S.cen.forEach(c=>{V[c.id]=vs(R[c.id],R[ref.id],g,c); R[c.id].vcab=V[c.id].vcab; R[c.id].vha=V[c.id].vha;});
   const M=metricas()[mi],metric=M[0],vals=A.map(c=>R[c.id][metric]),rk=ranks(vals,M[3]),bk=rk.indexOf(1);
