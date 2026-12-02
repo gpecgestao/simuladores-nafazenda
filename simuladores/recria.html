@@ -163,6 +163,11 @@ footer strong{color:var(--ink)}
 .cam thead th.cam-cs{vertical-align:bottom;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding-bottom:8px}
 .cam tbody td:first-child{background:var(--surface);color:var(--ink);font-family:var(--f-body);font-weight:800;font-size:14px}
 .cam tbody td:first-child small{display:block;font-weight:600;font-size:11px;color:var(--faint);opacity:1}
+.leg{display:flex;flex-wrap:wrap;gap:6px 18px;margin:0 0 10px;font-size:13px;font-weight:700;color:var(--ink)}
+.leg-i{display:inline-flex;align-items:center;gap:7px}
+.leg-i i{width:12px;height:12px;border-radius:50%;background:var(--c);flex:none}
+.leg-i.ref i{width:20px;height:0;border-radius:0;background:none;border-top:3px dashed var(--c)}
+.leg-i small{font-weight:600;color:var(--muted)}
 .cam-sep{height:1px;background:var(--line);margin:30px 0 26px}
 
 /* ---- Lista livre de estratégias ---- */
@@ -439,6 +444,7 @@ select.cu{width:100%;min-width:0}
       <div class="cam-sep"></div>
       <h3>Resultado da recria conforme o custo do suplemento</h3>
       <p class="hint" id="camHint"></p>
+      <div class="leg" id="camLeg"></div>
       <svg id="camLine" viewBox="0 0 1000 360" width="100%" style="display:block" role="img" aria-label="Resultado da recria por estratégia conforme o custo do suplemento"></svg>
     </section>
 
@@ -853,7 +859,7 @@ function camRender(){
     return `<td class="${fa===0&&pg===g.Pg?'base':''}" style="background:${p.c};color:${p.t}">${esc(label(w))}${mais}</td>`;}).join('')+'</tr>';});
   $('cam').innerHTML=h+'</tbody>';
   // linhas: resultado × custo do suplemento (cenários da mesma estratégia: mesma cor, traço diferente)
-  const xs=[20,10,0,-10,-20,-30], nar=estreito(), W=nar?400:1000,H=nar?300:360,L=nar?40:70,Rr=nar?80:160,T=16,B=40;
+  const xs=[20,10,0,-10,-20,-30], nar=estreito(), W=nar?400:1000,H=nar?300:360,L=nar?40:70,Rr=nar?18:24,T=16,B=40;
   $('camLine').setAttribute('viewBox',`0 0 ${W} ${H}`);
   const vals=A.map(c=>xs.map(fa=>val(c,fa,g.Pg))); const all=vals.flat(); let mn=Math.min(...all),mx=Math.max(...all); const pad=(mx-mn)*0.08||10; mn-=pad; mx+=pad;
   const X=k=>L+k*(W-L-Rr)/(xs.length-1), Y=v=>T+(mx-v)/(mx-mn)*(H-T-B);
@@ -865,9 +871,8 @@ function camRender(){
   vals.forEach((vv,q)=>{const c=A[q], k=A.filter(x=>x.est===c.est).indexOf(c), ref=isRef(c), da=ref?DASH_REF[k]:DASH[k], cor=pal(c).c;
     s+=`<polyline points="${vv.map((v,p)=>X(p)+','+Y(v)).join(' ')}" fill="none" stroke="${cor}" stroke-width="${ref?2.5:3.5}" ${da?`stroke-dasharray="${da}"`:''} stroke-linecap="round"/>`;
     if(!ref) vv.forEach((v,p)=>{s+=`<circle cx="${X(p)}" cy="${Y(v)}" r="4" fill="${cor}"/>`;}); ends.push([Y(vv[vv.length-1]),c]);});
-  ends.sort((a,b)=>a[0]-b[0]); let last=-99; ends.forEach(e=>{e[0]=Math.max(e[0],last+15); last=e[0]; const c=e[1];
-    s+=`<text x="${W-Rr+8}" y="${e[0]+4}" font-size="12" font-weight="800" fill="${isRef(c)?'var(--muted)':pal(c).l}"><title>${esc(label(c))}</title>${esc(curto(label(c),20))}</text>`;});
   $('camLine').innerHTML=s;
+  $('camLeg').innerHTML=A.map(c=>`<span class="leg-i${isRef(c)?' ref':''}"><i style="--c:${pal(c).c}"></i>${esc(label(c))}${isRef(c)?' <small>(referência)</small>':''}</span>`).join('');
   const varios=false;
   $('camHint').textContent=(camUnit==='rrec'?'R$ por cabeça':'R$ por hectare')+` · magro a R$ ${R0.format(g.Pg)}/@ · de 20% mais caro a 30% mais barato`+(refC()?` · referência (${label(refC())}) tracejada e com custo fixo`:'')+(varios?' · cenários da mesma estratégia têm a mesma cor e traços diferentes':'')+'.';
 }
