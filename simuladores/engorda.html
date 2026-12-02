@@ -596,7 +596,8 @@ function ranks(vals,dir){const s=vals.map((v,i)=>[v,i]).sort((a,b)=>dir>0?b[0]-a
 // Barras em pé com poucos cenários no computador; deitadas com muitos; no celular, nome em cima da barra
 function chart(vals,fmt,dir,names){
   const r=ranks(vals,dir), n=vals.length, nar=estreito(), longo=Math.max(...names.map(s=>s.length));
-  const fill=i=>r[i]===1?'var(--lime)':(vals[i]<0?'var(--bad)':'var(--bar)');
+  const cores=ATIVOS().map(c=>pal(c).c), fill=i=>cores[i]||'var(--bar)'; // barra na cor da estratégia; a melhor ganha o selo verde no nome
+  const selo=(x,y,w,h)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${h/2}" fill="var(--lime)"/>`;
   let s='';
   if(!nar&&n<=5&&longo<=12){
     const W=640,H=300,top=36,bot=40,left=8,right=8,slot=(W-left-right)/n,bw=Math.min(84,slot*0.62);
@@ -608,7 +609,8 @@ function chart(vals,fmt,dir,names){
       s+=`<rect class="bar" x="${x}" y="${y}" width="${bw}" height="${Math.max(h,1)}" rx="8" fill="${fill(i)}"/>`;
       const ly=v>=0?y-10:y+h+20;
       s+=`<text x="${x+bw/2}" y="${ly}" text-anchor="middle" font-size="15" font-weight="800" fill="${v<0?'var(--bad)':'var(--ink)'}">${fmt(v)}</text>`;
-      s+=`<text x="${x+bw/2}" y="${H-12}" text-anchor="middle" font-size="14" font-weight="700" fill="var(--muted)">${esc(names[i])}</text>`;
+      if(r[i]===1){ const w=names[i].length*8.6+22; s+=selo(x+bw/2-w/2,H-30,w,25); }
+      s+=`<text x="${x+bw/2}" y="${H-12}" text-anchor="middle" font-size="14" font-weight="${r[i]===1?800:700}" fill="${r[i]===1?'#0b2a1b':'var(--muted)'}">${esc(names[i])}</text>`;
     });
   } else if(nar){
     const W=360, Rv=84, rowH=46, top=4, H=top+n*rowH, chars=40;
@@ -616,7 +618,8 @@ function chart(vals,fmt,dir,names){
     $('chart').setAttribute('viewBox',`0 0 ${W} ${H}`);
     vals.forEach((v,i)=>{
       const y=top+i*rowH, by=y+20, bh=18, xa=Math.min(X(v),x0), w=Math.max(Math.abs(X(v)-x0),1);
-      s+=`<text x="0" y="${y+13}" font-size="13" font-weight="700" fill="${r[i]===1?'var(--lime-ink)':'var(--muted)'}">${esc(curto(names[i],chars))}</text>`;
+      if(r[i]===1) s+=selo(-2,y-1,curto(names[i],chars).length*7.8+14,19);
+      s+=`<text x="${r[i]===1?5:0}" y="${y+13}" font-size="13" font-weight="${r[i]===1?800:700}" fill="${r[i]===1?'#0b2a1b':'var(--muted)'}">${esc(curto(names[i],chars))}</text>`;
       s+=`<rect class="bar" x="${xa}" y="${by}" width="${w}" height="${bh}" rx="5" fill="${fill(i)}"/>`;
       s+=`<text x="${v>=0?xa+w+6:xa-6}" y="${by+14}" text-anchor="${v>=0?'start':'end'}" font-size="13" font-weight="800" fill="${v<0?'var(--bad)':'var(--ink)'}">${fmt(v)}</text>`;
     });
@@ -628,7 +631,8 @@ function chart(vals,fmt,dir,names){
     s=`<line x1="${x0}" x2="${x0}" y1="${top-4}" y2="${H-2}" stroke="var(--line)" stroke-width="2"/>`;
     vals.forEach((v,i)=>{
       const y=top+i*rowH, bh=rowH-12, xa=Math.min(X(v),x0), w=Math.max(Math.abs(X(v)-x0),1);
-      s+=`<text x="${L-8}" y="${y+bh/2+5}" text-anchor="end" font-size="13" font-weight="700" fill="var(--muted)"><title>${esc(names[i])}</title>${esc(curto(names[i],chars))}</text>`;
+      if(r[i]===1){ const w=curto(names[i],chars).length*7.8+16; s+=selo(L-w-2,y+bh/2-10,w,20); }
+      s+=`<text x="${L-(r[i]===1?10:8)}" y="${y+bh/2+5}" text-anchor="end" font-size="13" font-weight="${r[i]===1?800:700}" fill="${r[i]===1?'#0b2a1b':'var(--muted)'}"><title>${esc(names[i])}</title>${esc(curto(names[i],chars))}</text>`;
       s+=`<rect class="bar" x="${xa}" y="${y}" width="${w}" height="${bh}" rx="6" fill="${fill(i)}"/>`;
       s+=`<text x="${v>=0?xa+w+6:xa-6}" y="${y+bh/2+5}" text-anchor="${v>=0?'start':'end'}" font-size="13" font-weight="800" fill="${v<0?'var(--bad)':'var(--ink)'}">${fmt(v)}</text>`;
     });
