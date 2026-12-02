@@ -19,8 +19,8 @@ export async function servirSimulador(nome: Simulador, origem: string) {
   padding:10px 20px;background:#003d17;color:#fff;font:600 14px 'Montserrat',Arial,sans-serif;border-bottom:1px solid rgba(255,255,255,.08)}
 .nf-barra a,.nf-barra button{color:#fff;text-decoration:none;font:inherit;background:none;border:0;cursor:pointer;padding:6px 10px;border-radius:999px}
 .nf-barra a:hover,.nf-barra button:hover{background:rgba(255,255,255,.1)}
-.nf-barra a.nf-voltar{border:1.5px solid #86e321;color:#86e321;font-weight:700;padding:7px 14px}.nf-barra a.nf-voltar:hover{background:#86e321;color:#0b2a1b}
-@media (max-width:600px){.nf-barra a.nf-voltar{font-size:13px;padding:6px 12px}.nf-barra .nf-longo{display:none}}
+.nf-barra a.nf-voltar{color:#fff;font-weight:600;padding:6px 4px;border-radius:0;opacity:.9}.nf-barra a.nf-voltar:hover{background:none;opacity:1;text-decoration:underline;text-underline-offset:4px}
+@media (max-width:600px){.nf-barra a.nf-voltar{font-size:13px;padding:5px 12px;border:1px solid rgba(255,255,255,.6);border-radius:999px;opacity:1}.nf-barra a.nf-voltar:hover{text-decoration:none;background:rgba(255,255,255,.1)}.nf-barra .nf-longo{display:none}}
 .nf-barra .nf-marca{padding:2px 6px}.nf-barra .nf-marca:hover{background:none}
 .nf-barra .nf-dir{display:flex;align-items:center;gap:6px}.nf-barra .nf-nome{opacity:.75;font-weight:500}
 @media (max-width:600px){.nf-barra .nf-nome{display:none}}
