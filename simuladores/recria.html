@@ -276,6 +276,21 @@ output.calc{display:block;font:600 15px var(--f-num);text-align:right;padding:7p
 select.qtd{width:auto;min-width:96px;max-width:none;-webkit-appearance:none;appearance:none;padding:10px 42px 10px 16px;background-color:var(--bg);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%233f7a0c' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;background-size:16px 16px}
 #pickInfo{margin-top:10px}
 #refBox select{-webkit-appearance:none;appearance:none;padding-right:40px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%233f7a0c' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;background-size:15px 15px}
+
+/* ---- Dados de entrada em quadros e contas da compra ---- */
+.quadro{border:1px solid var(--line);border-radius:14px;padding:16px 16px 14px;margin:0 0 14px;background:var(--bg)}
+.quadro h2{margin-bottom:12px}
+.agio{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:14px}
+.ag{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.ag span{font-size:11.5px;font-weight:700;color:var(--muted);line-height:1.25}
+.ag b{font:600 17px var(--f-num);color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+.ag small{font-size:11px;color:var(--faint);line-height:1.3}
+.ag.ag-neg b{color:var(--bad)}
+.ag.ag-pos b{color:var(--lime-ink)}
+.agio-nota{margin:8px 0 0;font-size:11.5px;color:var(--faint)}
+.quadro .conf-tog{margin:0}
+.quadro .conf-tog + #conf:not([hidden]){margin-top:14px}
+@media print{.quadro{padding:10px;break-inside:avoid}.ag b{font-size:13px}}
 </style>
 </head><body>
 <div class="print-head" aria-hidden="true">
@@ -301,10 +316,20 @@ select.qtd{width:auto;min-width:96px;max-width:none;-webkit-appearance:none;appe
 <main class="wrap">
   <div class="grid">
     <section class="card" aria-labelledby="h-prem">
-      <h2 id="h-prem">Recria</h2>
-      <div class="fields" id="gen"></div>
-      <label class="conf-tog" for="confOn"><input type="checkbox" id="confOn"><span>Considerar confinamento depois da recria</span></label>
-      <div class="fields" id="conf"></div>
+      <div class="quadro">
+        <h2 id="h-prem">Dados do animal</h2>
+        <div class="fields" id="genA"></div>
+        <div class="agio" id="agio" aria-live="polite"></div>
+        <p class="agio-nota">Considerando 1 @ = 30 kg de peso vivo (rendimento de carcaça de 50%).</p>
+      </div>
+      <div class="quadro">
+        <h2>Pasto</h2>
+        <div class="fields" id="genP"></div>
+      </div>
+      <div class="quadro">
+        <label class="conf-tog" for="confOn"><input type="checkbox" id="confOn"><span>Considerar confinamento depois da recria</span></label>
+        <div class="fields" id="conf"></div>
+      </div>
       <h2 style="margin-top:22px">Estratégias</h2>
       <div class="pick" id="pick" role="group" aria-label="Estratégias e cenários"></div>
       <p class="pick-info" id="pickInfo" aria-live="polite"></p>
@@ -409,7 +434,7 @@ const BASE=[
   {gb:0.45,ga:0.55,gmd:1.00,pa:1.3,co:1.0,  pr:2.0,ou:0},
 ];
 const GEN0={Pi:240,Dr:180,Pb:450,Pg:400,Ac:35,Ef:40,Sc:10,Psoja:150}, CONF0={Ca:21,Rc:54,Gc:1.6,Di:16,Gd:380};
-const GEN=[['Pi','Peso de entrada','kg',1],['Dr','Dias de recria','dias',5],['Pb','Bezerro (reposição)','R$/@',1],['Pg','Boi magro (venda)','R$/@',1],
+const GEN=[['Pi','Peso de entrada','kg',1],['Dr','Dias de recria','dias',5],['Pb','Valor de reposição','R$/@',1],['Pg','Valor de venda','R$/@',1],
   ['Ac','Acúmulo do pasto','kg MS/ha/dia',0.5],['Ef','Eficiência de pastejo','%',1],['Sc','Arrendamento','sc soja/ha/ano',0.5],['Psoja','Preço da soja','R$/sc',1]];
 const CONF=[['Ca','Carcaça no abate','@',0.5],['Rc','Rendimento de carcaça','%',0.5],['Gc','GMD no confinamento','kg/dia',0.05],['Di','Diária do confinamento','R$/dia',0.5],['Gd','Boi gordo','R$/@',1]];
 const ST=[['gb','GMD base: pasto (kg/dia)',0.05],['ga','GMD adicional da estratégia (kg/dia)',0.05],['gmd','GMD total (kg/dia) = base + adicional',0,true],['pa','Consumo de pasto (% PV)',0.1],['co','Consumo de suplemento (% PV)',0.01],['pr','Valor do suplemento (R$/kg)',0.1],['ou','Outros custos (R$/cab/dia)',0.1]];
@@ -554,7 +579,7 @@ function campo(c,k,l,st,pre){
   return `<input type="number" id="${pre}s-${k}-${c.id}" data-s="${k}" data-cid="${c.id}" step="${st}" value="${c[k]}" aria-label="${l}, ${esc(label(c))}">`;
 }
 function buildInputs(){
-  $('gen').innerHTML=fieldHTML(GEN,S.gen,'g'); $('conf').innerHTML=fieldHTML(CONF,S.conf,'c'); $('confOn').checked=comConf(); $('conf').hidden=!comConf();
+  $('genA').innerHTML=fieldHTML(GEN.filter(r=>['Pi','Dr','Pb','Pg'].includes(r[0])),S.gen,'g'); $('genP').innerHTML=fieldHTML(GEN.filter(r=>!['Pi','Dr','Pb','Pg'].includes(r[0])),S.gen,'g'); $('conf').innerHTML=fieldHTML(CONF,S.conf,'c'); $('confOn').checked=comConf(); $('conf').hidden=!comConf();
   buildPick();
   const A=ATIVOS();
   if(!A.length){ $('strat').innerHTML=''; $('stratM').innerHTML=''; return; }
@@ -747,7 +772,20 @@ function camRender(){
   const varios=false;
   $('camHint').textContent=(camUnit==='rrec'?'R$ por cabeça':'R$ por hectare')+` · magro a R$ ${R0.format(g.Pg)}/@ · de 20% mais caro a 30% mais barato`+(refC()?` · referência (${label(refC())}) tracejada e com custo fixo`:'')+(varios?' · cenários da mesma estratégia têm a mesma cor e traços diferentes':'')+'.';
 }
+// Contas da compra: ágio/deságio entre reposição e venda (1 @ = 30 kg de peso vivo)
+function agioRender(){
+  const g=S.gen, dif=(g.Pb||0)-(g.Pg||0), arr=(g.Pi||0)/30, cab=dif*arr, paga=g.Pg>0?Math.abs(cab)/g.Pg:0;
+  const tipo=dif>0?'Ágio':dif<0?'Deságio':'Sem ágio', cls=dif>0?'ag-neg':dif<0?'ag-pos':'';
+  const card=(t,v,d,c='')=>`<div class="ag ${c}"><span>${t}</span><b>${v}</b><small>${d}</small></div>`;
+  $('agio').innerHTML=
+    card('Peso de entrada',`${N2.format(arr)} @`,`${R0.format(g.Pi||0)} kg ÷ 30`)
+   +card(dif?`${tipo} por @`:'Ágio por @',money(Math.abs(dif),2),`reposição ${money(g.Pb||0)} − venda ${money(g.Pg||0)}`,cls)
+   +card(dif?`${tipo} por cabeça`:'Ágio por cabeça',money(Math.abs(cab)),`${N2.format(arr)} @ × ${money(Math.abs(dif),2)}`,cls)
+   +(dif>=0?card('Produção para pagar o ágio',`${N2.format(paga)} @/cab`,`${money(Math.abs(cab))} ÷ ${money(g.Pg||0)} (venda)`)
+           :card('O deságio equivale a',`${N2.format(paga)} @/cab`,`${money(Math.abs(cab))} ÷ ${money(g.Pg||0)} (venda)`,'ag-pos'));
+}
 function render(){
+  agioRender();
   const g=S.gen,cf=S.conf,A=ATIVOS(),n=A.length,names=A.map(label),ref=refC();
   const semNome=A.filter(c=>!(c.nome||'').trim()).length; // o nome da estratégia é obrigatório
   $('btnPdf').disabled=!A.length||semNome>0; $('btnPdf').title=$('btnPdf').disabled?'Monte os cenários e dê nome às estratégias para gerar o PDF':'';
