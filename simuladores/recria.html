@@ -489,9 +489,9 @@ const KEY_BASE='sim-recria', VELHAS=['sim-recria-v2','sim-recria-v3','sim-recria
 const EXTRA0={conf:CONF0,confOn:true};
 const CAMPOS=Object.keys(BASE[0]);
 const MAXN=5; // até 5 cenários
-const PAL=[
-  {c:'#2a8c9e',t:'#fff',l:'#2a8c9e'},{c:'#e8862a',t:'#0b2a1b',l:'#c46a12'},{c:'#0f4a2a',t:'#fff',l:'#0f4a2a'},
-  {c:'#8e5bd0',t:'#fff',l:'#7a45c0'},{c:'#d94f70',t:'#fff',l:'#c23a5c'}];
+const PAL=[ // 1 sal mineral (cinza claro), 2 proteinado (azul), 3 proteico energético (amarelo), 4 laranja, 5 marrom-avermelhado
+  {c:'#d3d6cf',t:'#0b2a1b',l:'#5b6660'},{c:'#86bde8',t:'#0b2a1b',l:'#2f6fa8'},{c:'#f2c94c',t:'#0b2a1b',l:'#8f6b00'},
+  {c:'#e8862a',t:'#0b2a1b',l:'#c46a12'},{c:'#9a4a2e',t:'#fff',l:'#8a3f26'}];
 const ZEROS=()=>Object.fromEntries(CAMPOS.map(k=>[k,0]));
 const clone=o=>JSON.parse(JSON.stringify(o));
 // exemplo completo do treinamento (botão no topo) e estado inicial vazio
