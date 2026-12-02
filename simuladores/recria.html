@@ -505,7 +505,7 @@ function carregar(){
   return clone(DEF);
 }
 let S=carregar();
-let confMudou=false, mi=0, saida='term', sId=0, tabId=0, camUnit='rrec', kgMode='magro';
+let confMudou=false, mi=2, saida='term', sId=0, tabId=0, camUnit='rrec', kgMode='magro';
 
 const byId=id=>S.cen.find(c=>c.id===id);
 const ATIVOS=()=>S.cen.slice(0,S.n);
@@ -587,14 +587,14 @@ const adv=(c,o={},og={})=>{const g=S.gen,cf=S.conf,r=refC(),k=comConf()?'rcab':'
 // Como o boi sai: vendido magro (fim da recria) ou terminado no confinamento. Mesmos 4 botões nos dois casos.
 // [chave no modelo, rótulo, formato, direção (1 maior é melhor; -1 menor), explicação, formato da diferença]
 const MET={
-  term:[['rcab','Resultado/cab',v=>money(v),1,'Resultado do ciclo completo (recria + confinamento), por cabeça.',v=>smoney(v)],
-    ['rha','Resultado/ha',v=>money(v),1,'Resultado do ciclo completo, por hectare de recria (resultado por cabeça × lotação).',v=>smoney(v)],
+  term:[['cfin','Custo/@',v=>money(v,2),-1,'Custo por @ do boi gordo vendido, com reposição, recria e confinamento. Menor é melhor.',v=>smoney(v,2)],
     ['rarr','Resultado/@',v=>money(v,2),1,'Resultado por @ do boi gordo vendido: preço do boi gordo − custo por @.',v=>smoney(v,2)],
-    ['cfin','Custo/@',v=>money(v,2),-1,'Custo por @ do boi gordo vendido, com reposição, recria e confinamento. Menor é melhor.',v=>smoney(v,2)]],
-  magro:[['rrec','Resultado/cab',v=>money(v),1,'Resultado vendendo o garrote magro ao fim da recria, por cabeça.',v=>smoney(v)],
-    ['rrha','Resultado/ha',v=>money(v),1,'Resultado vendendo o magro, por hectare de recria (resultado por cabeça × lotação).',v=>smoney(v)],
+    ['rcab','Resultado/cab',v=>money(v),1,'Resultado do ciclo completo (recria + confinamento), por cabeça.',v=>smoney(v)],
+    ['rha','Resultado/ha',v=>money(v),1,'Resultado do ciclo completo, por hectare de recria (resultado por cabeça × lotação).',v=>smoney(v)]],
+  magro:[['cmag','Custo/@',v=>money(v,2),-1,'Custo por @ do garrote magro vendido, com reposição e recria. Menor é melhor.',v=>smoney(v,2)],
     ['rarm','Resultado/@',v=>money(v,2),1,'Resultado por @ do garrote magro vendido: preço do magro − custo por @.',v=>smoney(v,2)],
-    ['cmag','Custo/@',v=>money(v,2),-1,'Custo por @ do garrote magro vendido, com reposição e recria. Menor é melhor.',v=>smoney(v,2)]]
+    ['rrec','Resultado/cab',v=>money(v),1,'Resultado vendendo o garrote magro ao fim da recria, por cabeça.',v=>smoney(v)],
+    ['rrha','Resultado/ha',v=>money(v),1,'Resultado vendendo o magro, por hectare de recria (resultado por cabeça × lotação).',v=>smoney(v)]]
 };
 const metricas=()=>MET[comConf()?saida:'magro'];
 const DETAIL=[

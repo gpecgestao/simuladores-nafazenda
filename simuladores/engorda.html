@@ -470,10 +470,10 @@ function model(g,s,o={}){
     cap:dtot*lot,rper,rmes:dias?rper/(dias/g.Dm):0};
 }
 const METRICS=[
+  ['cfin','Custo/@',v=>money(v,2),-1,'Custo por @ vendida, com reposição. Menor é melhor.'],
+  ['rarr','Resultado/@',v=>money(v,2),1,'Resultado por @ vendida: preço do boi gordo − custo por @.'],
   ['rcab','Resultado/cab',v=>money(v),1,'Resultado por cabeça no período.'],
   ['rha','Resultado/ha',v=>money(v),1,'Resultado por hectare no período (resultado por cabeça × lotação).'],
-  ['rarr','Resultado/@',v=>money(v,2),1,'Resultado por @ vendida: preço do boi gordo − custo por @.'],
-  ['cfin','Custo/@',v=>money(v,2),-1,'Custo por @ vendida, com reposição. Menor é melhor.'],
   ['rhad','Resultado/ha/dia',v=>money(v,2),1,'Resultado por hectare dividido pelos dias de engorda: compara estratégias com durações diferentes.'],
   ['rmes','Retorno/mês',v=>pct(v,2),1,'Retorno simples ao mês sobre o desembolso total.'],
 ];
