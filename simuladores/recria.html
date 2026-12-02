@@ -298,6 +298,13 @@ select.qtd{width:auto;min-width:96px;max-width:none;-webkit-appearance:none;appe
 select.cu{width:auto;min-width:130px;-webkit-appearance:none;appearance:none;padding:7px 36px 7px 12px;font:700 14px var(--f-body);text-align:left;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%233f7a0c' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;background-size:14px 14px}
 .cp-aviso{margin:8px 0 0;padding:8px 10px;border-radius:10px;background:var(--pale);color:var(--lime-ink);font-size:12px;font-weight:600;line-height:1.4}
 .cp-aviso[hidden]{display:none}
+
+/* ---- Rótulos em duas linhas e custo do pasto alinhado às colunas ---- */
+.strat td .rl,.mrow .rl{display:block;color:var(--ink);font-weight:700;font-size:13px;line-height:1.25}
+.strat td .ru,.mrow .ru{display:block;color:var(--faint);font-weight:600;font-size:11.5px;line-height:1.25;margin-top:1px}
+.strat td:first-child{padding-top:7px;padding-bottom:7px}
+.cp-row{grid-template-columns:1fr 1fr;gap:10px 14px}
+select.cu{width:100%;min-width:0}
 </style>
 </head><body>
 <div class="print-head" aria-hidden="true">
@@ -444,7 +451,10 @@ const GEN0={Pi:240,Dr:180,Pb:450,Pg:400,Ac:35,Ef:40,Cp:1500,Cu:'ha_ano'}, CONF0=
 const GEN=[['Pi','Peso de entrada','kg',1],['Dr','Dias de recria','dias',5],['Pb','Valor de reposição','R$/@',1],['Pg','Valor de venda','R$/@',1],
   ['Ac','Acúmulo do pasto','kg MS/ha/dia',0.5],['Ef','Eficiência de pastejo','%',1]];
 const CONF=[['Ca','Carcaça no abate','@',0.5],['Rc','Rendimento de carcaça','%',0.5],['Gc','GMD no confinamento','kg/dia',0.05],['Di','Diária do confinamento','R$/dia',0.5],['Gd','Boi gordo','R$/@',1]];
-const ST=[['gb','GMD base: pasto (kg/dia)',0.05],['ga','GMD adicional da estratégia (kg/dia)',0.05],['gmd','GMD total (kg/dia) = base + adicional',0,true],['pa','Consumo de pasto (% PV)',0.1],['co','Consumo de suplemento (% PV)',0.01],['pr','Valor do suplemento (R$/kg)',0.1],['ou','Outros custos (R$/cab/dia)',0.1]];
+const ST=[['gb','GMD base: pasto|kg/dia',0.05],['ga','GMD adicional da estratégia|kg/dia',0.05],['gmd','GMD total|kg/dia = base + adicional',0,true],['pa','Consumo de pasto|% do peso vivo',0.1],['co','Consumo de suplemento|% do peso vivo',0.01],['pr','Valor do suplemento|R$/kg',0.1],['ou','Outros custos|R$/cab/dia',0.1]];
+// rótulo das linhas: nome em cima, unidade embaixo
+const rot=l=>{const [a,b]=l.split('|'); return `<span class="rl">${a}</span>${b?`<small class="ru">${b}</small>`:''}`;};
+const rtxt=l=>l.replace('|',', ');
 const ADJ={dg:[-0.05,0.05],Di:[-4,4],Gc:[-0.2,0.2],pr:[-30,20],Cp:[-20,20],Gd:[-50,50],Ac:[-20,20]};
 const KEY_BASE='sim-recria', VELHAS=['sim-recria-v2','sim-recria-v3','sim-recria-v4','sim-recria-v5'];
 const EXTRA0={conf:CONF0,confOn:true};
@@ -599,8 +609,8 @@ function cabecalho(c,pre){
     +`<input type="text" class="nm nm-cor${(c.nome||'').trim()?'':' falta'}" id="${pre}n-${c.id}" data-nome="${c.id}" value="${esc(c.nome)}" placeholder="Nome da estratégia *" maxlength="24" required aria-required="true" style="--nc:${p.c};--nt:${p.t}" aria-label="Nome da estratégia ${k} (obrigatório)"></div>`;
 }
 function campo(c,k,l,st,pre){
-  if(k==='gmd') return `<output class="calc" id="${pre}s-gmd-${c.id}" data-tot="${c.id}" aria-label="${l}, ${esc(label(c))}">${N2.format(c.gmd)}</output>`;
-  return `<input type="number" id="${pre}s-${k}-${c.id}" data-s="${k}" data-cid="${c.id}" step="${st}" value="${c[k]}" aria-label="${l}, ${esc(label(c))}">`;
+  if(k==='gmd') return `<output class="calc" id="${pre}s-gmd-${c.id}" data-tot="${c.id}" aria-label="${rtxt(l)}, ${esc(label(c))}">${N2.format(c.gmd)}</output>`;
+  return `<input type="number" id="${pre}s-${k}-${c.id}" data-s="${k}" data-cid="${c.id}" step="${st}" value="${c[k]}" aria-label="${rtxt(l)}, ${esc(label(c))}">`;
 }
 function buildInputs(){
   $('genA').innerHTML=fieldHTML(GEN.filter(r=>['Pi','Dr','Pb','Pg'].includes(r[0])),S.gen,'g'); $('genP').innerHTML=fieldHTML(GEN.filter(r=>!['Pi','Dr','Pb','Pg'].includes(r[0])),S.gen,'g')+campoPasto(); $('conf').innerHTML=fieldHTML(CONF,S.conf,'c'); $('confOn').checked=comConf(); $('conf').hidden=!comConf();
@@ -608,11 +618,11 @@ function buildInputs(){
   const A=ATIVOS();
   if(!A.length){ $('strat').innerHTML=''; $('stratM').innerHTML=''; return; }
   let h='<thead><tr><th></th>'+A.map(c=>`<th>${cabecalho(c,'')}</th>`).join('')+'</tr></thead><tbody>';
-  h+=ST.map(([k,l,st])=>`<tr><td>${l}</td>`+A.map(c=>`<td>${campo(c,k,l,st,'')}</td>`).join('')+'</tr>').join('');
+  h+=ST.map(([k,l,st])=>`<tr><td>${rot(l)}</td>`+A.map(c=>`<td>${campo(c,k,l,st,'')}</td>`).join('')+'</tr>').join('');
   $('strat').innerHTML=h+'</tbody>';
   const c=byId(tabId)||A[0];
   let m='<div class="tabs" role="tablist" aria-label="Cenários">'+A.map(x=>`<button type="button" role="tab" data-tab="${x.id}" aria-selected="${x.id===c.id}" style="--tc:${pal(x).c}">${esc(label(x))}</button>`).join('')+'</div>';
-  m+='<div class="mcard">'+cabecalho(c,'m')+ST.map(([k,l,st])=>`<div class="mrow"><label for="ms-${k}-${c.id}">${l}</label>${campo(c,k,l,st,'m')}</div>`).join('')+'</div>';
+  m+='<div class="mcard">'+cabecalho(c,'m')+ST.map(([k,l,st])=>`<div class="mrow"><label for="ms-${k}-${c.id}">${rot(l)}</label>${campo(c,k,l,st,'m')}</div>`).join('')+'</div>';
   $('stratM').innerHTML=m;
 }
 function rotulos(){
