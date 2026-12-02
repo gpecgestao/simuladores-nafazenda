@@ -1,4 +1,15 @@
-<!doctype html><html lang="pt-BR"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#faf9f5;color:#141413}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
+<!doctype html><html lang="pt-BR"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#faf9f5;color:#141413}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}
+/* ---- Celular: alinhamentos ---- */
+@media (max-width:700px){
+  .chips .chip{font-size:13px;padding:8px 13px}
+  .tbl-scroll table tbody td:first-child{min-width:142px}
+  .heat.cam th.cam-cs,.heat.cam tbody td:first-child{width:96px;min-width:96px}
+  .cam{min-width:560px}
+  .des-kpi td:first-child{min-width:128px}
+}
+#contas td .ru{display:block;font-weight:400}
+.cam thead th{white-space:nowrap}
+</style>
 <title>Simulador de Engorda</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap">
@@ -37,6 +48,7 @@ h3{font-size:20px;font-weight:800;margin:0 0 4px;letter-spacing:-.01em}
 .hint{color:var(--muted);font-size:13px;margin:0 0 14px}
 .fields{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px}
 .field label{display:block;font-size:12px;font-weight:600;color:var(--muted);margin-bottom:4px}
+.field{display:flex;flex-direction:column;min-width:0}.field label{flex:1 0 auto} /* rótulos de 1 ou 2 linhas: as caixinhas ficam sempre alinhadas embaixo */
 .field .unit{color:var(--faint);font-weight:500}
 input[type=number],select{width:100%;font:500 15px var(--f-num);color:var(--input-ink);background:var(--input);border:1px solid var(--line);border-radius:8px;padding:7px 9px;text-align:right;font-variant-numeric:tabular-nums}
 select{text-align:left;font-family:var(--f-body);font-weight:700}
