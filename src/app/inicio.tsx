@@ -27,13 +27,13 @@ export function Inicio({ nome }: { nome: string }) {
             <a className="sim-card" href="/recria">
               <div className="sim-arte"><img src="/card-recria.webp" alt="Rebanho de garrotes Nelore pastando ao entardecer" style={{ objectPosition: 'center 58%' }} /></div>
               <div className="sim-corpo">
-                <span className="sim-tag">Recria nas águas</span>
+                <span className="sim-tag">Recria</span>
                 <h2>Simular Recria</h2>
                 <p>Compare até 5 cenários de suplementação e o efeito no ciclo completo: recria mais confinamento.</p>
                 <ul>
                   <li>Resultado por cabeça e por hectare, contra a referência que você escolher</li>
                   <li>Quanto custa e quanto paga o ganho adicional</li>
-                  <li>Caminhos: custo do suplemento × preço do magro</li>
+                  <li>Caminhos: custo do suplemento × preço de venda</li>
                 </ul>
                 <span className="sim-botao">Simular recria <span className="seta" aria-hidden="true">→</span></span>
               </div>

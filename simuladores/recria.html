@@ -1,5 +1,5 @@
 <!doctype html><html lang="pt-BR"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#faf9f5;color:#141413}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
-<title>Simulador de Recria nas Águas</title>
+<title>Simulador de Recria</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <style>
@@ -370,14 +370,14 @@ select.cu{width:100%;min-width:0}
 <div class="print-head" aria-hidden="true">
   <img src="/logo-nafazenda.png" alt="NaFazenda.com" class="ph-logo">
   <span class="ph-sep"></span>
-  <div><p class="ph-t">Simulação Recria nas Águas</p><p class="ph-m" id="printMeta"></p><p class="ph-c" id="printCen"></p></div>
+  <div><p class="ph-t">Simulação de Recria</p><p class="ph-m" id="printMeta"></p><p class="ph-c" id="printCen"></p></div>
 </div>
 <header class="top">
   <div class="wrap">
     <div>
       <div class="eyebrow">NaFazenda.com · Meta + Planejamento = Viabilidade</div>
-      <h1>Simulador de Recria nas Águas</h1>
-      <p class="lead">Monte as suas estratégias de suplementação na recria e veja o efeito no ciclo completo: recria nas águas mais confinamento. O cocho é avaliado sobre a base de cada estratégia (pasto + sal mineral na mesma lotação); o ciclo, contra a referência que você escolher.</p>
+      <h1>Simulador de Recria</h1>
+      <p class="lead">Monte as suas estratégias de suplementação na recria e veja o efeito no ciclo completo: recria mais confinamento. O cocho é avaliado sobre a base de cada estratégia (pasto + sal mineral na mesma lotação); o ciclo, contra a referência que você escolher.</p>
     </div>
     <div class="acoes">
       <button class="btn btn-cheio" id="btnPdf" type="button">Salvar em PDF</button>
@@ -613,9 +613,10 @@ function model(gen,conf,s,o={}){
   const cpas=pastoCab(Cp,gen.Cu,lot,Dr), csup=csu*pr*Dr, cout=ou*Dr, cprod=cpas+csup+cout;
   const rep=gen.Pi/30*gen.Pb, drec=rep+cprod, rrec=ps/30*(o.Pg??gen.Pg)-drec;
   const Pa=conf.Ca*15/(conf.Rc/100), dc=Gc>0?Math.max(0,(Pa-ps)/Gc):0, ccf=dc*Di, dtot=drec+ccf;
-  const rcab=conf.Ca*Gd-dtot;
+  const carc=ps>=Pa?ps*(conf.Rc/100)/15:conf.Ca; // já no peso de abate: vende a carcaça que ele tem
+  const rcab=carc*Gd-dtot;
   return {gmd,ps,pm,prod,cpa,csu,lot,arha,cpas,csup,cout,cprod,carp:prod?cprod/prod:0,rep,drec,rrec,rrha:rrec*lot,arv:ps/30,rarm:ps?rrec/(ps/30):0,cmag:ps?drec/(ps/30):0,
-    Pa,dc,ccf,dtot,cfin:conf.Ca?dtot/conf.Ca:0,rcab,rha:rcab*lot,rarr:conf.Ca?rcab/conf.Ca:0,dcic:Dr+dc,cap:dtot*lot,Vk:Gc>0?Di/Gc:0};
+    Pa,dc,ccf,dtot,carc,cfin:carc?dtot/carc:0,rcab,rha:rcab*lot,rarr:carc?rcab/carc:0,dcic:Dr+dc,cap:dtot*lot,Vk:Gc>0?Di/Gc:0};
 }
 function vs(a,b,gen,sa){ // cenário a: cocho sobre a própria base; ciclo contra a referência b
   const gb=sa.gb, da=(a.csup+a.cout)-(b.csup+b.cout), dg=a.gmd-gb, dkg=dg*gen.Dr, vk=kgMode==='magro'?gen.Pg/30:a.Vk, ckg=dkg>0?da/dkg:0, bc=ckg>0?vk/ckg:0, gpg=(vk&&gen.Dr)?da/(vk*gen.Dr):0;
@@ -894,8 +895,9 @@ function camRender(){
   $('camLine').innerHTML=s;
   // preço do suplemento que empata com a referência (o resultado cai linearmente com o preço)
   const rf=refC(), base=model(g,cf,rf||A[0]);
-  $('tetoHint').innerHTML=rf?`Preço do suplemento em que cada estratégia empata com <strong>${esc(label(rf))}</strong> (referência), vendendo o magro. Vale por cabeça e por hectare.`:'Escolha uma referência em “Comparar contra” para ver este quadro.';
-  $('teto').innerHTML=rf?A.filter(c=>!isRef(c)).map(c=>{const m=model(g,cf,c), k=m.csu*g.Dr, d=m.rrec-base.rrec;
+  const porHa=camUnit==='rrha';
+  $('tetoHint').innerHTML=rf?`Preço do suplemento em que cada estratégia empata com <strong>${esc(label(rf))}</strong> (referência) no resultado <strong>${porHa?'por hectare':'por cabeça'}</strong>, vendendo o magro.`:'Escolha uma referência em “Comparar contra” para ver este quadro.';
+  $('teto').innerHTML=rf?A.filter(c=>!isRef(c)).map(c=>{const m=model(g,cf,c), k=m.csu*g.Dr*(porHa?m.lot:1), d=porHa?m.rrha-base.rrha:m.rrec-base.rrec;
     let txt; if(k<=0) txt='<span>Não usa suplemento: o preço não muda o resultado.</span>';
     else { const pe=c.pr+d/k, v=c.pr?(pe/c.pr-1)*100:0;
       txt=pe<=0?`<span>Não empata nem com suplemento de graça.</span>`
@@ -958,7 +960,7 @@ function render(){
     const contra=`Comparando com <strong>${esc(label(ref))}</strong>. `;
     $('vkHint').innerHTML=contra+(kgMode==='magro'?`Valor do kg a mais = preço do magro ÷ 30 = <strong>${money(g.Pg/30,2)}/kg</strong>. O boi sai magro e é vendido.`:`Valor do kg a mais = diária ÷ GMD no confinamento = <strong>${money(R[ref.id].Vk,2)}/kg</strong>. É o que cada quilo a mais economiza na engorda.`);
     const C=[['§','GMD: base + adicional = total'],['gb','GMD base: pasto (na lotação da estratégia)','kg/dia',v=>N3.format(v)],['dg','GMD adicional da estratégia (esperado)','kg/dia',kgd],['gt','GMD total','kg/dia',v=>N3.format(v)],
-      ['§','O cocho, sobre a própria base (por animal)'],['dad','Desembolso adicional por dia (cocho − cocho da referência)','R$/cab/dia',v=>smoney(v,2)],['da','1. Desembolso adicional no período','R$/cab',v=>smoney(v,2)],['dkg','Ganho adicional no período','kg',v=>(v>=0?'+':'−')+N1.format(Math.abs(v))],
+      ['§','O cocho, sobre a própria base (por animal)'],['dad','Desembolso adicional por dia (suplemento + outros custos − os da referência)','R$/cab/dia',v=>smoney(v,2)],['da','1. Desembolso adicional no período','R$/cab',v=>smoney(v,2)],['dkg','Ganho adicional no período','kg',v=>(v>=0?'+':'−')+N1.format(Math.abs(v))],
       ['ckg','2. Custo do ganho adicional','R$/kg',v=>money(v,2)],['car','3. Custo da @ adicional','R$/@',v=>money(v)],['bc','4. Benefício ÷ custo','',v=>N2.format(v)],
       ['gpg','5. Ganho adicional que paga','kg/dia',kgd],
       ['§','Por hectare'],['dah','6. @ a mais por hectare','@/ha',v=>(v>=0?'+':'−')+N1.format(Math.abs(v))],
@@ -967,7 +969,7 @@ function render(){
       :[['§','Na recria, contra a referência (vendendo o magro)'],['vcab','Vantagem sobre a referência','R$/cab',v=>smoney(v)],['vha','Vantagem sobre a referência por hectare','R$/ha',v=>smoney(v)]])];
     let t='<thead><tr><th>Cenário</th>'+J.map(c=>`<th>${esc(label(c))}</th>`).join('')+'<th></th></tr></thead><tbody>';
     C.forEach(row=>{ if(row[0]==='§'){t+=`<tr class="section-row"><td colspan="${J.length+2}">${row[1]}</td></tr>`;return;}
-      const [k,l,u,f]=row; t+=`<tr class="${['bc','gpg','vcab','vha'].includes(k)?'key':''}"><td>${l}</td>`+J.map(c=>{const x=V[c.id][k]; const bad=(k==='bc'&&x<1)||(k==='fol'&&x<0)||(['vcab','vha','ccoc','cbase','cpast'].includes(k)&&x<0); return `<td class="num ${bad?'neg':''}">${f(x)}</td>`;}).join('')+`<td style="color:var(--faint);font-size:12px">${u}</td></tr>`;});
+      const [k,l,u,f]=row; t+=`<tr class="${['bc','gpg','vcab','vha'].includes(k)?'key':''}"><td>${l}</td>`+J.map(c=>{const x=V[c.id][k]; if(['ckg','car','bc'].includes(k)&&V[c.id].dkg<=0) return '<td class="num" title="Sem ganho adicional">—</td>'; const bad=(k==='bc'&&x<1)||(k==='fol'&&x<0)||(['vcab','vha','ccoc','cbase','cpast'].includes(k)&&x<0); return `<td class="num ${bad?'neg':''}">${f(x)}</td>`;}).join('')+`<td style="color:var(--faint);font-size:12px">${u}</td></tr>`;});
     $('contas').innerHTML=t+'</tbody>';
     riskChart(V,J);
   }

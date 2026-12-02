@@ -12,7 +12,7 @@ export default function PaginaLogin() {
           <h1>Simuladores da pecuária a pasto</h1>
           <p>Compare estratégias de recria e engorda nas águas com os números da sua fazenda e descubra qual deixa mais resultado por cabeça e por hectare.</p>
           <ul className="lista">
-            <li><span className="ico">✓</span>Recria nas águas + confinamento, contra o sal mineral</li>
+            <li><span className="ico">✓</span>Recria + confinamento, contra a referência que você escolher</li>
             <li><span className="ico">✓</span>Engorda a pasto por cabeça, hectare, dia e real investido</li>
             <li><span className="ico">✓</span>Sensibilidade e mapas para ver o risco antes de decidir</li>
           </ul>

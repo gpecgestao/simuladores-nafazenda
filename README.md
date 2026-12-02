@@ -1,6 +1,6 @@
 # Simuladores NaFazenda
 
-Sistema com login para os simuladores de **Recria nas Águas** e **Engorda nas Águas**.
+Sistema com login para os simuladores de **Recria** e **Engorda nas Águas**.
 
 **No ar:** https://simuladores.nafazenda.com (também em https://simuladores-nafazenda.vercel.app). Cada push na `main` publica automaticamente pela Vercel.
 

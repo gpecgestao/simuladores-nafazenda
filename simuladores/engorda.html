@@ -470,7 +470,7 @@ function model(g,s,o={}){
   const dias=gmd>0?(g.Ps-g.Pi)/gmd:0, abate=g.Ps*rc/15, prod=abate-g.Pi/30;
   const cpa=pa*Pm, cco=co*Pm, dem=Ef>0?cpa/Ef:0, lot=dem>0?Ac/dem:0;
   const cpas=pastoCab(Cp,g.Cu,lot,dias), ccoc=cco*pr*dias, cout=ou*dias, cprod=cpas+ccoc+cout;
-  const rep=Gd*(1+g.Ag/100)*g.Pi/30, dtot=rep+cprod, rec=abate*Gd, rcab=rec-dtot;
+  const rep=g.Gd*(1+g.Ag/100)*g.Pi/30, dtot=rep+cprod, rec=abate*Gd, rcab=rec-dtot; // a reposição é paga na entrada: não muda se o boi gordo variar depois
   const rha=rcab*lot, rper=dtot?rcab/dtot:0;
   return {gmd,dias,abate,prod,gcar:dias?prod*15/dias:0,cpa,cco,pcoc:cco/(cco+cpa||1),lot,arha:lot*prod,cpar:prod?cco*dias/prod:0,
     cpas,ccoc,cout,cprod,carp:prod?cprod/prod:0,rep,dtot,cfin:abate?dtot/abate:0,rec,rcab,rarr:abate?rcab/abate:0,rha,rhad:dias?rha/dias:0,
