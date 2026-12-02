@@ -261,6 +261,14 @@ body.semnome section[aria-labelledby="h-res"],body.semnome section[aria-labelled
   .pc-s{margin:4px 0 0;font-size:12px;color:#3f4a43}
   .pc-btn{flex:none;background:#00501e;color:#fff!important;text-decoration:none;font-weight:800;font-size:14px;padding:12px 20px;border-radius:10px}
 }
+
+/* ---- Confinamento opcional e GMD total calculado ---- */
+.conf-tog{display:flex;align-items:center;gap:10px;margin:22px 0 14px;font-family:var(--f-display);font-size:13px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--lime-ink);cursor:pointer}
+.conf-tog input{width:20px;height:20px;accent-color:#00501e;margin:0;cursor:pointer}
+#conf[hidden]{display:none}
+output.calc{display:block;font:600 15px var(--f-num);text-align:right;padding:7px 9px;border-radius:8px;background:var(--pale);color:var(--ink);border:1px dashed var(--lime-ink);font-variant-numeric:tabular-nums}
+.mrow output.calc{width:116px;flex:none}
+@media print{output.calc{font-size:10px;padding:2px 4px}}
 </style>
 </head><body>
 <div class="print-head" aria-hidden="true">
@@ -288,13 +296,13 @@ body.semnome section[aria-labelledby="h-res"],body.semnome section[aria-labelled
     <section class="card" aria-labelledby="h-prem">
       <h2 id="h-prem">Recria</h2>
       <div class="fields" id="gen"></div>
-      <h2 style="margin-top:22px">Confinamento depois da recria</h2>
+      <label class="conf-tog" for="confOn"><input type="checkbox" id="confOn"><span>Considerar confinamento depois da recria</span></label>
       <div class="fields" id="conf"></div>
       <h2 style="margin-top:22px">Estratégias</h2>
       <div class="pick" id="pick" role="group" aria-label="Estratégias e cenários"></div>
       <p class="pick-info" id="pickInfo" aria-live="polite"></p>
       <div id="refBox"></div>
-      <p class="hint">Cada cenário é uma coluna: escreva o nome da estratégia e preencha os números. Para testar a mesma estratégia de jeitos diferentes, use um cenário para cada (ex.: “RIP fornecedor X” e “RIP fornecedor Y”). <strong>GMD base</strong> = o que o pasto + sal mineral daria na lotação daquela estratégia; o adicional é GMD − GMD base. Consumos em % do peso vivo médio; o sal mineral entra em kg/dia fixo.</p>
+      <p class="hint">Cada cenário é uma coluna: escreva o nome da estratégia e preencha os números. Para testar a mesma estratégia de jeitos diferentes, use um cenário para cada (ex.: “RIP fornecedor X” e “RIP fornecedor Y”). <strong>GMD base</strong> = o que o pasto daria na lotação daquela estratégia; <strong>GMD adicional</strong> = o que a estratégia acrescenta. O GMD total é calculado (base + adicional). Consumos em % do peso vivo médio.</p>
       <div class="tbl-scroll" id="stratWrap"><table class="strat" id="strat"></table></div>
       <div id="stratM"></div>
     </section>
@@ -349,7 +357,7 @@ body.semnome section[aria-labelledby="h-res"],body.semnome section[aria-labelled
       <div class="sens-head">
         <label for="sSel" style="font-weight:700">Estratégia</label>
         <select id="sSel"></select>
-        <span class="hint" style="margin:0">Vantagem sobre o SM no ciclo (R$/cab) quando uma premissa muda para menos e para mais.</span>
+        <span class="hint" style="margin:0"><span id="sensDesc">Vantagem sobre a referência no ciclo (R$/cab)</span> quando uma premissa muda para menos e para mais.</span>
       </div>
       <p class="aviso-sm" id="sensMsg" hidden></p>
       <div id="sensBody">
@@ -387,20 +395,20 @@ body.semnome section[aria-labelledby="h-res"],body.semnome section[aria-labelled
 // Números de exemplo do treinamento: o cenário 1 usa os do SM, o 2 os do SPR 1g, e assim por diante
 const EXEMPLO=['SM','SPR 1g','SPE 3g','SPE 5g','RIP'];
 const BASE=[
-  {gmd:0.60,gb:0.60,pa:2.0,co:0,  fx:0.1,pr:4.5,ou:0},
-  {gmd:0.75,gb:0.60,pa:2.0,co:0.1,fx:0,  pr:3.0,ou:0},
-  {gmd:0.85,gb:0.60,pa:2.0,co:0.3,fx:0,  pr:2.5,ou:0},
-  {gmd:0.85,gb:0.50,pa:1.8,co:0.5,fx:0,  pr:2.3,ou:0},
-  {gmd:1.00,gb:0.45,pa:1.3,co:1.0,fx:0,  pr:2.0,ou:0},
+  {gb:0.60,ga:0.00,gmd:0.60,pa:2.0,co:0.034,pr:4.5,ou:0}, // sal mineral: 0,034% do PV médio ≈ 0,1 kg/dia
+  {gb:0.60,ga:0.15,gmd:0.75,pa:2.0,co:0.1,  pr:3.0,ou:0},
+  {gb:0.60,ga:0.25,gmd:0.85,pa:2.0,co:0.3,  pr:2.5,ou:0},
+  {gb:0.50,ga:0.35,gmd:0.85,pa:1.8,co:0.5,  pr:2.3,ou:0},
+  {gb:0.45,ga:0.55,gmd:1.00,pa:1.3,co:1.0,  pr:2.0,ou:0},
 ];
 const GEN0={Pi:240,Dr:180,Pb:450,Pg:400,Ac:35,Ef:40,Sc:10,Psoja:150}, CONF0={Ca:21,Rc:54,Gc:1.6,Di:16,Gd:380};
 const GEN=[['Pi','Peso de entrada','kg',1],['Dr','Dias de recria','dias',5],['Pb','Bezerro (reposição)','R$/@',1],['Pg','Boi magro (venda)','R$/@',1],
   ['Ac','Acúmulo do pasto','kg MS/ha/dia',0.5],['Ef','Eficiência de pastejo','%',1],['Sc','Arrendamento','sc soja/ha/ano',0.5],['Psoja','Preço da soja','R$/sc',1]];
 const CONF=[['Ca','Carcaça no abate','@',0.5],['Rc','Rendimento de carcaça','%',0.5],['Gc','GMD no confinamento','kg/dia',0.05],['Di','Diária do confinamento','R$/dia',0.5],['Gd','Boi gordo','R$/@',1]];
-const ST=[['gmd','GMD total (kg/dia)',0.05],['gb','GMD base: pasto + SM (kg/dia)',0.05],['pa','Pasto (% PV)',0.1],['co','Suplemento (% PV)',0.1],['fx','Fixo (kg/dia)',0.05],['pr','Suplemento (R$/kg)',0.1],['ou','Outros (R$/cab/dia)',0.1]];
+const ST=[['gb','GMD base: pasto (kg/dia)',0.05],['ga','GMD adicional da estratégia (kg/dia)',0.05],['gmd','GMD total (kg/dia) = base + adicional',0,true],['pa','Consumo de pasto (% PV)',0.1],['co','Consumo de suplemento (% PV)',0.01],['pr','Valor do suplemento (R$/kg)',0.1],['ou','Outros custos (R$/cab/dia)',0.1]];
 const ADJ={dg:[-0.05,0.05],Di:[-4,4],Gc:[-0.2,0.2],pr:[-30,20],Sc:[-2,2],Gd:[-50,50],Ac:[-20,20]};
 const KEY_BASE='sim-recria', VELHAS=['sim-recria-v2','sim-recria-v3','sim-recria-v4','sim-recria-v5'];
-const EXTRA0={conf:CONF0};
+const EXTRA0={conf:CONF0,confOn:true};
 const CAMPOS=Object.keys(BASE[0]);
 const MAXN=5; // até 5 cenários
 const PAL=[
@@ -419,7 +427,7 @@ function carregar(){
   return clone(DEF);
 }
 let S=carregar();
-let metric='rcab', sId=0, tabId=0, camUnit='rrec', kgMode='magro';
+let confMudou=false, metric='rcab', sId=0, tabId=0, camUnit='rrec', kgMode='magro';
 
 const byId=id=>S.cen.find(c=>c.id===id);
 const ATIVOS=()=>S.cen.slice(0,S.n);
@@ -438,13 +446,22 @@ function normalizar(){
   S.n=Math.max(0,Math.min(MAXN,parseInt(S.n)||0));
   if(S.modo!=='zero') S.modo='ex';
   S.cen=S.cen.filter(c=>c&&typeof c==='object').slice(0,MAXN);
-  S.cen.forEach((c,k)=>{c.id=k+1; c.est=k+1; CAMPOS.forEach(x=>{if(typeof c[x]!=='number'||!isFinite(c[x]))c[x]=0;}); if(typeof c.nome!=='string')c.nome='';});
+  S.cen.forEach((c,k)=>{c.id=k+1; c.est=k+1;
+    if(typeof c.ga!=='number'&&typeof c.gmd==='number'&&typeof c.gb==='number') c.ga=+(c.gmd-c.gb).toFixed(4); // dados antigos: adicional = total − base
+    CAMPOS.forEach(x=>{if(typeof c[x]!=='number'||!isFinite(c[x]))c[x]=0;}); if(typeof c.nome!=='string')c.nome='';
+    c.gmd=+(c.gb+c.ga).toFixed(4);
+    if(c.fx>0){ const g=S.gen||{}, pm=((g.Pi||0)*2+c.gmd*(g.Dr||0))/2; if(pm>0) c.co=+(c.co+c.fx/pm*100).toFixed(3); } delete c.fx; });
+  S.confOn=S.confOn!==false;
   while(S.cen.length<S.n) S.cen.push(novoCen(S.cen.length)); // cenários a mais ficam guardados se a pessoa diminuir a quantidade
   if(typeof S.ref!=='number') S.ref=-1;
   const A=ATIVOS();
   if(!A.some(c=>c.id===tabId)) tabId=A.length?A[0].id:0;
   const J=A.filter(c=>!isRef(c)); if(!J.some(c=>c.id===sId)) sId=J.length?J[Math.min(1,J.length-1)].id:0;
   if(!refC()&&(metric==='vcab'||metric==='vha')) metric='rcab';
+  if(!S.confOn&&['rcab','rha','cfin'].includes(metric)) metric='rrec';
+  if(S.confOn&&metric==='rrec'&&confMudou){ metric='rcab'; }
+  confMudou=false;
+  if(!refC()&&(metric==='vcab'||metric==='vha')) metric=S.confOn?'rcab':'rrec';
 }
 normalizar();
 
@@ -456,7 +473,7 @@ const pct=(v,d=1)=>nf(d).format(v*100)+'%';
 const kgd=v=>(v>0?'+':v<0?'−':'')+N3.format(Math.abs(v));
 
 function model(gen,conf,s,o={}){
-  const gmd=o.gmd??s.gmd, pa=s.pa/100, co=s.co/100, fx=s.fx, pr=o.pr??s.pr, ou=s.ou;
+  const gmd=o.gmd??s.gmd, pa=s.pa/100, co=s.co/100, fx=s.fx||0, pr=o.pr??s.pr, ou=s.ou;
   const Di=o.Di??conf.Di, Gc=o.Gc??conf.Gc, Gd=o.Gd??conf.Gd, Ac=o.Ac??gen.Ac, Sc=o.Sc??gen.Sc, Dr=gen.Dr, Ef=gen.Ef/100;
   const ps=gen.Pi+gmd*Dr, pm=(gen.Pi+ps)/2, prod=(ps-gen.Pi)/30;
   const cpa=pa*pm, csu=co*pm+fx, lot=cpa>0?Ac*Ef/cpa:0, arha=lot*prod;
@@ -471,9 +488,16 @@ function vs(a,b,gen,sa){ // cenário a: cocho sobre a própria base; ciclo contr
   const gb=sa.gb, da=(a.csup+a.cout)-(b.csup+b.cout), dg=a.gmd-gb, dkg=dg*gen.Dr, vk=kgMode==='magro'?gen.Pg/30:a.Vk, ckg=dkg>0?da/dkg:0, bc=ckg>0?vk/ckg:0, gpg=(vk&&gen.Dr)?da/(vk*gen.Dr):0;
   const ccoc=dkg*a.Vk-da, cbase=(gb-b.gmd)*gen.Dr*a.Vk, cpast=(a.rcab-b.rcab)-ccoc-cbase;
   const dah=a.arha-b.arha, dch=a.csup*a.lot-b.csup*b.lot;
-  return {gb,gt:a.gmd,da,dkg,dg,ckg,car:ckg*30,bc,gpg,fol:dg>0?(dg-gpg)/dg:0,dah,dch,cah:dah?dch/dah:0,ccoc,cbase,cpast,vcab:a.rcab-b.rcab,vha:a.rha-b.rha};
+  return {gb,gt:a.gmd,da,dkg,dg,ckg,car:ckg*30,bc,gpg,fol:dg>0?(dg-gpg)/dg:0,dah,dch,cah:dah?dch/dah:0,ccoc,cbase,cpast,vcab:comConf()?a.rcab-b.rcab:a.rrec-b.rrec,vha:comConf()?a.rha-b.rha:a.rrha-b.rrha};
 }
-const adv=(c,o={},og={})=>{const g=S.gen,cf=S.conf,r=refC(); return model(g,cf,c,{...og,...o}).rcab-model(g,cf,r,og).rcab;};
+const comConf=()=>S.confOn!==false; // considerar o confinamento depois da recria?
+const adv=(c,o={},og={})=>{const g=S.gen,cf=S.conf,r=refC(),k=comConf()?'rcab':'rrec'; return model(g,cf,c,{...og,...o})[k]-model(g,cf,r,og)[k];};
+// unidades de resultado conforme o confinamento esteja ou não na análise
+function metricas(){
+  if(comConf()) return METRICS;
+  return METRICS.filter(m=>!['rcab','rha','cfin'].includes(m[0])).map(m=>m[0]==='vcab'?[m[0],'Vantagem/cab',m[2],1,'Quanto cada cenário deixa a mais que a referência na recria (vendendo o magro), por cabeça.']
+    :m[0]==='vha'?[m[0],'Vantagem/ha',m[2],1,'Quanto cada cenário deixa a mais que a referência na recria (vendendo o magro), por hectare.']:m);
+}
 
 const METRICS=[
   ['rcab','Ciclo R$/cab',v=>money(v),1,'Resultado do ciclo completo (recria + confinamento) por cabeça.'],
@@ -522,10 +546,11 @@ function cabecalho(c,pre){
     +`<input type="text" class="nm nm-cor${(c.nome||'').trim()?'':' falta'}" id="${pre}n-${c.id}" data-nome="${c.id}" value="${esc(c.nome)}" placeholder="Nome da estratégia *" maxlength="24" required aria-required="true" style="--nc:${p.c};--nt:${p.t}" aria-label="Nome da estratégia ${k} (obrigatório)"></div>`;
 }
 function campo(c,k,l,st,pre){
+  if(k==='gmd') return `<output class="calc" id="${pre}s-gmd-${c.id}" data-tot="${c.id}" aria-label="${l}, ${esc(label(c))}">${N2.format(c.gmd)}</output>`;
   return `<input type="number" id="${pre}s-${k}-${c.id}" data-s="${k}" data-cid="${c.id}" step="${st}" value="${c[k]}" aria-label="${l}, ${esc(label(c))}">`;
 }
 function buildInputs(){
-  $('gen').innerHTML=fieldHTML(GEN,S.gen,'g'); $('conf').innerHTML=fieldHTML(CONF,S.conf,'c');
+  $('gen').innerHTML=fieldHTML(GEN,S.gen,'g'); $('conf').innerHTML=fieldHTML(CONF,S.conf,'c'); $('confOn').checked=comConf(); $('conf').hidden=!comConf();
   buildPick();
   const A=ATIVOS();
   if(!A.length){ $('strat').innerHTML=''; $('stratM').innerHTML=''; return; }
@@ -551,7 +576,7 @@ document.addEventListener('input',e=>{
   const t=e.target, v=parseFloat(t.value);
   if(t.dataset.g){ if(!isFinite(v))return; S.gen[t.dataset.g]=v; }
   else if(t.dataset.c){ if(!isFinite(v))return; S.conf[t.dataset.c]=v; }
-  else if(t.dataset.cid){ if(!isFinite(v))return; const c=byId(+t.dataset.cid); if(!c)return; c[t.dataset.s]=v; gemeos(t); }
+  else if(t.dataset.cid){ if(!isFinite(v))return; const c=byId(+t.dataset.cid); if(!c)return; c[t.dataset.s]=v; if(t.dataset.s==='gb'||t.dataset.s==='ga'){ c.gmd=+(c.gb+c.ga).toFixed(4); document.querySelectorAll(`[data-tot="${c.id}"]`).forEach(o=>o.textContent=N2.format(c.gmd)); } gemeos(t); }
   else if(t.dataset.nome){ const c=byId(+t.dataset.nome); if(!c)return; c.nome=t.value; gemeos(t); rotulos(); document.querySelectorAll(`[data-nome="${c.id}"]`).forEach(el=>el.classList.toggle('falta',!c.nome.trim())); }
   else if(t.dataset.adj){ ADJ[t.dataset.adj][+t.dataset.side]=isFinite(v)?v:0; }
   else return;
@@ -569,6 +594,7 @@ document.addEventListener('change',e=>{
     S.cen.forEach((c,k)=>Object.assign(c,S.modo==='zero'?ZEROS():BASE[k]));
     depois();
   } else if(t.id==='refSel'){ S.ref=+t.value; depois(); }
+  else if(t.id==='confOn'){ S.confOn=t.checked; confMudou=true; depois(); }
 });
 document.addEventListener('click',e=>{
   const b=e.target.closest('button'); if(!b) return; const d=b.dataset;
@@ -595,7 +621,7 @@ $('btnNova').addEventListener('click',()=>{
 $('reset').addEventListener('click',()=>{ if(S.n&&!confirm('Trocar os seus cenários pelo exemplo do treinamento?')) return; S=clone(EXEMPLO_S); tabId=0; sId=0; depois();});
 function buildChips(){
   const temRef=!!refC();
-  $('chips').innerHTML=METRICS.filter(([k])=>temRef||(k!=='vcab'&&k!=='vha')).map(([k,l])=>`<button type="button" class="chip" data-m="${k}" aria-pressed="${k===metric}">${l}</button>`).join('');
+  $('chips').innerHTML=metricas().filter(([k])=>temRef||(k!=='vcab'&&k!=='vha')).map(([k,l])=>`<button type="button" class="chip" data-m="${k}" aria-pressed="${k===metric}">${l}</button>`).join('');
   $('chips').onclick=e=>{const b=e.target.closest('.chip'); if(!b)return; metric=b.dataset.m; buildChips(); render();};
 }
 function buildSelect(){ $('sSel').innerHTML=ATIVOS().filter(c=>!isRef(c)).map(c=>`<option value="${c.id}" ${c.id===sId?'selected':''}>${esc(label(c))}</option>`).join(''); }
@@ -726,13 +752,13 @@ function render(){
   if(semNome){ $('vazioMsg').innerHTML=`Escreva o <strong>nome da estratégia</strong> em todos os cenários para ver os resultados (${semNome===1?'falta 1':'faltam '+semNome}).`; return; }
   const R={}; S.cen.forEach(c=>{R[c.id]=model(g,cf,c);});
   const V={}; if(ref) S.cen.forEach(c=>{V[c.id]=vs(R[c.id],R[ref.id],g,c); R[c.id].vcab=V[c.id].vcab; R[c.id].vha=V[c.id].vha;});
-  if(!ref&&(metric==='vcab'||metric==='vha')){ metric='rcab'; buildChips(); }
-  const M=METRICS.find(m=>m[0]===metric),vals=A.map(c=>R[c.id][metric]),rk=ranks(vals,M[3]),bk=rk.indexOf(1);
+  if(!ref&&(metric==='vcab'||metric==='vha')){ metric=comConf()?'rcab':'rrec'; buildChips(); }
+  const M=metricas().find(m=>m[0]===metric),vals=A.map(c=>R[c.id][metric]),rk=ranks(vals,M[3]),bk=rk.indexOf(1);
   $('vBig').textContent=M[2](vals[bk]); $('vWho').textContent=names[bk]; $('vLab').textContent=n>1?'Melhor':'Cenário'; $('vHint').textContent=M[4];
   chart(vals,M[2],M[3],names);
   // ranking entre os cenários
   let h='<thead><tr><th>Unidade</th>'+names.map(x=>`<th>${esc(x)}</th>`).join('')+'<th>Melhor</th></tr></thead><tbody>'; const firsts={};
-  METRICS.filter(m=>m[0]!=='vcab'&&m[0]!=='vha').forEach(([k,l,,dir])=>{const rr=ranks(A.map(c=>R[c.id][k]),dir); rr.forEach((v,q)=>{(firsts[q]=firsts[q]||[]).push(v)});
+  metricas().filter(m=>m[0]!=='vcab'&&m[0]!=='vha').forEach(([k,l,,dir])=>{const rr=ranks(A.map(c=>R[c.id][k]),dir); rr.forEach((v,q)=>{(firsts[q]=firsts[q]||[]).push(v)});
     h+=`<tr><td>${l}</td>`+rr.map(v=>`<td><span class="rank ${v===1?'r1':(v===n&&n>1)?'r5':''}">${v}º</span></td>`).join('')+`<td>${esc(names[rr.indexOf(1)])}</td></tr>`;});
   $('rank').innerHTML=n>1?h+'</tbody>':'';
   const swing=n>=3?Object.entries(firsts).filter(([,a])=>a.includes(1)&&a.includes(n)).map(([q])=>esc(names[q])):[];
@@ -747,17 +773,19 @@ function render(){
   if(!okSM){
     $('kgChips').innerHTML=''; $('vkHint').innerHTML=''; $('contas').innerHTML=`<tbody><tr><td style="border:0;padding:0;position:static"><p class="aviso-sm">${msgSM}</p></td></tr></tbody>`;
   } else {
-    $('kgChips').innerHTML=[['magro','Vendendo o magro'],['termina','Terminando o boi']].map(([k,l])=>`<button type="button" class="chip" data-k="${k}" aria-pressed="${k===kgMode}">${l}</button>`).join('');
+    if(!comConf()) kgMode='magro';
+    $('kgChips').innerHTML=(comConf()?[['magro','Vendendo o magro'],['termina','Terminando o boi']]:[['magro','Vendendo o magro']]).map(([k,l])=>`<button type="button" class="chip" data-k="${k}" aria-pressed="${k===kgMode}">${l}</button>`).join('');
     $('kgChips').onclick=e=>{const bt=e.target.closest('.chip'); if(!bt)return; kgMode=bt.dataset.k; render();};
     const contra=`Comparando com <strong>${esc(label(ref))}</strong>. `;
     $('vkHint').innerHTML=contra+(kgMode==='magro'?`Valor do kg a mais = preço do magro ÷ 30 = <strong>${money(g.Pg/30,2)}/kg</strong>. O boi sai magro e é vendido.`:`Valor do kg a mais = diária ÷ GMD no confinamento = <strong>${money(R[ref.id].Vk,2)}/kg</strong>. É o que cada quilo a mais economiza na engorda.`);
-    const C=[['§','GMD: base + adicional = total'],['gb','GMD base (pasto + SM na lotação da estratégia)','kg/dia',v=>N3.format(v)],['dg','GMD adicional da estratégia (esperado)','kg/dia',kgd],['gt','GMD total','kg/dia',v=>N3.format(v)],
+    const C=[['§','GMD: base + adicional = total'],['gb','GMD base: pasto (na lotação da estratégia)','kg/dia',v=>N3.format(v)],['dg','GMD adicional da estratégia (esperado)','kg/dia',kgd],['gt','GMD total','kg/dia',v=>N3.format(v)],
       ['§','O cocho, sobre a própria base (por animal)'],['da','1. Desembolso adicional (cocho − cocho da referência)','R$/cab',v=>smoney(v,2)],['dkg','Ganho adicional no período','kg',v=>(v>=0?'+':'−')+N1.format(Math.abs(v))],
       ['ckg','2. Custo do ganho adicional','R$/kg',v=>money(v,2)],['car','3. Custo da @ adicional','R$/@',v=>money(v)],['bc','4. Benefício ÷ custo','',v=>N2.format(v)],
       ['gpg','5. Ganho adicional que paga','kg/dia',kgd],['fol','Folga do adicional','',v=>pct(v,0)],
       ['§','Por hectare'],['dah','6. @ a mais por hectare','@/ha',v=>(v>=0?'+':'−')+N1.format(Math.abs(v))],['cah','Custo da @ a mais por hectare','R$/@',v=>money(v)],
-      ['§','No ciclo, contra a referência: de onde vem a vantagem (R$/cab)'],['ccoc','Cocho: o adicional rende − o cocho custa','R$/cab',v=>smoney(v)],['cbase','Base perdida pela lotação (vs GMD da referência)','R$/cab',v=>smoney(v)],['cpast','Pasto por cabeça (lotação)','R$/cab',v=>smoney(v)],
-      ['vcab','= Vantagem sobre a referência','R$/cab',v=>smoney(v)],['vha','Vantagem sobre a referência por hectare','R$/ha',v=>smoney(v)]];
+      ...(comConf()?[['§','No ciclo, contra a referência: de onde vem a vantagem (R$/cab)'],['ccoc','Cocho: o adicional rende − o cocho custa','R$/cab',v=>smoney(v)],['cbase','Base perdida pela lotação (vs GMD da referência)','R$/cab',v=>smoney(v)],['cpast','Pasto por cabeça (lotação)','R$/cab',v=>smoney(v)],
+      ['vcab','= Vantagem sobre a referência','R$/cab',v=>smoney(v)],['vha','Vantagem sobre a referência por hectare','R$/ha',v=>smoney(v)]]
+      :[['§','Na recria, contra a referência (vendendo o magro)'],['vcab','Vantagem sobre a referência','R$/cab',v=>smoney(v)],['vha','Vantagem sobre a referência por hectare','R$/ha',v=>smoney(v)]])];
     let t='<thead><tr><th>Cenário</th>'+J.map(c=>`<th>${esc(label(c))}</th>`).join('')+'<th></th></tr></thead><tbody>';
     C.forEach(row=>{ if(row[0]==='§'){t+=`<tr class="section-row"><td colspan="${J.length+2}">${row[1]}</td></tr>`;return;}
       const [k,l,u,f]=row; t+=`<tr class="${['bc','gpg','vcab','vha'].includes(k)?'key':''}"><td>${l}</td>`+J.map(c=>{const x=V[c.id][k]; const bad=(k==='bc'&&x<1)||(k==='fol'&&x<0)||(['vcab','vha','ccoc','cbase','cpast'].includes(k)&&x<0); return `<td class="num ${bad?'neg':''}">${f(x)}</td>`;}).join('')+`<td style="color:var(--faint);font-size:12px">${u}</td></tr>`;});
@@ -766,7 +794,8 @@ function render(){
   }
   // cálculo completo
   let d='<thead><tr><th>Indicador</th>'+names.map(x=>`<th>${esc(x)}</th>`).join('')+'<th>Unidade</th></tr></thead><tbody>';
-  DETAIL.forEach(row=>{ if(row[0]==='§'){d+=`<tr class="section-row"><td colspan="${n+2}">${row[1]}</td></tr>`;return;}
+  const DET=comConf()?DETAIL:DETAIL.slice(0,DETAIL.findIndex(r=>r[0]==='§'&&r[1].startsWith('Ciclo completo')));
+  DET.forEach(row=>{ if(row[0]==='§'){d+=`<tr class="section-row"><td colspan="${n+2}">${row[1]}</td></tr>`;return;}
     const [k,l,u,f,key]=row; d+=`<tr class="${key?'key':''}"><td>${l}</td>`+A.map(c=>{const x=R[c.id]; return `<td class="num ${x[k]<0?'neg':''}">${f(x[k])}</td>`;}).join('')+`<td style="color:var(--faint);font-size:12px">${u}</td></tr>`;});
   $('detail').innerHTML=d+'</tbody>';
   camRender();
@@ -781,7 +810,9 @@ function render(){
     ['pr','Preço do suplemento','% no preço',5,a=>[{pr:s.pr*(1+a/100)},{}]],
     ['Sc','Arrendamento','sc/ha/ano',0.5,a=>[{},{Sc:g.Sc+a}]],
     ['Gd','Preço do boi gordo','R$/@',5,a=>[{},{Gd:cf.Gd+a}]],
-    ['Ac','Acúmulo do pasto','% no acúmulo',5,a=>[{},{Ac:g.Ac*(1+a/100)}]]];
+    ['Ac','Acúmulo do pasto','% no acúmulo',5,a=>[{},{Ac:g.Ac*(1+a/100)}]]].filter(r=>comConf()||!['Di','Gc','Gd'].includes(r[0]));
+  $('sensDesc').textContent=comConf()?'Vantagem sobre a referência no ciclo (R$/cab)':'Vantagem sobre a referência na recria (R$/cab)';
+  $('heat1').closest('.two > div').style.display=comConf()?'':'none';
   const rows=SC.map(([k,l,u,st,fn])=>{const [o1,g1]=fn(ADJ[k][0]),[o2,g2]=fn(ADJ[k][1]); return {k,l,u,st,lo:adv(s,o1,g1),hi:adv(s,o2,g2)};}).sort((a,b)=>Math.abs(b.hi-b.lo)-Math.abs(a.hi-a.lo));
   tornado(rows,base);
   let st='<thead><tr><th>Premissa</th><th>Para menos</th><th>Vantagem</th><th>Para mais</th><th>Vantagem</th></tr></thead><tbody>';
@@ -790,7 +821,7 @@ function render(){
   $('sens').innerHTML=st+'</tbody>';
   const dRows=[-6,-4,-2,0,2,4,6].map(dd=>({v:cf.Di+dd,l:'R$ '+R0.format(cf.Di+dd)}));
   const pCols=[-0.6,-0.4,-0.2,0,0.2,0.4,0.6].map(dp=>({v:Math.max(0.1,s.pr+dp),l:'R$ '+R2.format(Math.max(0.1,s.pr+dp))}));
-  heat('heat1',dRows,pCols,'Diária','Suplemento',(r,cc)=>adv(s,{pr:cc.v},{Di:r.v}),(r,cc)=>r.v===cf.Di&&Math.abs(cc.v-s.pr)<1e-9);
+  if(comConf()) heat('heat1',dRows,pCols,'Diária','Suplemento',(r,cc)=>adv(s,{pr:cc.v},{Di:r.v}),(r,cc)=>r.v===cf.Di&&Math.abs(cc.v-s.pr)<1e-9);
   const g0=s.gmd-s.gb; const aCols=[-0.15,-0.1,-0.05,0,0.05,0.1,0.15].map(da=>({v:Math.max(0,g0+da),l:'+'+N2.format(Math.max(0,g0+da))}));
   const sRows=[-4,-2,0,2,4,6,8].map(ds=>({v:Math.max(0,g.Sc+ds),l:N1.format(Math.max(0,g.Sc+ds))+' sc'}));
   heat('heat2',sRows,aCols,'Arrendamento','Adicional (kg/dia)',(r,cc)=>adv(s,{gmd:s.gb+cc.v},{Sc:r.v}),(r,cc)=>r.v===g.Sc&&Math.abs(cc.v-g0)<1e-9);
