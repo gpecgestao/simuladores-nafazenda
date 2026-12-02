@@ -268,9 +268,10 @@ body.semnome section[aria-labelledby="h-des"],body.semnome section[aria-labelled
 /* ---- Botões do topo ---- */
 .acoes{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .top-dir{display:flex;flex-direction:column;align-items:flex-end;gap:12px}
-.top-boi{height:118px;width:auto;display:block;filter:drop-shadow(0 6px 10px rgba(0,0,0,.25))}
-@media (max-width:900px){.top-boi{display:none}.top-dir{align-items:flex-start}}
-@media print{.top-boi{display:none}}
+.top-ico{display:block;width:64px;height:64px;border-radius:14px;margin:10px 0 2px;background:#fff}
+@media (max-width:900px){.top-dir{align-items:flex-start}}
+@media (max-width:700px){.top-ico{width:52px;height:52px;border-radius:12px}}
+@media print{.top-ico{display:none}}
 .btn-cheio{background:var(--lime);color:#0b2a1b}
 .btn-cheio:hover{background:#9bf03a}
 .btn:disabled{opacity:.45;cursor:not-allowed}
@@ -379,12 +380,12 @@ select.cu{width:100%;min-width:0}
 <header class="top">
   <div class="wrap">
     <div>
-      <div class="eyebrow">NaFazenda.com · Meta + Planejamento = Viabilidade</div>
+      <div class="eyebrow">NaFazenda.com</div>
+      <img class="top-ico" src="/icone-recria.webp" alt="" aria-hidden="true">
       <h1>Simulador de Recria</h1>
       <p class="lead">Monte as suas estratégias de suplementação na recria e veja o efeito no ciclo completo: recria mais confinamento. O cocho é avaliado sobre a base de cada estratégia (pasto + sal mineral na mesma lotação); o ciclo, contra a referência que você escolher.</p>
     </div>
     <div class="top-dir">
-    <img class="top-boi" src="/boi-recria.webp" alt="" aria-hidden="true">
     <div class="acoes">
       <button class="btn btn-cheio" id="btnPdf" type="button">Salvar em PDF</button>
       <button class="btn" id="btnNova" type="button">Nova simulação</button>
