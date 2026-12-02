@@ -269,6 +269,13 @@ body.semnome section[aria-labelledby="h-res"],body.semnome section[aria-labelled
 output.calc{display:block;font:600 15px var(--f-num);text-align:right;padding:7px 9px;border-radius:8px;background:var(--pale);color:var(--ink);border:1px dashed var(--lime-ink);font-variant-numeric:tabular-nums}
 .mrow output.calc{width:116px;flex:none}
 @media print{output.calc{font-size:10px;padding:2px 4px}}
+
+/* ---- Quantos cenários: pergunta e seletor na mesma linha ---- */
+.qtd-row{display:flex;align-items:center;flex-wrap:wrap;gap:10px 16px;margin:0 0 4px}
+#pick .qtd-row .qtd-l{display:block;margin:0;padding:0;border:0;background:none;font-size:17px;cursor:default}
+select.qtd{width:auto;min-width:96px;max-width:none;-webkit-appearance:none;appearance:none;padding:10px 42px 10px 16px;background-color:var(--bg);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%233f7a0c' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;background-size:16px 16px}
+#pickInfo{margin-top:10px}
+#refBox select{-webkit-appearance:none;appearance:none;padding-right:40px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%233f7a0c' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;background-size:15px 15px}
 </style>
 </head><body>
 <div class="print-head" aria-hidden="true">
@@ -439,12 +446,11 @@ const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;
 // Referência das comparações (Recria): o cenário escolhido em "Comparar contra" (0 = sem comparação; padrão: o primeiro)
 const refC=()=>{ if(S.ref===0) return null; const A=ATIVOS(); return A.find(c=>c.id===S.ref)||A[0]||null; };
 const isRef=c=>{const r=refC(); return !!r&&r.id===c.id;};
-const novoCen=k=>({id:k+1,est:k+1,nome:'',...(S.modo==='zero'?ZEROS():BASE[k])});
+const novoCen=k=>({id:k+1,est:k+1,nome:'',...ZEROS()}); // cenários novos sempre começam em branco
 
 function normalizar(){
   if(!Array.isArray(S.cen)) S.cen=[];
   S.n=Math.max(0,Math.min(MAXN,parseInt(S.n)||0));
-  if(S.modo!=='zero') S.modo='ex';
   S.cen=S.cen.filter(c=>c&&typeof c==='object').slice(0,MAXN);
   S.cen.forEach((c,k)=>{c.id=k+1; c.est=k+1;
     if(typeof c.ga!=='number'&&typeof c.gmd==='number'&&typeof c.gb==='number') c.ga=+(c.gmd-c.gb).toFixed(4); // dados antigos: adicional = total − base
@@ -530,11 +536,9 @@ function fieldHTML(list,obj,attr){return list.map(([k,l,u,st])=>`<div class="fie
 
 // ===== Escolha da quantidade de cenários (1 a 5) =====
 function buildPick(){
-  $('pick').innerHTML=`<label class="qtd-l" for="qtd">Quantos cenários você quer simular?</label>`
-    +`<select id="qtd" class="qtd">${S.n?'':'<option value="0" selected disabled>Selecione aqui</option>'}${[1,2,3,4,5].map(k=>`<option value="${k}" ${k===S.n?'selected':''}>${k}</option>`).join('')}</select>`
-    +`<div class="modo" role="radiogroup" aria-label="Começar com"><span>Começar com:</span>`
-    +`<label class="${S.modo==='ex'?'on':''}"><input type="radio" name="modo" value="ex" ${S.modo==='ex'?'checked':''}>Números de exemplo</label>`
-    +`<label class="${S.modo==='zero'?'on':''}"><input type="radio" name="modo" value="zero" ${S.modo==='zero'?'checked':''}>Em branco</label></div>`
+  $('pick').innerHTML=`<div class="qtd-row"><label class="qtd-l" for="qtd">Quantos cenários você quer simular?</label>`
+    +`<select id="qtd" class="qtd">${S.n?'':'<option value="0" selected disabled>Selecione aqui</option>'}${[1,2,3,4,5].map(k=>`<option value="${k}" ${k===S.n?'selected':''}>${k}</option>`).join('')}</select></div>`
+
     ;
   $('pickInfo').innerHTML=S.n?'Escreva o nome da estratégia em cada cenário (obrigatório) e ajuste os números.':'';
   const A=ATIVOS(), r=refC();
