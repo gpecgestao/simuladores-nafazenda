@@ -367,6 +367,7 @@ select.qtd{width:auto;min-width:96px;max-width:none;-webkit-appearance:none;appe
 
 /* ---- Custo do pasto com unidade ---- */
 .field-cp{grid-column:1/-1}
+#genA .field:nth-child(2){grid-column:1} /* peso de entrada sozinho; compra e venda lado a lado embaixo */
 .cp-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
 select.cu{width:auto;min-width:130px;-webkit-appearance:none;appearance:none;padding:7px 36px 7px 12px;font:700 14px var(--f-body);text-align:left;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%233f7a0c' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;background-size:14px 14px}
 .cp-aviso{margin:8px 0 0;padding:8px 10px;border-radius:10px;background:var(--pale);color:var(--lime-ink);font-size:12px;font-weight:600;line-height:1.4}
@@ -535,7 +536,7 @@ const BASE=[
   {gb:0.45,ga:0.55,gmd:1.00,dr:180,pa:1.3,co:1.0,  pr:2.0,ou:0},
 ];
 const GEN0={Pi:240,Pb:450,Pg:400,Ac:35,Ef:40,Cp:1500,Cu:'ha_ano'}, CONF0={Ca:21,Rc:54,Gc:1.6,Di:16,Gd:380};
-const GEN=[['Pi','Peso de entrada','kg',1],['Pb','Valor de reposição','R$/@',1],['Pg','Valor de venda','R$/@',1],
+const GEN=[['Pi','Peso de entrada','kg',1],['Pb','Valor de compra','R$/@',1],['Pg','Valor de venda','R$/@',1],
   ['Ac','Acúmulo do pasto','kg MS/ha/dia',0.5],['Ef','Eficiência de pastejo','%',1]];
 const CONF=[['Ca','Carcaça no abate','@',0.5],['Rc','Rendimento de carcaça','%',0.5],['Gc','GMD no confinamento','kg/dia',0.05],['Di','Diária do confinamento','R$/dia',0.5],['Gd','Boi gordo','R$/@',1]];
 const ST=[['gb','GMD base: pasto|kg/dia',0.05],['ga','GMD adicional da estratégia|kg/dia',0.05],['gmd','GMD total|kg/dia = base + adicional',0,true],['dr','Dias de recria|dias',1],['pa','Consumo de pasto|% do peso vivo',0.1],['co','Consumo de suplemento|% do peso vivo',0.01],['pr','Valor do suplemento|R$/kg',0.1],['ou','Outros custos|R$/cab/dia',0.1]];
@@ -933,7 +934,7 @@ function agioRender(){
   const card=(t,v,d,c='')=>`<div class="ag ${c}"><span>${t}</span><b>${v}</b><small>${d}</small></div>`;
   $('agio').innerHTML=
     card('Peso de entrada',`${N2.format(arr)} @`,`${R0.format(g.Pi||0)} kg ÷ 30`)
-   +card(dif?`${tipo} por @`:'Ágio por @',money(Math.abs(dif),2),`reposição ${money(g.Pb||0)} − venda ${money(g.Pg||0)}`,cls)
+   +card(dif?`${tipo} por @`:'Ágio por @',money(Math.abs(dif),2),`compra ${money(g.Pb||0)} − venda ${money(g.Pg||0)}`,cls)
    +card(dif?`${tipo} por cabeça`:'Ágio por cabeça',money(Math.abs(cab)),`${N2.format(arr)} @ × ${money(Math.abs(dif),2)}`,cls)
    +(dif>=0?card('Produção para pagar o ágio',`${N2.format(paga)} @/cab`,`${money(Math.abs(cab))} ÷ ${money(g.Pg||0)} (venda)`)
            :card('O deságio equivale a',`${N2.format(paga)} @/cab`,`${money(Math.abs(cab))} ÷ ${money(g.Pg||0)} (venda)`,'ag-pos'));
