@@ -10,6 +10,7 @@ const traduzir = (msg: string) => {
   if (/email not confirmed/i.test(msg)) return 'Confirme seu e-mail pelo link que enviamos antes de entrar.';
   if (/already registered|already exists/i.test(msg)) return 'Este e-mail já tem cadastro. Use “Entrar”.';
   if (/at least 6|password should/i.test(msg)) return 'A senha precisa ter pelo menos 6 caracteres.';
+  if (/palavra_chave|database error saving new user/i.test(msg)) return 'Palavra-chave incorreta. Confira com quem te passou o acesso.';
   if (/rate limit|too many/i.test(msg)) return 'Muitas tentativas. Aguarde alguns minutos e tente de novo.';
   return 'Não foi possível concluir. Tente novamente.';
 };
@@ -22,6 +23,7 @@ export function FormLogin() {
   const [nome, setNome] = useState('');
   const [email, setEmail] = useState('');
   const [senha, setSenha] = useState('');
+  const [palavra, setPalavra] = useState('');
   const [carregando, setCarregando] = useState(false);
   const [erro, setErro] = useState(params.get('erro') === 'link' ? 'O link expirou ou é inválido. Peça um novo.' : '');
   const [ok, setOk] = useState('');
@@ -40,9 +42,13 @@ export function FormLogin() {
         router.replace(voltar.startsWith('/') ? voltar : '/');
         router.refresh();
       } else if (modo === 'cadastrar') {
+        // a palavra-chave é conferida aqui (para avisar logo) e de novo no banco, ao criar a conta
+        const { data: certa, error: erroChave } = await supabase.rpc('conferir_palavra_chave', { p: palavra });
+        if (erroChave) throw erroChave;
+        if (!certa) throw new Error('palavra_chave');
         const { data, error } = await supabase.auth.signUp({
           email, password: senha,
-          options: { data: { nome }, emailRedirectTo: `${origem}/auth/callback` },
+          options: { data: { nome, palavra_chave: palavra }, emailRedirectTo: `${origem}/auth/callback` },
         });
         if (error) throw error;
         if (data.session) { router.replace('/'); router.refresh(); }
@@ -96,6 +102,13 @@ export function FormLogin() {
             <input id="senha" type="password" required minLength={6}
               autoComplete={modo === 'entrar' ? 'current-password' : 'new-password'}
               value={senha} onChange={(e) => setSenha(e.target.value)} placeholder={modo === 'cadastrar' ? 'Mínimo de 6 caracteres' : '••••••••'} />
+          </div>
+        )}
+        {modo === 'cadastrar' && (
+          <div className="campo">
+            <label htmlFor="palavra">Palavra-chave</label>
+            <input id="palavra" required autoComplete="off" autoCapitalize="characters" spellCheck={false}
+              value={palavra} onChange={(e) => setPalavra(e.target.value)} placeholder="Informada no seu acesso" />
           </div>
         )}
         {modo === 'entrar' && (
