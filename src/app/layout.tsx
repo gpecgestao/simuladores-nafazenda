@@ -3,7 +3,7 @@ import './globals.css';
 
 export const metadata: Metadata = {
   title: 'Simuladores NaFazenda',
-  description: 'Simuladores de Recria e Engorda nas Águas — NaFazenda.com',
+  description: 'Simuladores de Recria e Engorda — NaFazenda.com',
   icons: { icon: '/favicon.png', apple: '/apple-touch-icon.png' },
 };
 

@@ -42,7 +42,7 @@ export function Inicio({ nome }: { nome: string }) {
             <a className="sim-card" href="/engorda">
               <div className="sim-arte arte-clara"><img src="/card-engorda-2.webp" alt="Ilustração de um boi Nelore ao lado da palavra ENGORDA" /></div>
               <div className="sim-corpo">
-                <span className="sim-tag">Engorda nas águas</span>
+                <span className="sim-tag">Engorda</span>
                 <h2>Simular Engorda</h2>
                 <p>Compare até 5 cenários de engorda a pasto, lado a lado.</p>
                 <ul>

@@ -10,7 +10,7 @@ export default function PaginaLogin() {
         <div>
           <div className="eyebrow">Meta + Planejamento = Viabilidade</div>
           <h1>Simuladores da pecuária a pasto</h1>
-          <p>Compare estratégias de recria e engorda nas águas com os números da sua fazenda e descubra qual deixa mais resultado por cabeça e por hectare.</p>
+          <p>Compare estratégias de recria e engorda com os números da sua fazenda e descubra qual deixa mais resultado por cabeça e por hectare.</p>
           <ul className="lista">
             <li><span className="ico">✓</span>Recria + confinamento, contra a referência que você escolher</li>
             <li><span className="ico">✓</span>Engorda a pasto por cabeça, hectare, dia e real investido</li>
