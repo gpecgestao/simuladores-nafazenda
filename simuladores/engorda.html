@@ -164,10 +164,21 @@ button.er-x:hover{color:var(--bad);border-color:var(--bad-bg);background:var(--s
   .er .step,.er .step-off{grid-area:s;justify-self:start;margin:0 0 2px 1px}
 }
 
+
+/* ---- Desempenho (peso e indicadores produtivos) ---- */
+.col-dir{display:grid;grid-template-columns:minmax(0,1fr);gap:24px;min-width:0}
+.des-kpi{width:100%;border-collapse:collapse;margin-top:14px;font-size:14px}
+.des-kpi th{text-transform:none;letter-spacing:0;color:var(--ink);font-size:12.5px;font-weight:800;text-align:right;padding:6px 8px;white-space:nowrap;border-bottom:1px solid var(--line)}
+.des-kpi th:first-child{text-align:left}
+.des-kpi th .pt{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:0}
+.des-kpi td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:right;font-family:var(--f-mono,monospace);font-variant-numeric:tabular-nums}
+.des-kpi td:first-child{text-align:left;font-family:inherit;font-weight:700}
+.des-kpi td:first-child small{display:block;font-weight:400;color:var(--faint);font-size:11.5px}
+.des-kpi tr:last-child td{border-bottom:0}
 /* ---- Começo vazio ---- */
 .vazio-card{display:none}
 body.vazio .vazio-card{display:block}
-body.vazio section[aria-labelledby="h-res"],body.vazio section[aria-labelledby="h-contas"],body.vazio section[aria-labelledby="h-cam"],body.vazio section[aria-labelledby="h-det"],body.vazio section[aria-labelledby="h-sens"]{display:none}
+body.vazio section[aria-labelledby="h-des"],body.vazio section[aria-labelledby="h-res"],body.vazio section[aria-labelledby="h-contas"],body.vazio section[aria-labelledby="h-cam"],body.vazio section[aria-labelledby="h-det"],body.vazio section[aria-labelledby="h-sens"]{display:none}
 body.vazio #stratWrap,body.vazio #stratM{display:none!important}
 .vazio-txt{margin:0;padding:28px 20px;border:1.5px dashed var(--line);border-radius:14px;text-align:center;color:var(--muted);font-size:15px;line-height:1.5}
 .add-dica{margin:8px 0 0;font-size:12px;color:var(--muted)}
@@ -191,7 +202,7 @@ select.qtd:focus{border-color:var(--lime-ink);outline:none;box-shadow:0 0 0 3px 
 .cab .nm.nm-cor:focus{outline:3px solid var(--lime);outline-offset:1px}
 .mcard .cab .nm.nm-cor{font-size:15px;padding:10px 12px}
 body.semnome .vazio-card{display:block}
-body.semnome section[aria-labelledby="h-res"],body.semnome section[aria-labelledby="h-contas"],body.semnome section[aria-labelledby="h-cam"],body.semnome section[aria-labelledby="h-det"],body.semnome section[aria-labelledby="h-sens"]{display:none}
+body.semnome section[aria-labelledby="h-des"],body.semnome section[aria-labelledby="h-res"],body.semnome section[aria-labelledby="h-contas"],body.semnome section[aria-labelledby="h-cam"],body.semnome section[aria-labelledby="h-det"],body.semnome section[aria-labelledby="h-sens"]{display:none}
 
 /* ---- Botões do topo ---- */
 .acoes{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
@@ -280,12 +291,11 @@ select.cu{width:100%;min-width:0}
     <div>
       <div class="eyebrow">NaFazenda.com · Do bocado ao hectare</div>
       <h1>Simulador de Engorda nas Águas</h1>
-      <p class="lead">Monte as suas estratégias de engorda a pasto e compare por cabeça, por hectare, por dia e por real investido. Quer ver como funciona? Use o exemplo do treinamento.</p>
+      <p class="lead">Monte as suas estratégias de engorda a pasto e compare por cabeça, por hectare, por dia e por real investido.</p>
     </div>
     <div class="acoes">
       <button class="btn btn-cheio" id="btnPdf" type="button">Salvar em PDF</button>
       <button class="btn" id="btnNova" type="button">Nova simulação</button>
-      <button class="btn btn-sutil" id="reset" type="button">Ver exemplo do treinamento</button>
     </div>
   </div>
 </header>
@@ -304,6 +314,13 @@ select.cu{width:100%;min-width:0}
       <div id="stratM"></div>
     </section>
 
+    <div class="col-dir">
+    <section class="card" aria-labelledby="h-des">
+      <h2 id="h-des">Desempenho na engorda</h2>
+      <p class="hint" id="desHint"></p>
+      <svg id="peso" viewBox="0 0 640 250" width="100%" role="img" aria-label="Evolução do peso dos animais por estratégia"></svg>
+      <div class="tbl-scroll"><table class="des-kpi" id="desKpi"></table></div>
+    </section>
     <section class="card" aria-labelledby="h-res">
       <h2 id="h-res">Resultado</h2>
       <div class="chips" id="chips" role="group" aria-label="Unidade de resultado"></div>
@@ -317,6 +334,7 @@ select.cu{width:100%;min-width:0}
       <h2>Resultado</h2>
       <p class="vazio-txt" id="vazioMsg"></p>
     </section>
+    </div>
   </div>
 
   <div class="stack">
@@ -566,7 +584,6 @@ $('btnNova').addEventListener('click',()=>{
   S=clone(DEF); tabId=0; sId=0; depois();
   const q=$('qtd'); if(q){ q.scrollIntoView({block:'center',behavior:'smooth'}); setTimeout(()=>q.focus({preventScroll:true}),300); }
 });
-$('reset').addEventListener('click',()=>{ if(S.n&&!confirm('Trocar os seus cenários pelo exemplo do treinamento?')) return; S=clone(EXEMPLO_S); tabId=0; sId=0; depois();});
 function buildChips(){
   $('chips').innerHTML=METRICS.map(([k,l])=>`<button type="button" class="chip" data-m="${k}" aria-pressed="${k===metric}">${l}</button>`).join('');
   $('chips').onclick=e=>{const b=e.target.closest('.chip'); if(!b)return; metric=b.dataset.m; buildChips(); render();};
@@ -620,6 +637,40 @@ function chart(vals,fmt,dir,names){
   $('chart').innerHTML=s;
 }
 
+// Evolução do peso: uma linha por cenário, do peso de entrada ao de saída
+function pesoChart(ser,o){
+  const nar=estreito(), W=nar?360:640, H=nar?240:280, L=nar?40:46, Rr=o.fimX?16:(nar?96:150), T=o.fimX?34:16, B=34;
+  const xs=ser.map(s=>s.x1), ys=ser.map(s=>s.y1).concat(o.y0);
+  const st=v=>v>300?50:v>120?25:10, lo0=Math.min(...ys), hi0=Math.max(...ys), passo=st(hi0-lo0||50);
+  const lo=Math.floor((lo0-passo*0.9)/passo)*passo, hi=Math.ceil((hi0+passo*0.3)/passo)*passo, xm=Math.max(1,...xs);
+  const X=v=>L+v/xm*(W-L-Rr), Y=v=>T+(hi-v)/((hi-lo)||1)*(H-T-B);
+  $('peso').setAttribute('viewBox',`0 0 ${W} ${H}`);
+  let s='';
+  for(let v=lo;v<=hi+1e-9;v+=passo) s+=`<line x1="${L}" x2="${W-Rr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)" stroke-width="1"/><text x="${L-6}" y="${Y(v)+4}" text-anchor="end" font-size="11" fill="var(--faint)">${R0.format(v)}</text>`;
+  (o.ticks||[0,xm]).forEach((d,i,a)=>{s+=`<text x="${X(d)}" y="${H-12}" text-anchor="${i===0?'start':i===a.length-1?'end':'middle'}" font-size="11.5" fill="var(--muted)">${d?R0.format(d)+' dias':'entrada'}</text>`;});
+  ser.forEach(c=>{s+=`<line x1="${X(0)}" y1="${Y(o.y0)}" x2="${X(c.x1)}" y2="${Y(c.y1)}" stroke="${c.cor}" stroke-width="3.5" stroke-linecap="round"/><circle cx="${X(c.x1)}" cy="${Y(c.y1)}" r="5.5" fill="${c.cor}" stroke="var(--surface)" stroke-width="2"/>`;});
+  s+=`<circle cx="${X(0)}" cy="${Y(o.y0)}" r="5.5" fill="var(--ink)" stroke="var(--surface)" stroke-width="2"/><text x="${X(0)+9}" y="${Y(o.y0)+18}" font-size="12" font-weight="800" fill="var(--ink)">${R0.format(o.y0)} kg</text>`;
+  if(!o.fimX){ // rótulos à direita (mesmo dia, pesos diferentes), sem sobreposição
+    const gap=nar?31:32, lab=ser.map(c=>({c,y:Y(c.y1)})).sort((a,b)=>a.y-b.y);
+    lab.forEach((a,i)=>{ if(i&&a.y-lab[i-1].y<gap) a.y=lab[i-1].y+gap; });
+    const exc=lab.length?lab[lab.length-1].y-(H-B-4):0; if(exc>0) lab.forEach(a=>a.y-=exc);
+    for(let i=lab.length-2;i>=0;i--) if(lab[i+1].y-lab[i].y<gap) lab[i].y=lab[i+1].y-gap;
+    const xl=X(xm)+12;
+    lab.forEach(({c,y})=>{s+=`<text x="${xl}" y="${y}" font-size="13.5" font-weight="800" fill="var(--ink)">${R0.format(c.y1)} kg</text><text x="${xl}" y="${y+13}" font-size="11.5" font-weight="700" fill="${c.lc}"><title>${esc(c.nome)}</title>${esc(curto(c.nome,nar?12:20))}</text>`;});
+  } else { // mesmo peso final, dias diferentes: rótulo de dias sobre cada ponto final, em faixas se encostar
+    const grp=[]; ser.forEach(c=>{const d=Math.round(c.x1), g=grp.find(q=>q.d===d); if(g) g.n++; else grp.push({d,x:X(c.x1),y:Y(c.y1),n:1});});
+    grp.sort((p,q)=>p.x-q.x); const larg=nar?62:70, faixas=[];
+    grp.forEach(g=>{let f=0; while(faixas[f]!==undefined&&g.x-faixas[f]<larg) f++; faixas[f]=g.x; g.f=f;});
+    grp.forEach(g=>{s+=`<text x="${Math.min(g.x,W-2)}" y="${g.y-12-g.f*15}" text-anchor="end" font-size="12.5" font-weight="800" fill="var(--ink)">${R0.format(g.d)} dias</text>`;});
+  }
+  $('peso').innerHTML=s;
+}
+function desempenho(A,R,rows,ser,o){
+  pesoChart(ser,o);
+  let t='<thead><tr><th></th>'+A.map(c=>`<th><span class="pt" style="background:${pal(c).c}"></span>${esc(curto(label(c),estreito()?10:16))}</th>`).join('')+'</tr></thead><tbody>';
+  rows.forEach(([k,l,u,f])=>{t+=`<tr><td>${l}<small>${u}</small></td>`+A.map(c=>`<td>${f(R[c.id][k])}</td>`).join('')+'</tr>';});
+  $('desKpi').innerHTML=t+'</tbody>';
+}
 function render(){
   const g=S.gen, A=ATIVOS(), n=A.length, names=A.map(label), R={};
   const semNome=A.filter(c=>!(c.nome||'').trim()).length; // o nome da estratégia é obrigatório
@@ -630,6 +681,10 @@ function render(){
   S.cen.forEach(c=>{R[c.id]=model(g,c);});
   const M=METRICS.find(m=>m[0]===metric), vals=A.map(c=>R[c.id][metric]), r=ranks(vals,M[3]), bk=r.indexOf(1);
   $('vBig').textContent=M[2](vals[bk]); $('vWho').textContent=names[bk]; $('vLab').textContent=n>1?'Melhor':'Cenário'; $('vHint').textContent=M[4];
+  const dmax=Math.max(0,...A.map(c=>R[c.id].dias));
+  desempenho(A,R,[['dias','Dias de engorda','dias',v=>R0.format(v)],['abate','Peso de abate','@/cab',v=>N2.format(v)],['prod','Arrobas produzidas','@/cab',v=>N2.format(v)],['lot','Lotação','cab/ha',v=>N2.format(v)],['arha','Produção por hectare','@/ha',v=>N1.format(v)]],
+    A.filter(c=>R[c.id].dias>0).map(c=>({nome:label(c),cor:pal(c).c,lc:pal(c).l,x1:R[c.id].dias,y1:g.Ps})),{y0:g.Pi,fimX:true,ticks:[0,Math.round(dmax/2),Math.round(dmax)]});
+  $('desHint').textContent=`Todos entram com ${R0.format(g.Pi)} kg e saem com ${R0.format(g.Ps)} kg. O que muda é quantos dias cada estratégia leva para chegar lá.`;
   chart(vals,M[2],M[3],names);
   let h='<thead><tr><th>Unidade</th>'+names.map(x=>`<th>${esc(x)}</th>`).join('')+'<th>Melhor</th></tr></thead><tbody>';
   const firsts={};
