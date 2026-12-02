@@ -171,11 +171,18 @@ footer strong{color:var(--ink)}
 .leg-i.ref i{width:20px;height:0;border-radius:0;background:none;border-top:3px dashed var(--c)}
 .leg-i small{font-weight:600;color:var(--muted)}
 .sens-mx td{font-family:var(--f-num);font-weight:600;font-size:13px;color:var(--ink)}
-.cam-sep{display:none;height:1px;background:var(--line);margin:30px 0 26px}
-.cam-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:36px;align-items:start}
-.cam-grid h3{font-size:17px}
-@media (max-width:1050px){.cam-grid{grid-template-columns:minmax(0,1fr);gap:0}.cam-sep{display:block}}
-@media print{.cam-grid{grid-template-columns:minmax(0,1fr)!important}}
+/*sep*/.cam-sep{height:1px;background:var(--line);margin:30px 0 26px}
+.cam-sep{display:block}
+.cam{table-layout:fixed;width:100%;min-width:620px}
+.cam tbody td{height:54px}
+.cam td b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:800}
+.cam-baixo{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:36px;align-items:start}
+@media (max-width:900px){.cam-baixo{grid-template-columns:minmax(0,1fr);gap:24px}}
+.teto-i{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 10px;align-items:start;padding:12px 14px;border:1px solid var(--line);border-radius:12px;margin-bottom:8px}
+.teto-i i{width:12px;height:12px;border-radius:50%;background:var(--c);margin-top:4px}
+.teto-i b{font-size:14px}
+.teto-i span{grid-column:2;font-size:13px;color:var(--muted)}
+.teto-i strong{font-family:var(--f-num);font-size:16px;color:var(--ink)}
 
 /* ---- Lista livre de estratégias ---- */
 #pick{display:block;margin:0 0 10px}
@@ -445,21 +452,22 @@ select.cu{width:100%;min-width:0}
 
     <section class="card" aria-labelledby="h-cam">
       <h2 id="h-cam">Caminhos: custo do suplemento × preço de venda</h2>
-      <p class="hint">Recria vendendo o garrote magro. O custo do suplemento varia em todas as estratégias, menos na referência. O quadrinho com contorno é o valor da sua simulação.</p>
+      <p class="hint">Recria vendendo o garrote magro. Cada quadrinho mostra a estratégia com o maior resultado e quanto ela deixa a mais que a 2ª colocada. O custo do suplemento varia em todas as estratégias, menos na referência. O quadrinho com contorno é o valor da sua simulação.</p>
       <div class="chips" id="camChips" role="group" aria-label="Unidade do mapa"></div>
-      <div class="cam-grid">
-      <div>
-      <h3>Quem ganha em cada combinação</h3>
-      <p class="hint">Estratégia com o maior resultado e quanto ela deixa a mais que a 2ª colocada.</p>
       <div class="tbl-scroll"><table class="heat cam" id="cam"></table></div>
-      </div>
-      <div>
       <div class="cam-sep"></div>
-      <h3>Resultado conforme o custo do suplemento</h3>
-      <p class="hint" id="camHint"></p>
-      <div class="leg" id="camLeg"></div>
-      <svg id="camLine" viewBox="0 0 1000 360" width="100%" style="display:block" role="img" aria-label="Resultado da recria por estratégia conforme o custo do suplemento"></svg>
-      </div>
+      <div class="cam-baixo">
+        <div>
+          <h3>Resultado conforme o custo do suplemento</h3>
+          <p class="hint" id="camHint"></p>
+          <div class="leg" id="camLeg"></div>
+          <svg id="camLine" viewBox="0 0 600 340" width="100%" style="display:block" role="img" aria-label="Resultado da recria por estratégia conforme o custo do suplemento"></svg>
+        </div>
+        <div class="teto">
+          <h3>Até quanto vale pagar no suplemento</h3>
+          <p class="hint" id="tetoHint"></p>
+          <div id="teto"></div>
+        </div>
       </div>
     </section>
 
@@ -868,10 +876,10 @@ function camRender(){
     +mg.map(m=>m===g.Pg?`<th class="cur">R$ ${R0.format(m)}<small>simulação</small></th>`:`<th>R$ ${R0.format(m)}</th>`).join('')+'</tr></thead><tbody>';
   [...FAC].reverse().forEach(fa=>{h+=`<tr><td>${fa===0?'Valor da simulação':(fa>0?'+':'−')+Math.abs(fa)+'%'+`<small>${fa>0?'mais caro':'mais barato'}</small>`}</td>`+mg.map(pg=>{const o=A.map(c=>[val(c,fa,pg),c]).sort((a,b)=>b[0]-a[0]); const w=o[0][1], p=pal(w);
     const mais=o.length>1?`<small>+${R0.format(o[0][0]-o[1][0])}</small>`:`<small>${R0.format(o[0][0])}</small>`;
-    return `<td class="${fa===0&&pg===g.Pg?'base':''}" style="background:${p.c};color:${p.t}">${esc(label(w))}${mais}</td>`;}).join('')+'</tr>';});
+    return `<td class="${fa===0&&pg===g.Pg?'base':''}" style="background:${p.c};color:${p.t}" title="${esc(label(w))}"><b>${esc(label(w))}</b>${mais}</td>`;}).join('')+'</tr>';});
   $('cam').innerHTML=h+'</tbody>';
   // linhas: resultado × custo do suplemento (cenários da mesma estratégia: mesma cor, traço diferente)
-  const xs=[20,10,0,-10,-20,-30], nar=estreito(), W=nar?400:480,H=nar?300:340,L=nar?40:70,Rr=nar?18:24,T=16,B=40;
+  const xs=[20,10,0,-10,-20,-30], nar=estreito(), W=nar?400:620,H=nar?300:340,L=nar?40:70,Rr=nar?18:24,T=16,B=40;
   $('camLine').setAttribute('viewBox',`0 0 ${W} ${H}`);
   const vals=A.map(c=>xs.map(fa=>val(c,fa,g.Pg))); const all=vals.flat(); let mn=Math.min(...all),mx=Math.max(...all); const pad=(mx-mn)*0.08||10; mn-=pad; mx+=pad;
   const X=k=>L+k*(W-L-Rr)/(xs.length-1), Y=v=>T+(mx-v)/(mx-mn)*(H-T-B);
@@ -884,6 +892,15 @@ function camRender(){
     s+=`<polyline points="${vv.map((v,p)=>X(p)+','+Y(v)).join(' ')}" fill="none" stroke="${cor}" stroke-width="${ref?2.5:3.5}" ${da?`stroke-dasharray="${da}"`:''} stroke-linecap="round"/>`;
     if(!ref) vv.forEach((v,p)=>{s+=`<circle cx="${X(p)}" cy="${Y(v)}" r="4" fill="${cor}"/>`;}); ends.push([Y(vv[vv.length-1]),c]);});
   $('camLine').innerHTML=s;
+  // preço do suplemento que empata com a referência (o resultado cai linearmente com o preço)
+  const rf=refC(), base=model(g,cf,rf||A[0]);
+  $('tetoHint').innerHTML=rf?`Preço do suplemento em que cada estratégia empata com <strong>${esc(label(rf))}</strong> (referência), vendendo o magro. Vale por cabeça e por hectare.`:'Escolha uma referência em “Comparar contra” para ver este quadro.';
+  $('teto').innerHTML=rf?A.filter(c=>!isRef(c)).map(c=>{const m=model(g,cf,c), k=m.csu*g.Dr, d=m.rrec-base.rrec;
+    let txt; if(k<=0) txt='<span>Não usa suplemento: o preço não muda o resultado.</span>';
+    else { const pe=c.pr+d/k, v=c.pr?(pe/c.pr-1)*100:0;
+      txt=pe<=0?`<span>Não empata nem com suplemento de graça.</span>`
+        :`<span>Paga até <strong>${money(pe,2)}/kg</strong></span><span>${v>=0?'pode subir até '+N1.format(v)+'%':'precisa cair '+N1.format(-v)+'%'} sobre o preço atual (${money(c.pr,2)}/kg)</span>`; }
+    return `<div class="teto-i"><i style="--c:${pal(c).c}"></i><b>${esc(label(c))}</b>${txt}</div>`;}).join(''):'';
   $('camLeg').innerHTML=A.map(c=>`<span class="leg-i${isRef(c)?' ref':''}"><i style="--c:${pal(c).c}"></i>${esc(label(c))}${isRef(c)?' <small>(referência)</small>':''}</span>`).join('');
   const varios=false;
   $('camHint').textContent=(camUnit==='rrec'?'R$ por cabeça':'R$ por hectare')+` · venda a R$ ${R0.format(g.Pg)}/@ · de 20% mais caro a 30% mais barato`+(refC()?` · referência (${label(refC())}) tracejada e com custo fixo`:'')+(varios?' · cenários da mesma estratégia têm a mesma cor e traços diferentes':'')+'.';
