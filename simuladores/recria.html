@@ -59,6 +59,14 @@ tr.key td.num{font-weight:600;color:var(--ink)}
 .verdict{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;margin-bottom:6px}
 .verdict .big{font-size:34px;font-weight:800;letter-spacing:-.02em}
 .verdict .who{font-weight:800;color:var(--lime-ink)}
+.saida:not(:empty){margin:0 0 14px}
+.saida-q{display:block;font-size:13px;font-weight:700;color:var(--muted);margin-bottom:6px}
+.seg{display:inline-flex;flex-wrap:wrap;gap:4px;padding:4px;border-radius:999px;background:var(--bg);border:1px solid var(--line)}
+.seg button{font:700 14px var(--f-body);padding:9px 16px;border-radius:999px;border:0;background:transparent;color:var(--ink);cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--brand);color:#fff}
+.seg button:focus-visible{outline:3px solid var(--lime);outline-offset:2px}
+@media (max-width:700px){.seg{display:flex;border-radius:14px}.seg button{flex:1;border-radius:10px;padding:10px 8px;font-size:13px}}
+@media print{.seg button[aria-pressed="false"],.saida-q{display:none!important}}
 .dif{display:inline-block;font-size:13px;font-weight:800;padding:3px 10px;border-radius:999px}
 .dif.bom{background:var(--pale);color:var(--lime-ink)}
 .dif.ruim{background:var(--bad-bg);color:var(--bad)}
@@ -374,6 +382,7 @@ select.cu{width:100%;min-width:0}
     </section>
     <section class="card" aria-labelledby="h-res">
       <h2 id="h-res">Resultado</h2>
+      <div class="saida" id="saida"></div>
       <div class="chips" id="chips" role="group" aria-label="Unidade de resultado"></div>
       <div class="verdict"><span class="big" id="vBig"></span><span><span id="vLab">Melhor</span>: <span class="who" id="vWho"></span></span><span id="vDif"></span></div>
       <p class="hint" id="vHint"></p>
@@ -496,7 +505,7 @@ function carregar(){
   return clone(DEF);
 }
 let S=carregar();
-let confMudou=false, metric='rcab', sId=0, tabId=0, camUnit='rrec', kgMode='magro';
+let confMudou=false, mi=0, saida='term', sId=0, tabId=0, camUnit='rrec', kgMode='magro';
 
 const byId=id=>S.cen.find(c=>c.id===id);
 const ATIVOS=()=>S.cen.slice(0,S.n);
@@ -542,10 +551,7 @@ function normalizar(){
   const A=ATIVOS();
   if(!A.some(c=>c.id===tabId)) tabId=A.length?A[0].id:0;
   const J=A.filter(c=>!isRef(c)); if(!J.some(c=>c.id===sId)) sId=J.length?J[Math.min(1,J.length-1)].id:0;
-  if(!S.confOn&&['rcab','rha','cfin'].includes(metric)) metric=metric==='rha'?'rrha':'rrec';
-  if(S.confOn&&metric==='rrha') metric='rha';
-  if(['vcab','vha'].includes(metric)) metric=S.confOn?'rcab':'rrec';
-  if(S.confOn&&metric==='rrec'&&confMudou){ metric='rcab'; }
+  if(!S.confOn) saida='magro'; else if(confMudou) saida='term';
   confMudou=false;
 }
 normalizar();
@@ -566,8 +572,8 @@ function model(gen,conf,s,o={}){
   const rep=gen.Pi/30*gen.Pb, drec=rep+cprod, rrec=ps/30*gen.Pg-drec;
   const Pa=conf.Ca*15/(conf.Rc/100), dc=Gc>0?Math.max(0,(Pa-ps)/Gc):0, ccf=dc*Di, dtot=drec+ccf;
   const rcab=conf.Ca*Gd-dtot;
-  return {gmd,ps,pm,prod,cpa,csu,lot,arha,cpas,csup,cout,cprod,carp:prod?cprod/prod:0,rep,drec,rrec,rrha:rrec*lot,
-    Pa,dc,ccf,dtot,cfin:conf.Ca?dtot/conf.Ca:0,rcab,rha:rcab*lot,dcic:Dr+dc,cap:dtot*lot,Vk:Gc>0?Di/Gc:0};
+  return {gmd,ps,pm,prod,cpa,csu,lot,arha,cpas,csup,cout,cprod,carp:prod?cprod/prod:0,rep,drec,rrec,rrha:rrec*lot,arv:ps/30,rarm:ps?rrec/(ps/30):0,cmag:ps?drec/(ps/30):0,
+    Pa,dc,ccf,dtot,cfin:conf.Ca?dtot/conf.Ca:0,rcab,rha:rcab*lot,rarr:conf.Ca?rcab/conf.Ca:0,dcic:Dr+dc,cap:dtot*lot,Vk:Gc>0?Di/Gc:0};
 }
 function vs(a,b,gen,sa){ // cenário a: cocho sobre a própria base; ciclo contra a referência b
   const gb=sa.gb, da=(a.csup+a.cout)-(b.csup+b.cout), dg=a.gmd-gb, dkg=dg*gen.Dr, vk=kgMode==='magro'?gen.Pg/30:a.Vk, ckg=dkg>0?da/dkg:0, bc=ckg>0?vk/ckg:0, gpg=(vk&&gen.Dr)?da/(vk*gen.Dr):0;
@@ -578,19 +584,19 @@ function vs(a,b,gen,sa){ // cenário a: cocho sobre a própria base; ciclo contr
 const comConf=()=>S.confOn!==false; // considerar o confinamento depois da recria?
 const adv=(c,o={},og={})=>{const g=S.gen,cf=S.conf,r=refC(),k=comConf()?'rcab':'rrec'; return model(g,cf,c,{...og,...o})[k]-model(g,cf,r,og)[k];};
 // unidades de resultado conforme o confinamento esteja ou não na análise
-function metricas(){
-  if(comConf()) return METRICS.filter(m=>m[0]!=='rrha');
-  return METRICS.filter(m=>!['rcab','rha','cfin'].includes(m[0]));
-}
-// [chave, rótulo, formato, direção (1 maior é melhor; -1 menor), explicação, formato da diferença para a referência]
-const METRICS=[
-  ['rcab','Ciclo R$/cab',v=>money(v),1,'Resultado do ciclo completo (recria + confinamento) por cabeça.',v=>smoney(v)],
-  ['rha','Ciclo R$/ha',v=>money(v),1,'Resultado do ciclo por hectare de recria: resultado por cabeça × lotação.',v=>smoney(v)],
-  ['rrec','Recria R$/cab',v=>money(v),1,'Resultado se o garrote for vendido magro ao fim da recria, por cabeça.',v=>smoney(v)],
-  ['rrha','Recria R$/ha',v=>money(v),1,'Resultado da recria vendendo o magro, por hectare.',v=>smoney(v)],
-  ['arha','@/ha',v=>N1.format(v)+' @',1,'Arrobas produzidas por hectare na recria.',v=>(v>=0?'+':'−')+N1.format(Math.abs(v))+' @'],
-  ['cfin','Custo da @',v=>money(v),-1,'Custo da arroba de carcaça no ciclo. Menor é melhor.',v=>smoney(v)],
-];
+// Como o boi sai: vendido magro (fim da recria) ou terminado no confinamento. Mesmos 4 botões nos dois casos.
+// [chave no modelo, rótulo, formato, direção (1 maior é melhor; -1 menor), explicação, formato da diferença]
+const MET={
+  term:[['rcab','Resultado/cab',v=>money(v),1,'Resultado do ciclo completo (recria + confinamento), por cabeça.',v=>smoney(v)],
+    ['rha','Resultado/ha',v=>money(v),1,'Resultado do ciclo completo, por hectare de recria (resultado por cabeça × lotação).',v=>smoney(v)],
+    ['rarr','Resultado/@',v=>money(v,2),1,'Resultado por @ do boi gordo vendido: preço do boi gordo − custo por @.',v=>smoney(v,2)],
+    ['cfin','Custo/@',v=>money(v,2),-1,'Custo por @ do boi gordo vendido, com reposição, recria e confinamento. Menor é melhor.',v=>smoney(v,2)]],
+  magro:[['rrec','Resultado/cab',v=>money(v),1,'Resultado vendendo o garrote magro ao fim da recria, por cabeça.',v=>smoney(v)],
+    ['rrha','Resultado/ha',v=>money(v),1,'Resultado vendendo o magro, por hectare de recria (resultado por cabeça × lotação).',v=>smoney(v)],
+    ['rarm','Resultado/@',v=>money(v,2),1,'Resultado por @ do garrote magro vendido: preço do magro − custo por @.',v=>smoney(v,2)],
+    ['cmag','Custo/@',v=>money(v,2),-1,'Custo por @ do garrote magro vendido, com reposição e recria. Menor é melhor.',v=>smoney(v,2)]]
+};
+const metricas=()=>MET[comConf()?saida:'magro'];
 const DETAIL=[
   ['§','Desempenho na recria'],['gmd','GMD','kg/dia',v=>N2.format(v)],['ps','Peso de saída','kg',v=>N1.format(v),1],['prod','Arrobas produzidas','@/cab',v=>N2.format(v)],
   ['§','Pasto e lotação'],['cpa','Consumo de pasto','kg MS/dia',v=>N2.format(v)],['csu','Consumo de suplemento','kg/dia',v=>N2.format(v)],['lot','Lotação','cab/ha',v=>N2.format(v),1],['arha','Produção por hectare','@/ha',v=>N1.format(v)],
@@ -701,9 +707,11 @@ $('btnNova').addEventListener('click',()=>{
   const q=$('qtd'); if(q){ q.scrollIntoView({block:'center',behavior:'smooth'}); setTimeout(()=>q.focus({preventScroll:true}),300); }
 });
 function buildChips(){
-  const temRef=!!refC();
-  $('chips').innerHTML=metricas().map(([k,l])=>`<button type="button" class="chip" data-m="${k}" aria-pressed="${k===metric}">${l}</button>`).join('');
-  $('chips').onclick=e=>{const b=e.target.closest('.chip'); if(!b)return; metric=b.dataset.m; buildChips(); render();};
+  $('saida').innerHTML=comConf()?`<span class="saida-q">Como o boi sai da fazenda?</span><div class="seg" role="group" aria-label="Como o boi sai da fazenda">`
+    +[['magro','Vendido magro'],['term','Terminado no confinamento']].map(([k,l])=>`<button type="button" data-saida="${k}" aria-pressed="${k===saida}">${l}</button>`).join('')+'</div>':'';
+  $('saida').onclick=e=>{const b=e.target.closest('[data-saida]'); if(!b)return; saida=b.dataset.saida; buildChips(); render();};
+  $('chips').innerHTML=metricas().map(([,l],i)=>`<button type="button" class="chip" data-m="${i}" aria-pressed="${i===mi}">${l}</button>`).join('');
+  $('chips').onclick=e=>{const b=e.target.closest('.chip'); if(!b)return; mi=+b.dataset.m; buildChips(); render();};
 }
 function buildSelect(){ $('sSel').innerHTML=ATIVOS().filter(c=>!isRef(c)).map(c=>`<option value="${c.id}" ${c.id===sId?'selected':''}>${esc(label(c))}</option>`).join(''); }
 $('sSel').addEventListener('change',e=>{sId=+e.target.value; render();});
@@ -855,7 +863,7 @@ function render(){
   if(semNome){ $('vazioMsg').innerHTML=`Escreva o <strong>nome da estratégia</strong> em todos os cenários para ver os resultados (${semNome===1?'falta 1':'faltam '+semNome}).`; return; }
   const R={}; S.cen.forEach(c=>{R[c.id]=model(g,cf,c);});
   const V={}; if(ref) S.cen.forEach(c=>{V[c.id]=vs(R[c.id],R[ref.id],g,c); R[c.id].vcab=V[c.id].vcab; R[c.id].vha=V[c.id].vha;});
-  const M=metricas().find(m=>m[0]===metric),vals=A.map(c=>R[c.id][metric]),rk=ranks(vals,M[3]),bk=rk.indexOf(1);
+  const M=metricas()[mi],metric=M[0],vals=A.map(c=>R[c.id][metric]),rk=ranks(vals,M[3]),bk=rk.indexOf(1);
   const temDif=!!ref&&n>1, rv=temDif?R[ref.id][metric]:0, difs=temDif?A.map(c=>isRef(c)?null:R[c.id][metric]-rv):null;
   $('vBig').textContent=M[2](vals[bk]); $('vWho').textContent=names[bk]; $('vLab').textContent=n>1?'Melhor':'Cenário';
   $('vDif').innerHTML=temDif&&difs[bk]!==null?`<span class="dif ${difs[bk]*M[3]>=0?'bom':'ruim'}">${M[5](difs[bk])} vs ${esc(label(ref))}</span>`:'';
