@@ -58,6 +58,12 @@ tr.key td.num{font-weight:600;color:var(--ink)}
 .verdict{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;margin-bottom:6px}
 .verdict .big{font-size:34px;font-weight:800;letter-spacing:-.02em}
 .verdict .who{font-weight:800;color:var(--lime-ink)}
+.verdict{flex-wrap:nowrap}.verdict .big{flex:none}
+.verdict>span:nth-child(2){flex:1 1 0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} /* nome longo não quebra a linha */
+#vDif{flex:none}
+@media (max-width:700px){.verdict{flex-wrap:wrap}#vDif{flex-basis:100%;min-height:28px}}
+#vHint{min-height:2.9em} /* reserva espaço: o gráfico não pula quando o texto muda */
+@media (max-width:700px){#vHint{min-height:5.8em}}
 svg text{font-family:var(--f-body)}
 .rank{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;font-weight:800;font-size:12px;background:var(--bg);color:var(--muted)}
 .rank.r1{background:var(--surface);box-shadow:inset 0 0 0 2px var(--lime-ink);color:var(--lime-ink)}
@@ -595,14 +601,16 @@ $('sSel').addEventListener('change',e=>{sId=+e.target.value; render();});
 function ranks(vals,dir){const s=vals.map((v,i)=>[v,i]).sort((a,b)=>dir>0?b[0]-a[0]:a[0]-b[0]); const r=[]; s.forEach(([,i],k)=>r[i]=k+1); return r;}
 
 // Barras em pé com poucos cenários no computador; deitadas com muitos; no celular, nome em cima da barra
+// quebra o nome em até 2 linhas (por palavra), cortando com … se não couber
+function quebra(s,m){const w=s.split(/\s+/),L=[''];w.forEach(p=>{const c=L[L.length-1];if(!c)L[L.length-1]=p;else if((c+' '+p).length<=m)L[L.length-1]=c+' '+p;else L.push(p);});const o=L.slice(0,2).map(q=>q.length>m?q.slice(0,m-1)+'…':q);if(L.length>2)o[1]=(o[1].length>=m?o[1].slice(0,m-1):o[1])+'…';return o;}
 function chart(vals,fmt,dir,names){
   const r=ranks(vals,dir), n=vals.length, nar=estreito(), longo=Math.max(...names.map(s=>s.length));
   const cores=ATIVOS().map(c=>pal(c).c), fill=i=>cores[i]||'var(--bar)'; // barra na cor da estratégia; a melhor ganha o selo verde no nome
   const pior=i=>n>1&&r[i]===n, marca=i=>r[i]===1||pior(i), corM=i=>r[i]===1?'var(--lime-ink)':'var(--bad)';
   const selo=(x,y,w,h,i)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${h/2}" fill="var(--surface)" stroke="${corM(i)}" stroke-width="2"/>`; // melhor e pior: só contornados
   let s='';
-  if(!nar&&n<=5&&longo<=12){
-    const W=640,H=300,top=36,bot=40,left=8,right=8,slot=(W-left-right)/n,bw=Math.min(84,slot*0.62);
+  if(!nar){ // computador: sempre barras em pé, com altura fixa (só os números mudam)
+    const W=640,H=316,top=36,bot=56,left=8,right=8,slot=(W-left-right)/n,bw=Math.min(84,slot*0.62);
     const max=Math.max(0,...vals),min=Math.min(0,...vals),span=(max-min)||1,ph=H-top-bot,y0=top+ph*max/span;
     $('chart').setAttribute('viewBox',`0 0 ${W} ${H}`);
     s=`<line x1="${left}" x2="${W-right}" y1="${y0}" y2="${y0}" stroke="var(--line)" stroke-width="2"/>`;
@@ -611,8 +619,9 @@ function chart(vals,fmt,dir,names){
       s+=`<rect class="bar" x="${x}" y="${y}" width="${bw}" height="${Math.max(h,1)}" rx="8" fill="${fill(i)}"/>`;
       const ly=v>=0?y-10:y+h+20;
       s+=`<text x="${x+bw/2}" y="${ly}" text-anchor="middle" font-size="15" font-weight="800" fill="${v<0?'var(--bad)':'var(--ink)'}">${fmt(v)}</text>`;
-      if(marca(i)){ const w=names[i].length*8.6+22; s+=selo(x+bw/2-w/2,H-30,w,25,i); }
-      s+=`<text x="${x+bw/2}" y="${H-12}" text-anchor="middle" font-size="14" font-weight="${marca(i)?800:700}" fill="${marca(i)?corM(i):'var(--muted)'}">${esc(names[i])}</text>`;
+      const ln=quebra(names[i],Math.max(6,Math.floor(slot/8.4)-1)), lw=Math.max(...ln.map(q=>q.length))*8.4+22, y1=ln.length>1?H-31:H-14;
+      if(marca(i)) s+=selo(x+bw/2-lw/2,y1-18,lw,ln.length*17+9,i);
+      ln.forEach((q,k)=>{s+=`<text x="${x+bw/2}" y="${y1+k*17}" text-anchor="middle" font-size="14" font-weight="${marca(i)?800:700}" fill="${marca(i)?corM(i):'var(--muted)'}">${k?'':`<title>${esc(names[i])}</title>`}${esc(q)}</text>`;});
     });
   } else if(nar){
     const W=360, Rv=84, rowH=46, top=4, H=top+n*rowH, chars=40;

@@ -59,6 +59,12 @@ tr.key td.num{font-weight:600;color:var(--ink)}
 .verdict{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;margin-bottom:6px}
 .verdict .big{font-size:34px;font-weight:800;letter-spacing:-.02em}
 .verdict .who{font-weight:800;color:var(--lime-ink)}
+.verdict{flex-wrap:nowrap}.verdict .big{flex:none}
+.verdict>span:nth-child(2){flex:1 1 0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} /* nome longo não quebra a linha */
+#vDif{flex:none}
+@media (max-width:700px){.verdict{flex-wrap:wrap}#vDif{flex-basis:100%;min-height:28px}}
+#vHint{min-height:4.35em} /* reserva espaço: o gráfico não pula quando o texto muda */
+@media (max-width:700px){#vHint{min-height:5.8em}}
 .saida:not(:empty){margin:0 0 14px}
 .saida-q{display:block;font-size:13px;font-weight:700;color:var(--muted);margin-bottom:6px}
 .seg{display:inline-flex;flex-wrap:wrap;gap:4px;padding:4px;border-radius:999px;background:var(--bg);border:1px solid var(--line)}
@@ -717,6 +723,8 @@ $('sSel').addEventListener('change',e=>{sId=+e.target.value; render();});
 function ranks(vals,dir){const s=vals.map((v,i)=>[v,i]).sort((a,b)=>dir>0?b[0]-a[0]:a[0]-b[0]); const r=[]; s.forEach(([,i],k)=>r[i]=k+1); return r;}
 
 // Barras em pé com poucos cenários no computador; deitadas com muitos; no celular, nome em cima da barra
+// quebra o nome em até 2 linhas (por palavra), cortando com … se não couber
+function quebra(s,m){const w=s.split(/\s+/),L=[''];w.forEach(p=>{const c=L[L.length-1];if(!c)L[L.length-1]=p;else if((c+' '+p).length<=m)L[L.length-1]=c+' '+p;else L.push(p);});const o=L.slice(0,2).map(q=>q.length>m?q.slice(0,m-1)+'…':q);if(L.length>2)o[1]=(o[1].length>=m?o[1].slice(0,m-1):o[1])+'…';return o;}
 function chart(vals,fmt,dir,names,difs,dfmt){
   const r=ranks(vals,dir), n=vals.length, nar=estreito(), longo=Math.max(...names.map(s=>s.length));
   const cores=ATIVOS().map(c=>pal(c).c), fill=i=>cores[i]||'var(--bar)'; // barra na cor da estratégia; a melhor ganha o selo verde no nome
@@ -724,8 +732,8 @@ function chart(vals,fmt,dir,names,difs,dfmt){
   const selo=(x,y,w,h,i)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${h/2}" fill="var(--surface)" stroke="${corM(i)}" stroke-width="2"/>`; // melhor e pior: só contornados
   const dTxt=i=>difs?(difs[i]===null?'referência':dfmt(difs[i])):'', dCor=i=>difs[i]===null?'var(--muted)':'var(--ink)', dBg=i=>difs[i]===null?'var(--bg)':difs[i]*dir>=0?'var(--pale)':'var(--bad-bg)';
   let s='';
-  if(!nar&&n<=5&&longo<=12){
-    const W=640,H=difs?330:300,top=difs?76:36,bot=40,left=8,right=8,slot=(W-left-right)/n,bw=Math.min(84,slot*0.62);
+  if(!nar){ // computador: sempre barras em pé, com altura fixa (só os números mudam)
+    const W=640,H=346,top=76,bot=56,left=8,right=8,slot=(W-left-right)/n,bw=Math.min(84,slot*0.62);
     const max=Math.max(0,...vals),min=Math.min(0,...vals),span=(max-min)||1,ph=H-top-bot,y0=top+ph*max/span;
     $('chart').setAttribute('viewBox',`0 0 ${W} ${H}`);
     s=`<line x1="${left}" x2="${W-right}" y1="${y0}" y2="${y0}" stroke="var(--line)" stroke-width="2"/>`;
@@ -735,11 +743,12 @@ function chart(vals,fmt,dir,names,difs,dfmt){
       const ly=v>=0?y-10:y+h+20;
       s+=`<text x="${x+bw/2}" y="${ly}" text-anchor="middle" font-size="15" font-weight="800" fill="${v<0?'var(--bad)':'var(--ink)'}">${fmt(v)}</text>`;
       if(difs){ const rf=difs[i]===null, tx=dTxt(i), pw=tx.length*(rf?7:8.4)+18, py=(v>=0?ly:y0)-48; s+=`<rect x="${x+bw/2-pw/2}" y="${py}" width="${pw}" height="27" rx="7" fill="var(--surface)" stroke="var(--line)" stroke-width="1.2"/><text x="${x+bw/2}" y="${py+18.5}" text-anchor="middle" font-size="${rf?12:15}" font-weight="${rf?700:800}" fill="${dCor(i)}">${tx}</text>`; }
-      if(marca(i)){ const w=names[i].length*8.6+22; s+=selo(x+bw/2-w/2,H-30,w,25,i); }
-      s+=`<text x="${x+bw/2}" y="${H-12}" text-anchor="middle" font-size="14" font-weight="${marca(i)?800:700}" fill="${marca(i)?corM(i):'var(--muted)'}">${esc(names[i])}</text>`;
+      const ln=quebra(names[i],Math.max(6,Math.floor(slot/8.4)-1)), lw=Math.max(...ln.map(q=>q.length))*8.4+22, y1=ln.length>1?H-31:H-14;
+      if(marca(i)) s+=selo(x+bw/2-lw/2,y1-18,lw,ln.length*17+9,i);
+      ln.forEach((q,k)=>{s+=`<text x="${x+bw/2}" y="${y1+k*17}" text-anchor="middle" font-size="14" font-weight="${marca(i)?800:700}" fill="${marca(i)?corM(i):'var(--muted)'}">${k?'':`<title>${esc(names[i])}</title>`}${esc(q)}</text>`;});
     });
   } else if(nar){
-    const W=360, Rv=difs?150:84, rowH=46, top=4, H=top+n*rowH, chars=40;
+    const W=360, Rv=150, rowH=46, top=4, H=top+n*rowH, chars=40;
     const max=Math.max(0,...vals),min=Math.min(0,...vals),span=(max-min)||1, X=v=>(v-min)/span*(W-Rv), x0=X(0);
     $('chart').setAttribute('viewBox',`0 0 ${W} ${H}`);
     vals.forEach((v,i)=>{
