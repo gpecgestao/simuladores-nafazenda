@@ -102,6 +102,8 @@ button, input { font-family: inherit; }
 .sim-arte svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .sim-arte img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .4s ease; }
 .sim-card:hover .sim-arte img { transform: scale(1.03); }
+.sim-arte.arte-clara { background: #fff; border-bottom: 1px solid var(--line, #e2e3dc); }
+.sim-arte.arte-clara img { object-fit: contain; padding: 8px 12px; }
 .sim-corpo { padding: 24px 26px 26px; display: flex; flex-direction: column; gap: 12px; flex: 1; }
 .sim-tag { align-self: flex-start; font-size: 11px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--lime-ink); background: var(--pale); padding: 5px 10px; border-radius: 999px; }
 .sim-corpo h2 { font-size: 26px; font-weight: 800; letter-spacing: -.02em; margin: 0; }

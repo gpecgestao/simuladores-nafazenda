@@ -25,7 +25,7 @@ export function Inicio({ nome }: { nome: string }) {
 
           <div className="cards">
             <a className="sim-card" href="/recria">
-              <div className="sim-arte"><img src="/card-recria.webp" alt="Rebanho de garrotes Nelore pastando ao entardecer" style={{ objectPosition: 'center 58%' }} /></div>
+              <div className="sim-arte arte-clara"><img src="/card-recria-2.webp" alt="Ilustração de um garrote Nelore ao lado da palavra RECRIA" /></div>
               <div className="sim-corpo">
                 <span className="sim-tag">Recria</span>
                 <h2>Simular Recria</h2>
@@ -40,7 +40,7 @@ export function Inicio({ nome }: { nome: string }) {
             </a>
 
             <a className="sim-card" href="/engorda">
-              <div className="sim-arte"><img src="/card-engorda.webp" alt="Gado no cocho recebendo suplemento, com outros animais no pasto ao fundo" style={{ objectPosition: 'center 62%' }} /></div>
+              <div className="sim-arte arte-clara"><img src="/card-engorda-2.webp" alt="Ilustração de um boi Nelore ao lado da palavra ENGORDA" /></div>
               <div className="sim-corpo">
                 <span className="sim-tag">Engorda nas águas</span>
                 <h2>Simular Engorda</h2>
