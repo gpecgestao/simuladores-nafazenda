@@ -409,7 +409,7 @@ select.cu{width:100%;min-width:0}
       <p class="hint" id="vkHint"></p>
       <div class="stack" style="margin-top:0">
         <div class="tbl-scroll"><table id="contas"></table></div>
-        <div style="max-width:720px" id="riskBox">
+        <div style="max-width:720px;margin-top:26px" id="riskBox">
           <h3>Risco: ganho adicional esperado × que paga</h3>
           <p class="hint">Adicional sobre a base da própria estratégia, em kg/dia. Folga = quanto o adicional pode cair antes de o investimento deixar de se pagar.</p>
           <svg id="risk" viewBox="0 0 560 250" width="100%" role="img" aria-label="Ganho adicional esperado e que paga, por estratégia"></svg>
@@ -584,7 +584,7 @@ function vs(a,b,gen,sa){ // cenário a: cocho sobre a própria base; ciclo contr
   const gb=sa.gb, da=(a.csup+a.cout)-(b.csup+b.cout), dg=a.gmd-gb, dkg=dg*gen.Dr, vk=kgMode==='magro'?gen.Pg/30:a.Vk, ckg=dkg>0?da/dkg:0, bc=ckg>0?vk/ckg:0, gpg=(vk&&gen.Dr)?da/(vk*gen.Dr):0;
   const ccoc=dkg*a.Vk-da, cbase=(gb-b.gmd)*gen.Dr*a.Vk, cpast=(a.rcab-b.rcab)-ccoc-cbase;
   const dah=a.arha-b.arha, dch=a.csup*a.lot-b.csup*b.lot;
-  return {gb,gt:a.gmd,da,dkg,dg,ckg,car:ckg*30,bc,gpg,fol:dg>0?(dg-gpg)/dg:0,dah,dch,cah:dah?dch/dah:0,ccoc,cbase,cpast,vcab:comConf()?a.rcab-b.rcab:a.rrec-b.rrec,vha:comConf()?a.rha-b.rha:a.rrha-b.rrha};
+  return {gb,gt:a.gmd,da,dad:gen.Dr?da/gen.Dr:0,dkg,dg,ckg,car:ckg*30,bc,gpg,fol:dg>0?(dg-gpg)/dg:0,dah,dch,cah:dah?dch/dah:0,ccoc,cbase,cpast,vcab:comConf()?a.rcab-b.rcab:a.rrec-b.rrec,vha:comConf()?a.rha-b.rha:a.rrha-b.rrha};
 }
 const comConf=()=>S.confOn!==false; // considerar o confinamento depois da recria?
 const adv=(c,o={},og={})=>{const g=S.gen,cf=S.conf,r=refC(),k=comConf()?'rcab':'rrec'; return model(g,cf,c,{...og,...o})[k]-model(g,cf,r,og)[k];};
@@ -907,10 +907,10 @@ function render(){
     const contra=`Comparando com <strong>${esc(label(ref))}</strong>. `;
     $('vkHint').innerHTML=contra+(kgMode==='magro'?`Valor do kg a mais = preço do magro ÷ 30 = <strong>${money(g.Pg/30,2)}/kg</strong>. O boi sai magro e é vendido.`:`Valor do kg a mais = diária ÷ GMD no confinamento = <strong>${money(R[ref.id].Vk,2)}/kg</strong>. É o que cada quilo a mais economiza na engorda.`);
     const C=[['§','GMD: base + adicional = total'],['gb','GMD base: pasto (na lotação da estratégia)','kg/dia',v=>N3.format(v)],['dg','GMD adicional da estratégia (esperado)','kg/dia',kgd],['gt','GMD total','kg/dia',v=>N3.format(v)],
-      ['§','O cocho, sobre a própria base (por animal)'],['da','1. Desembolso adicional (cocho − cocho da referência)','R$/cab',v=>smoney(v,2)],['dkg','Ganho adicional no período','kg',v=>(v>=0?'+':'−')+N1.format(Math.abs(v))],
+      ['§','O cocho, sobre a própria base (por animal)'],['dad','Desembolso adicional por dia (cocho − cocho da referência)','R$/cab/dia',v=>smoney(v,2)],['da','1. Desembolso adicional no período','R$/cab',v=>smoney(v,2)],['dkg','Ganho adicional no período','kg',v=>(v>=0?'+':'−')+N1.format(Math.abs(v))],
       ['ckg','2. Custo do ganho adicional','R$/kg',v=>money(v,2)],['car','3. Custo da @ adicional','R$/@',v=>money(v)],['bc','4. Benefício ÷ custo','',v=>N2.format(v)],
-      ['gpg','5. Ganho adicional que paga','kg/dia',kgd],['fol','Folga do adicional','',v=>pct(v,0)],
-      ['§','Por hectare'],['dah','6. @ a mais por hectare','@/ha',v=>(v>=0?'+':'−')+N1.format(Math.abs(v))],['cah','Custo da @ a mais por hectare','R$/@',v=>money(v)],
+      ['gpg','5. Ganho adicional que paga','kg/dia',kgd],
+      ['§','Por hectare'],['dah','6. @ a mais por hectare','@/ha',v=>(v>=0?'+':'−')+N1.format(Math.abs(v))],
       ...(comConf()?[['§','No ciclo, contra a referência: de onde vem a vantagem (R$/cab)'],['ccoc','Cocho: o adicional rende − o cocho custa','R$/cab',v=>smoney(v)],['cbase','Base perdida pela lotação (vs GMD da referência)','R$/cab',v=>smoney(v)],['cpast','Pasto por cabeça (lotação)','R$/cab',v=>smoney(v)],
       ['vcab','= Vantagem sobre a referência','R$/cab',v=>smoney(v)],['vha','Vantagem sobre a referência por hectare','R$/ha',v=>smoney(v)]]
       :[['§','Na recria, contra a referência (vendendo o magro)'],['vcab','Vantagem sobre a referência','R$/cab',v=>smoney(v)],['vha','Vantagem sobre a referência por hectare','R$/ha',v=>smoney(v)]])];
