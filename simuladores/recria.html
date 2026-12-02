@@ -555,7 +555,7 @@ const clone=o=>JSON.parse(JSON.stringify(o));
 // exemplo completo do treinamento (botão no topo) e estado inicial vazio
 const EXEMPLO_S={gen:{...GEN0},...clone(EXTRA0),n:5,modo:'ex',cen:BASE.map((b,i)=>({id:i+1,est:i+1,nome:EXEMPLO[i],...b})),ref:1};
 const BRANCO=l=>Object.fromEntries(l.map(x=>[x[0],null]));
-const DEF={gen:{...BRANCO(GEN),Cp:null,Cu:'ha_ano'},conf:BRANCO(CONF),confOn:true,n:0,modo:'ex',cen:[],ref:-1}; // tudo em branco
+const DEF={gen:{...BRANCO(GEN),Cp:null,Cu:'ha_ano'},conf:BRANCO(CONF),confOn:false,n:0,modo:'ex',cen:[],ref:-1}; // tudo em branco
 const U=window.__SIM_USER?':'+window.__SIM_USER:'';
 const KEY=KEY_BASE+'-v6'+U;
 try{VELHAS.forEach(k=>localStorage.removeItem(k+U));}catch(e){} // versões antigas não são mais carregadas
