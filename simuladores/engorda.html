@@ -254,6 +254,13 @@ body.semnome section[aria-labelledby="h-res"],body.semnome section[aria-labelled
 #pick .qtd-row .qtd-l{display:block;margin:0;padding:0;border:0;background:none;font-size:17px;cursor:default}
 select.qtd{width:auto;min-width:96px;max-width:none;-webkit-appearance:none;appearance:none;padding:10px 42px 10px 16px;background-color:var(--bg);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%233f7a0c' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;background-size:16px 16px}
 #pickInfo{margin-top:10px}
+
+/* ---- Custo do pasto com unidade ---- */
+.field-cp{grid-column:1/-1}
+.cp-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+select.cu{width:auto;min-width:130px;-webkit-appearance:none;appearance:none;padding:7px 36px 7px 12px;font:700 14px var(--f-body);text-align:left;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%233f7a0c' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;background-size:14px 14px}
+.cp-aviso{margin:8px 0 0;padding:8px 10px;border-radius:10px;background:var(--pale);color:var(--lime-ink);font-size:12px;font-weight:600;line-height:1.4}
+.cp-aviso[hidden]{display:none}
 </style>
 </head><body>
 <div class="print-head" aria-hidden="true">
@@ -347,12 +354,11 @@ const BASE=[
   {gmd:1.5,rc:55,pa:1.0,co:1.5, pr:1.6,ou:0},
   {gmd:1.5,rc:56,pa:0.5,co:2.0, pr:1.4,ou:0},
 ];
-const GEN0={Pi:420,Ps:580,Gd:350,Ag:5,Ac:37.5,Ef:40,Sc:10,Psoja:150,Dm:30};
+const GEN0={Pi:420,Ps:580,Gd:350,Ag:5,Ac:37.5,Ef:40,Cp:1500,Cu:'ha_ano',Dm:30};
 const GEN = [
   ['Pi','Peso de entrada','kg',1],['Ps','Peso de saída','kg',1],
   ['Gd','Boi gordo','R$/@',1],['Ag','Ágio da reposição','%',0.5],
-  ['Ac','Acúmulo do pasto','kg MS/ha/dia',0.5],['Ef','Eficiência de pastejo','%',1],
-  ['Sc','Arrendamento','sc soja/ha/ano',0.5],['Psoja','Preço da soja','R$/sc',1]];
+  ['Ac','Acúmulo do pasto','kg MS/ha/dia',0.5],['Ef','Eficiência de pastejo','%',1]];
 const ST = [['gmd','GMD (kg/dia)',0.05],['rc','Rendimento (%)',0.5],['pa','Pasto (% PV)',0.1],['co','Cocho (% PV)',0.1],['pr','Cocho (R$/kg)',0.1],['ou','Outros (R$/cab/dia)',0.1]];
 const ADJ={gmd:-0.2,rc:-2,pr:20,Gd:-50,pa:0.6,Ac:-20};
 const KEY_BASE='sim-engorda', VELHAS=['sim-aguas','sim-engorda-v3','sim-engorda-v4','sim-engorda-v5'];
@@ -389,7 +395,24 @@ const refC=()=>{ if(S.ref===0) return null; const A=ATIVOS(); return A.find(c=>c
 const isRef=c=>{const r=refC(); return !!r&&r.id===c.id;};
 const novoCen=k=>({id:k+1,est:k+1,nome:'',...ZEROS()}); // cenários novos sempre começam em branco
 
+// Custo do pasto: valor + unidade (R$/ha ou R$/cab, por mês ou por ano)
+const UNID=[['ha_ano','R$/ha/ano'],['ha_mes','R$/ha/mês'],['cab_mes','R$/cab/mês'],['cab_ano','R$/cab/ano']];
+const unidNome=u=>(UNID.find(x=>x[0]===u)||UNID[0])[1];
+// custo do pasto por cabeça no período: por hectare, divide pela lotação; por cabeça, não depende da lotação
+const pastoCab=(V,u,lot,dias)=>u==='cab_mes'?V*12/365*dias:u==='cab_ano'?V/365*dias:(lot>0?(u==='ha_mes'?V*12:V)/365/lot*dias:0);
+function campoPasto(){
+  const u=S.gen.Cu;
+  return `<div class="field field-cp"><label for="g-Cp">Custo do pasto</label><div class="cp-row"><input type="number" id="g-Cp" data-g="Cp" step="10" value="${S.gen.Cp}"><select id="g-Cu" class="cu" aria-label="Unidade do custo do pasto">${UNID.map(([k,l])=>`<option value="${k}" ${k===u?'selected':''}>${l}</option>`).join('')}</select></div>`
+    +`<p class="cp-aviso" id="cpAviso" ${String(u).startsWith('cab')?'':'hidden'}>Com custo por cabeça, cada animal paga o mesmo valor por dia em qualquer estratégia: o ganho de lotação deixa de reduzir o custo do pasto.</p></div>`;
+}
+function migrarPasto(){ // versões anteriores: arrendamento em sacas de soja × preço da soja (R$/ha/ano)
+  const g=S.gen||(S.gen={});
+  if(typeof g.Cp!=='number'||!isFinite(g.Cp)) g.Cp=(g.Sc>0&&g.Psoja>0)?g.Sc*g.Psoja:1500;
+  if(!UNID.some(x=>x[0]===g.Cu)) g.Cu='ha_ano';
+  delete g.Sc; delete g.Psoja;
+}
 function normalizar(){
+  migrarPasto();
   if(!Array.isArray(S.cen)) S.cen=[];
   S.n=Math.max(0,Math.min(MAXN,parseInt(S.n)||0));
   S.cen=S.cen.filter(c=>c&&typeof c==='object').slice(0,MAXN);
@@ -409,10 +432,10 @@ const pct=(v,d=1)=>nf(d).format(v*100)+'%';
 
 function model(g,s,o={}){
   const gmd=o.gmd??s.gmd, rc=(o.rc??s.rc)/100, pa=(o.pa??s.pa)/100, co=s.co/100, pr=o.pr??s.pr, ou=s.ou;
-  const Gd=o.Gd??g.Gd, Ac=o.Ac??g.Ac, Ef=g.Ef/100, Pm=(g.Pi+g.Ps)/2, terra=g.Sc*g.Psoja;
+  const Gd=o.Gd??g.Gd, Ac=o.Ac??g.Ac, Ef=g.Ef/100, Pm=(g.Pi+g.Ps)/2, Cp=o.Cp??g.Cp;
   const dias=gmd>0?(g.Ps-g.Pi)/gmd:0, abate=g.Ps*rc/15, prod=abate-g.Pi/30;
   const cpa=pa*Pm, cco=co*Pm, dem=Ef>0?cpa/Ef:0, lot=dem>0?Ac/dem:0;
-  const cpas=lot>0?terra/365/lot*dias:0, ccoc=cco*pr*dias, cout=ou*dias, cprod=cpas+ccoc+cout;
+  const cpas=pastoCab(Cp,g.Cu,lot,dias), ccoc=cco*pr*dias, cout=ou*dias, cprod=cpas+ccoc+cout;
   const rep=Gd*(1+g.Ag/100)*g.Pi/30, dtot=rep+cprod, rec=abate*Gd, rcab=rec-dtot;
   const rha=rcab*lot, rper=dtot?rcab/dtot:0;
   return {gmd,dias,abate,prod,gcar:dias?prod*15/dias:0,cpa,cco,pcoc:cco/(cco+cpa||1),lot,arha:lot*prod,cpar:prod?cco*dias/prod:0,
@@ -432,7 +455,7 @@ const DETAIL=[
   ['abate','Peso de abate','@/cab',v=>N2.format(v)],['prod','Arrobas produzidas','@/cab',v=>N2.format(v)],['gcar','Ganho de carcaça','kg/dia',v=>N2.format(v)],
   ['§','Pasto e lotação'],['cpa','Consumo de pasto','kg MS/dia',v=>N2.format(v)],['cco','Consumo de cocho','kg/dia',v=>N2.format(v)],
   ['pcoc','Cocho na dieta','%',v=>pct(v)],['lot','Lotação','cab/ha',v=>N2.format(v)],['arha','Produção por hectare','@/ha',v=>N1.format(v),1],['cpar','Cocho por @ produzida','kg/@',v=>N1.format(v)],
-  ['§','Custos por cabeça'],['cpas','Pasto (arrendamento)','R$',v=>money(v)],['ccoc','Suplemento/ração','R$',v=>money(v)],['cout','Outros custos','R$',v=>money(v)],
+  ['§','Custos por cabeça'],['cpas','Custo do pasto','R$',v=>money(v)],['ccoc','Suplemento/ração','R$',v=>money(v)],['cout','Outros custos','R$',v=>money(v)],
   ['carp','Custo da @ produzida','R$/@',v=>money(v),1],['rep','Reposição','R$',v=>money(v)],['dtot','Desembolso total','R$',v=>money(v)],['cfin','Preço de equilíbrio do gordo','R$/@',v=>money(v,2)],
   ['§','Resultado'],['rcab','Resultado por cabeça','R$',v=>money(v),1],['rarr','Resultado por @ vendida','R$/@',v=>money(v,2)],
   ['rha','Resultado por hectare','R$/ha',v=>money(v),1],['rhad','Resultado por hectare por dia','R$/ha/dia',v=>money(v,2),1],
@@ -465,7 +488,7 @@ function campo(c,k,l,st,pre){
   return `<input type="number" id="${pre}s-${k}-${c.id}" data-s="${k}" data-cid="${c.id}" step="${st}" value="${c[k]}" aria-label="${l}, ${esc(label(c))}">`;
 }
 function buildInputs(){
-  $('gen').innerHTML=GEN.map(([k,l,u,st])=>`<div class="field"><label for="g-${k}">${l} <span class="unit">${u}</span></label><input type="number" id="g-${k}" data-g="${k}" step="${st}" value="${S.gen[k]}"></div>`).join('');
+  $('gen').innerHTML=GEN.map(([k,l,u,st])=>`<div class="field"><label for="g-${k}">${l} <span class="unit">${u}</span></label><input type="number" id="g-${k}" data-g="${k}" step="${st}" value="${S.gen[k]}"></div>`).join('')+campoPasto();
   buildPick();
   const A=ATIVOS();
   if(!A.length){ $('strat').innerHTML=''; $('stratM').innerHTML=''; return; }
@@ -509,6 +532,7 @@ document.addEventListener('change',e=>{
     S.cen.forEach((c,k)=>Object.assign(c,S.modo==='zero'?ZEROS():BASE[k]));
     depois();
   } else if(t.id==='refSel'){ S.ref=+t.value; depois(); }
+  else if(t.id==='g-Cu'){ S.gen.Cu=t.value; $('cpAviso').hidden=!t.value.startsWith('cab'); save(); render(); }
 });
 document.addEventListener('click',e=>{
   const b=e.target.closest('button'); if(!b) return; const d=b.dataset;

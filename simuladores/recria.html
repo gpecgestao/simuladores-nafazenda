@@ -291,6 +291,13 @@ select.qtd{width:auto;min-width:96px;max-width:none;-webkit-appearance:none;appe
 .quadro .conf-tog{margin:0}
 .quadro .conf-tog + #conf:not([hidden]){margin-top:14px}
 @media print{.quadro{padding:10px;break-inside:avoid}.ag b{font-size:13px}}
+
+/* ---- Custo do pasto com unidade ---- */
+.field-cp{grid-column:1/-1}
+.cp-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+select.cu{width:auto;min-width:130px;-webkit-appearance:none;appearance:none;padding:7px 36px 7px 12px;font:700 14px var(--f-body);text-align:left;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%233f7a0c' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;background-size:14px 14px}
+.cp-aviso{margin:8px 0 0;padding:8px 10px;border-radius:10px;background:var(--pale);color:var(--lime-ink);font-size:12px;font-weight:600;line-height:1.4}
+.cp-aviso[hidden]{display:none}
 </style>
 </head><body>
 <div class="print-head" aria-hidden="true">
@@ -402,7 +409,7 @@ select.qtd{width:auto;min-width:96px;max-width:none;-webkit-appearance:none;appe
           <div class="tbl-scroll"><table class="heat" id="heat1"></table></div>
         </div>
         <div>
-          <h3>Ganho adicional × arrendamento</h3>
+          <h3>Ganho adicional × custo do pasto</h3>
           <p class="hint">Vantagem sobre o SM (R$/cab). Ganho adicional = kg/dia sobre a base da estratégia.</p>
           <div class="tbl-scroll"><table class="heat" id="heat2"></table></div>
         </div>
@@ -433,12 +440,12 @@ const BASE=[
   {gb:0.50,ga:0.35,gmd:0.85,pa:1.8,co:0.5,  pr:2.3,ou:0},
   {gb:0.45,ga:0.55,gmd:1.00,pa:1.3,co:1.0,  pr:2.0,ou:0},
 ];
-const GEN0={Pi:240,Dr:180,Pb:450,Pg:400,Ac:35,Ef:40,Sc:10,Psoja:150}, CONF0={Ca:21,Rc:54,Gc:1.6,Di:16,Gd:380};
+const GEN0={Pi:240,Dr:180,Pb:450,Pg:400,Ac:35,Ef:40,Cp:1500,Cu:'ha_ano'}, CONF0={Ca:21,Rc:54,Gc:1.6,Di:16,Gd:380};
 const GEN=[['Pi','Peso de entrada','kg',1],['Dr','Dias de recria','dias',5],['Pb','Valor de reposição','R$/@',1],['Pg','Valor de venda','R$/@',1],
-  ['Ac','Acúmulo do pasto','kg MS/ha/dia',0.5],['Ef','Eficiência de pastejo','%',1],['Sc','Arrendamento','sc soja/ha/ano',0.5],['Psoja','Preço da soja','R$/sc',1]];
+  ['Ac','Acúmulo do pasto','kg MS/ha/dia',0.5],['Ef','Eficiência de pastejo','%',1]];
 const CONF=[['Ca','Carcaça no abate','@',0.5],['Rc','Rendimento de carcaça','%',0.5],['Gc','GMD no confinamento','kg/dia',0.05],['Di','Diária do confinamento','R$/dia',0.5],['Gd','Boi gordo','R$/@',1]];
 const ST=[['gb','GMD base: pasto (kg/dia)',0.05],['ga','GMD adicional da estratégia (kg/dia)',0.05],['gmd','GMD total (kg/dia) = base + adicional',0,true],['pa','Consumo de pasto (% PV)',0.1],['co','Consumo de suplemento (% PV)',0.01],['pr','Valor do suplemento (R$/kg)',0.1],['ou','Outros custos (R$/cab/dia)',0.1]];
-const ADJ={dg:[-0.05,0.05],Di:[-4,4],Gc:[-0.2,0.2],pr:[-30,20],Sc:[-2,2],Gd:[-50,50],Ac:[-20,20]};
+const ADJ={dg:[-0.05,0.05],Di:[-4,4],Gc:[-0.2,0.2],pr:[-30,20],Cp:[-20,20],Gd:[-50,50],Ac:[-20,20]};
 const KEY_BASE='sim-recria', VELHAS=['sim-recria-v2','sim-recria-v3','sim-recria-v4','sim-recria-v5'];
 const EXTRA0={conf:CONF0,confOn:true};
 const CAMPOS=Object.keys(BASE[0]);
@@ -473,7 +480,24 @@ const refC=()=>{ if(S.ref===0) return null; const A=ATIVOS(); return A.find(c=>c
 const isRef=c=>{const r=refC(); return !!r&&r.id===c.id;};
 const novoCen=k=>({id:k+1,est:k+1,nome:'',...ZEROS()}); // cenários novos sempre começam em branco
 
+// Custo do pasto: valor + unidade (R$/ha ou R$/cab, por mês ou por ano)
+const UNID=[['ha_ano','R$/ha/ano'],['ha_mes','R$/ha/mês'],['cab_mes','R$/cab/mês'],['cab_ano','R$/cab/ano']];
+const unidNome=u=>(UNID.find(x=>x[0]===u)||UNID[0])[1];
+// custo do pasto por cabeça no período: por hectare, divide pela lotação; por cabeça, não depende da lotação
+const pastoCab=(V,u,lot,dias)=>u==='cab_mes'?V*12/365*dias:u==='cab_ano'?V/365*dias:(lot>0?(u==='ha_mes'?V*12:V)/365/lot*dias:0);
+function campoPasto(){
+  const u=S.gen.Cu;
+  return `<div class="field field-cp"><label for="g-Cp">Custo do pasto</label><div class="cp-row"><input type="number" id="g-Cp" data-g="Cp" step="10" value="${S.gen.Cp}"><select id="g-Cu" class="cu" aria-label="Unidade do custo do pasto">${UNID.map(([k,l])=>`<option value="${k}" ${k===u?'selected':''}>${l}</option>`).join('')}</select></div>`
+    +`<p class="cp-aviso" id="cpAviso" ${String(u).startsWith('cab')?'':'hidden'}>Com custo por cabeça, cada animal paga o mesmo valor por dia em qualquer estratégia: o ganho de lotação deixa de reduzir o custo do pasto.</p></div>`;
+}
+function migrarPasto(){ // versões anteriores: arrendamento em sacas de soja × preço da soja (R$/ha/ano)
+  const g=S.gen||(S.gen={});
+  if(typeof g.Cp!=='number'||!isFinite(g.Cp)) g.Cp=(g.Sc>0&&g.Psoja>0)?g.Sc*g.Psoja:1500;
+  if(!UNID.some(x=>x[0]===g.Cu)) g.Cu='ha_ano';
+  delete g.Sc; delete g.Psoja;
+}
 function normalizar(){
+  migrarPasto();
   if(!Array.isArray(S.cen)) S.cen=[];
   S.n=Math.max(0,Math.min(MAXN,parseInt(S.n)||0));
   S.cen=S.cen.filter(c=>c&&typeof c==='object').slice(0,MAXN);
@@ -505,10 +529,10 @@ const kgd=v=>(v>0?'+':v<0?'−':'')+N3.format(Math.abs(v));
 
 function model(gen,conf,s,o={}){
   const gmd=o.gmd??s.gmd, pa=s.pa/100, co=s.co/100, fx=s.fx||0, pr=o.pr??s.pr, ou=s.ou;
-  const Di=o.Di??conf.Di, Gc=o.Gc??conf.Gc, Gd=o.Gd??conf.Gd, Ac=o.Ac??gen.Ac, Sc=o.Sc??gen.Sc, Dr=gen.Dr, Ef=gen.Ef/100;
+  const Di=o.Di??conf.Di, Gc=o.Gc??conf.Gc, Gd=o.Gd??conf.Gd, Ac=o.Ac??gen.Ac, Cp=o.Cp??gen.Cp, Dr=gen.Dr, Ef=gen.Ef/100;
   const ps=gen.Pi+gmd*Dr, pm=(gen.Pi+ps)/2, prod=(ps-gen.Pi)/30;
   const cpa=pa*pm, csu=co*pm+fx, lot=cpa>0?Ac*Ef/cpa:0, arha=lot*prod;
-  const terra=Sc*gen.Psoja, cpas=lot>0?terra/365/lot*Dr:0, csup=csu*pr*Dr, cout=ou*Dr, cprod=cpas+csup+cout;
+  const cpas=pastoCab(Cp,gen.Cu,lot,Dr), csup=csu*pr*Dr, cout=ou*Dr, cprod=cpas+csup+cout;
   const rep=gen.Pi/30*gen.Pb, drec=rep+cprod, rrec=ps/30*gen.Pg-drec;
   const Pa=conf.Ca*15/(conf.Rc/100), dc=Gc>0?Math.max(0,(Pa-ps)/Gc):0, ccf=dc*Di, dtot=drec+ccf;
   const rcab=conf.Ca*Gd-dtot;
@@ -542,7 +566,7 @@ const METRICS=[
 const DETAIL=[
   ['§','Desempenho na recria'],['gmd','GMD','kg/dia',v=>N2.format(v)],['ps','Peso de saída','kg',v=>N1.format(v),1],['prod','Arrobas produzidas','@/cab',v=>N2.format(v)],
   ['§','Pasto e lotação'],['cpa','Consumo de pasto','kg MS/dia',v=>N2.format(v)],['csu','Consumo de suplemento','kg/dia',v=>N2.format(v)],['lot','Lotação','cab/ha',v=>N2.format(v),1],['arha','Produção por hectare','@/ha',v=>N1.format(v)],
-  ['§','Custos na recria (por cabeça)'],['cpas','Pasto (arrendamento)','R$',v=>money(v,2)],['csup','Suplemento','R$',v=>money(v,2)],['cout','Outros custos','R$',v=>money(v,2)],
+  ['§','Custos na recria (por cabeça)'],['cpas','Custo do pasto','R$',v=>money(v,2)],['csup','Suplemento','R$',v=>money(v,2)],['cout','Outros custos','R$',v=>money(v,2)],
   ['cprod','Gasto total na recria','R$',v=>money(v,2),1],['carp','Custo da @ produzida','R$/@',v=>money(v,2)],['rep','Reposição (bezerro)','R$',v=>money(v)],
   ['§','Se vender o garrote ao fim da recria'],['rrec','Resultado da recria','R$/cab',v=>money(v),1],['rrha','Resultado da recria por hectare','R$/ha',v=>money(v)],
   ['§','Ciclo completo: recria + confinamento'],['dc','Dias de confinamento','dias',v=>R0.format(v)],['ccf','Custo do confinamento','R$',v=>money(v)],['dtot','Desembolso total','R$',v=>money(v)],
@@ -579,7 +603,7 @@ function campo(c,k,l,st,pre){
   return `<input type="number" id="${pre}s-${k}-${c.id}" data-s="${k}" data-cid="${c.id}" step="${st}" value="${c[k]}" aria-label="${l}, ${esc(label(c))}">`;
 }
 function buildInputs(){
-  $('genA').innerHTML=fieldHTML(GEN.filter(r=>['Pi','Dr','Pb','Pg'].includes(r[0])),S.gen,'g'); $('genP').innerHTML=fieldHTML(GEN.filter(r=>!['Pi','Dr','Pb','Pg'].includes(r[0])),S.gen,'g'); $('conf').innerHTML=fieldHTML(CONF,S.conf,'c'); $('confOn').checked=comConf(); $('conf').hidden=!comConf();
+  $('genA').innerHTML=fieldHTML(GEN.filter(r=>['Pi','Dr','Pb','Pg'].includes(r[0])),S.gen,'g'); $('genP').innerHTML=fieldHTML(GEN.filter(r=>!['Pi','Dr','Pb','Pg'].includes(r[0])),S.gen,'g')+campoPasto(); $('conf').innerHTML=fieldHTML(CONF,S.conf,'c'); $('confOn').checked=comConf(); $('conf').hidden=!comConf();
   buildPick();
   const A=ATIVOS();
   if(!A.length){ $('strat').innerHTML=''; $('stratM').innerHTML=''; return; }
@@ -623,6 +647,7 @@ document.addEventListener('change',e=>{
     S.cen.forEach((c,k)=>Object.assign(c,S.modo==='zero'?ZEROS():BASE[k]));
     depois();
   } else if(t.id==='refSel'){ S.ref=+t.value; depois(); }
+  else if(t.id==='g-Cu'){ S.gen.Cu=t.value; $('cpAviso').hidden=!t.value.startsWith('cab'); save(); render(); }
   else if(t.id==='confOn'){ S.confOn=t.checked; confMudou=true; depois(); }
 });
 document.addEventListener('click',e=>{
@@ -850,7 +875,7 @@ function render(){
     ['Di','Diária do confinamento','R$/dia',0.5,a=>[{},{Di:cf.Di+a}]],
     ['Gc','GMD no confinamento','kg/dia',0.05,a=>[{},{Gc:cf.Gc+a}]],
     ['pr','Preço do suplemento','% no preço',5,a=>[{pr:s.pr*(1+a/100)},{}]],
-    ['Sc','Arrendamento','sc/ha/ano',0.5,a=>[{},{Sc:g.Sc+a}]],
+    ['Cp','Custo do pasto','% no custo',5,a=>[{},{Cp:g.Cp*(1+a/100)}]],
     ['Gd','Preço do boi gordo','R$/@',5,a=>[{},{Gd:cf.Gd+a}]],
     ['Ac','Acúmulo do pasto','% no acúmulo',5,a=>[{},{Ac:g.Ac*(1+a/100)}]]].filter(r=>comConf()||!['Di','Gc','Gd'].includes(r[0]));
   $('sensDesc').textContent=comConf()?'Vantagem sobre a referência no ciclo (R$/cab)':'Vantagem sobre a referência na recria (R$/cab)';
@@ -865,8 +890,8 @@ function render(){
   const pCols=[-0.6,-0.4,-0.2,0,0.2,0.4,0.6].map(dp=>({v:Math.max(0.1,s.pr+dp),l:'R$ '+R2.format(Math.max(0.1,s.pr+dp))}));
   if(comConf()) heat('heat1',dRows,pCols,'Diária','Suplemento',(r,cc)=>adv(s,{pr:cc.v},{Di:r.v}),(r,cc)=>r.v===cf.Di&&Math.abs(cc.v-s.pr)<1e-9);
   const g0=s.gmd-s.gb; const aCols=[-0.15,-0.1,-0.05,0,0.05,0.1,0.15].map(da=>({v:Math.max(0,g0+da),l:'+'+N2.format(Math.max(0,g0+da))}));
-  const sRows=[-4,-2,0,2,4,6,8].map(ds=>({v:Math.max(0,g.Sc+ds),l:N1.format(Math.max(0,g.Sc+ds))+' sc'}));
-  heat('heat2',sRows,aCols,'Arrendamento','Adicional (kg/dia)',(r,cc)=>adv(s,{gmd:s.gb+cc.v},{Sc:r.v}),(r,cc)=>r.v===g.Sc&&Math.abs(cc.v-g0)<1e-9);
+  const sRows=[-40,-20,0,20,40,60,80].map(p=>({p,v:g.Cp*(1+p/100),l:money(g.Cp*(1+p/100))}));
+  heat('heat2',sRows,aCols,`Custo do pasto (${unidNome(g.Cu)})`,'Adicional (kg/dia)',(r,cc)=>adv(s,{gmd:s.gb+cc.v},{Cp:r.v}),(r,cc)=>r.p===0&&Math.abs(cc.v-g0)<1e-9);
 }
 try{ window.matchMedia('(max-width:700px)').addEventListener('change',()=>render()); }catch(e){}
 buildInputs(); buildChips(); buildSelect(); render();
