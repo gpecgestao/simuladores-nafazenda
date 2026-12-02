@@ -70,8 +70,8 @@ tr.key td.num{font-weight:600;color:var(--ink)}
 .dif{display:inline-block;font-size:14px;font-weight:800;padding:3px 10px;border-radius:7px;background:var(--surface);border:1px solid var(--line);color:var(--ink)}
 svg text{font-family:var(--f-body)}
 .rank{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;font-weight:800;font-size:12px;background:var(--bg);color:var(--muted)}
-.rank.r1{background:var(--lime);color:#0b2a1b}
-.rank.r5{background:var(--bad-bg);color:var(--bad)}
+.rank.r1{background:var(--surface);box-shadow:inset 0 0 0 2px var(--lime-ink);color:var(--lime-ink)}
+.rank.r5{background:var(--surface);box-shadow:inset 0 0 0 2px var(--bad);color:var(--bad)}
 .rank-tbl td{text-align:center}
 .rank-tbl td:first-child{text-align:left;font-weight:700}
 .rank-tbl td:last-child{font-weight:800;color:var(--lime-ink);text-align:left}
@@ -720,7 +720,8 @@ function ranks(vals,dir){const s=vals.map((v,i)=>[v,i]).sort((a,b)=>dir>0?b[0]-a
 function chart(vals,fmt,dir,names,difs,dfmt){
   const r=ranks(vals,dir), n=vals.length, nar=estreito(), longo=Math.max(...names.map(s=>s.length));
   const cores=ATIVOS().map(c=>pal(c).c), fill=i=>cores[i]||'var(--bar)'; // barra na cor da estratégia; a melhor ganha o selo verde no nome
-  const selo=(x,y,w,h)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${h/2}" fill="var(--lime)"/>`;
+  const pior=i=>n>1&&r[i]===n, marca=i=>r[i]===1||pior(i), corM=i=>r[i]===1?'var(--lime-ink)':'var(--bad)';
+  const selo=(x,y,w,h,i)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${h/2}" fill="var(--surface)" stroke="${corM(i)}" stroke-width="2"/>`; // melhor e pior: só contornados
   const dTxt=i=>difs?(difs[i]===null?'referência':dfmt(difs[i])):'', dCor=i=>difs[i]===null?'var(--muted)':'var(--ink)', dBg=i=>difs[i]===null?'var(--bg)':difs[i]*dir>=0?'var(--pale)':'var(--bad-bg)';
   let s='';
   if(!nar&&n<=5&&longo<=12){
@@ -734,8 +735,8 @@ function chart(vals,fmt,dir,names,difs,dfmt){
       const ly=v>=0?y-10:y+h+20;
       s+=`<text x="${x+bw/2}" y="${ly}" text-anchor="middle" font-size="15" font-weight="800" fill="${v<0?'var(--bad)':'var(--ink)'}">${fmt(v)}</text>`;
       if(difs){ const rf=difs[i]===null, tx=dTxt(i), pw=tx.length*(rf?7:8.4)+18, py=(v>=0?ly:y0)-48; s+=`<rect x="${x+bw/2-pw/2}" y="${py}" width="${pw}" height="27" rx="7" fill="var(--surface)" stroke="var(--line)" stroke-width="1.2"/><text x="${x+bw/2}" y="${py+18.5}" text-anchor="middle" font-size="${rf?12:15}" font-weight="${rf?700:800}" fill="${dCor(i)}">${tx}</text>`; }
-      if(r[i]===1){ const w=names[i].length*8.6+22; s+=selo(x+bw/2-w/2,H-30,w,25); }
-      s+=`<text x="${x+bw/2}" y="${H-12}" text-anchor="middle" font-size="14" font-weight="${r[i]===1?800:700}" fill="${r[i]===1?'#0b2a1b':'var(--muted)'}">${esc(names[i])}</text>`;
+      if(marca(i)){ const w=names[i].length*8.6+22; s+=selo(x+bw/2-w/2,H-30,w,25,i); }
+      s+=`<text x="${x+bw/2}" y="${H-12}" text-anchor="middle" font-size="14" font-weight="${marca(i)?800:700}" fill="${marca(i)?corM(i):'var(--muted)'}">${esc(names[i])}</text>`;
     });
   } else if(nar){
     const W=360, Rv=difs?150:84, rowH=46, top=4, H=top+n*rowH, chars=40;
@@ -743,8 +744,8 @@ function chart(vals,fmt,dir,names,difs,dfmt){
     $('chart').setAttribute('viewBox',`0 0 ${W} ${H}`);
     vals.forEach((v,i)=>{
       const y=top+i*rowH, by=y+20, bh=18, xa=Math.min(X(v),x0), w=Math.max(Math.abs(X(v)-x0),1);
-      if(r[i]===1) s+=selo(-2,y-1,curto(names[i],chars).length*7.8+14,19);
-      s+=`<text x="${r[i]===1?5:0}" y="${y+13}" font-size="13" font-weight="${r[i]===1?800:700}" fill="${r[i]===1?'#0b2a1b':'var(--muted)'}">${esc(curto(names[i],chars))}</text>`;
+      if(marca(i)) s+=selo(1,y-1,curto(names[i],chars).length*7.8+14,19,i);
+      s+=`<text x="${marca(i)?8:0}" y="${y+13}" font-size="13" font-weight="${marca(i)?800:700}" fill="${marca(i)?corM(i):'var(--muted)'}">${esc(curto(names[i],chars))}</text>`;
       s+=`<rect class="bar" x="${xa}" y="${by}" width="${w}" height="${bh}" rx="5" fill="${fill(i)}"/>`;
       s+=`<text x="${v>=0?xa+w+6:xa-6}" y="${by+14}" text-anchor="${v>=0?'start':'end'}" font-size="13" font-weight="800" fill="${v<0?'var(--bad)':'var(--ink)'}">${fmt(v)}</text>`
       if(difs) s+=`<text x="${(v>=0?xa+w+6:x0+6)+fmt(v).length*7.6+(v>=0?6:0)}" y="${by+14}" font-size="12" font-weight="800" fill="${dCor(i)}">${dTxt(i)}</text>`;
@@ -757,8 +758,8 @@ function chart(vals,fmt,dir,names,difs,dfmt){
     s=`<line x1="${x0}" x2="${x0}" y1="${top-4}" y2="${H-2}" stroke="var(--line)" stroke-width="2"/>`;
     vals.forEach((v,i)=>{
       const y=top+i*rowH, bh=rowH-12, xa=Math.min(X(v),x0), w=Math.max(Math.abs(X(v)-x0),1);
-      if(r[i]===1){ const w=curto(names[i],chars).length*7.8+16; s+=selo(L-w-2,y+bh/2-10,w,20); }
-      s+=`<text x="${L-(r[i]===1?10:8)}" y="${y+bh/2+5}" text-anchor="end" font-size="13" font-weight="${r[i]===1?800:700}" fill="${r[i]===1?'#0b2a1b':'var(--muted)'}"><title>${esc(names[i])}</title>${esc(curto(names[i],chars))}</text>`;
+      if(marca(i)){ const w=curto(names[i],chars).length*7.8+16; s+=selo(L-w-2,y+bh/2-10,w,20,i); }
+      s+=`<text x="${L-(marca(i)?10:8)}" y="${y+bh/2+5}" text-anchor="end" font-size="13" font-weight="${marca(i)?800:700}" fill="${marca(i)?corM(i):'var(--muted)'}"><title>${esc(names[i])}</title>${esc(curto(names[i],chars))}</text>`;
       s+=`<rect class="bar" x="${xa}" y="${y}" width="${w}" height="${bh}" rx="6" fill="${fill(i)}"/>`;
       s+=`<text x="${v>=0?xa+w+6:xa-6}" y="${y+bh/2+5}" text-anchor="${v>=0?'start':'end'}" font-size="13" font-weight="800" fill="${v<0?'var(--bad)':'var(--ink)'}">${fmt(v)}</text>`
       if(difs) s+=`<text x="${(v>=0?xa+w+6:x0+6)+fmt(v).length*7.6+(v>=0?6:0)}" y="${y+bh/2+5}" font-size="12" font-weight="800" fill="${dCor(i)}">${dTxt(i)}</text>`;
