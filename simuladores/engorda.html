@@ -1039,6 +1039,8 @@ function render(){
     const lst=a=>a.slice(0,6).join(', ')+(a.length>6?` e mais ${a.length-6}`:'');
     $('vazioMsg').innerHTML='Preencha os dados para ver os resultados.'
       +(F.vaz.length?`<br><strong>Falta preencher:</strong> ${lst(F.vaz)}.`:'')
+      +((()=>{const P=A.filter(c=>c.tipo!=='conf'), falta=['Acúmulo do pasto','Eficiência de pastejo','Custo do pasto'].some(x=>F.vaz.includes(x)||F.zero.includes(x));
+          return falta&&P.length<A.length?`<br>Os dados do <strong>Pasto</strong> são pedidos porque ${P.map(c=>'<strong>'+esc(label(c))+'</strong>').join(', ')} ${P.length>1?'são':'é'} a pasto. Se ${P.length>1?'forem':'for'} confinamento, troque em “A pasto / Confinamento” abaixo do nome.`:'';})())
       +(F.zero.length?`<br><strong>Precisa ser maior que zero:</strong> ${lst(F.zero)}.`:'')
       +(F.cen.length?`<br><strong>Nos cenários:</strong> ${lst(F.cen)} — precisa ser maior que zero.`:'');
     return; }
