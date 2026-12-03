@@ -383,6 +383,16 @@ select.cu{width:100%;min-width:0}
 @media (max-width:700px){.seg{display:flex;border-radius:14px}.seg button{flex:1;border-radius:10px;padding:10px 8px;font-size:13px}}
 @media print{.seg button[aria-pressed="false"],.saida-q{display:none!important}}
 .meta-box{margin:0 0 14px}
+#metaBox .seg{background:var(--surface)} /* seleção da meta com fundo branco, destacada dentro do quadro */
+
+/* tipo de estratégia: a pasto ou confinamento */
+.tipo-seg{display:flex;gap:3px;padding:3px;margin-top:6px;border-radius:999px;background:var(--bg);border:1px solid var(--line)}
+.tipo-seg button{flex:1;font:700 11.5px var(--f-body);padding:5px 6px;border-radius:999px;border:0;background:transparent;color:var(--muted);cursor:pointer;white-space:nowrap}
+.tipo-seg button[aria-pressed="true"]{background:var(--brand);color:#fff}
+.tipo-seg button:focus-visible{outline:3px solid var(--lime);outline-offset:1px}
+.na-cell{display:block;text-align:center;font-size:12px;font-weight:700;color:var(--faint);padding:8px 4px;border:1px dashed var(--line);border-radius:10px}
+.na{font-size:12px;font-weight:700;color:var(--faint);font-family:var(--f-body)}
+@media print{.tipo-seg button[aria-pressed="false"]{display:none}}
 </style>
 </head><body>
 <div class="print-head" aria-hidden="true">
@@ -515,7 +525,7 @@ const GEN = [
   ['Pi','Peso de entrada','kg',1],['Ps','Peso de saída','kg',1],['Ca','Carcaça no abate','@',0.5],['Dd','Dias de engorda','dias',1],
   ['Pb','Valor de compra','R$/@',1],['Gd','Valor de venda (boi gordo)','R$/@',1],
   ['Ac','Acúmulo do pasto','kg MS/ha/dia',0.5],['Ef','Eficiência de pastejo','%',1]];
-const ST0=[['gmd','GMD|kg/dia',0.05],['rc','Rendimento de carcaça|%',0.5],['pa','Consumo de pasto|% do peso vivo',0.1],['co','Consumo de cocho|% do peso vivo',0.1],['pr','Valor do cocho|R$/kg',0.1],['ou','Outros custos|R$/cab/dia',0.1]];
+const ST0=[['gmd','GMD|kg/dia',0.05],['rc','Rendimento de carcaça|%',0.5],['pa','Consumo de pasto|% do peso vivo',0.1],['co','Consumo de cocho ou dieta|% do peso vivo',0.1],['pr','Valor do cocho ou dieta|R$/kg',0.1],['ou','Outros custos|R$/cab/dia',0.1]];
 const stRows=()=>ST0;
 // rótulo das linhas: nome em cima, unidade embaixo
 const rot=l=>{const [a,b]=l.split('|'); return `<span class="rl">${a}</span>${b?`<small class="ru">${b}</small>`:''}`;};
@@ -578,7 +588,7 @@ function normalizar(){
   if(!Array.isArray(S.cen)) S.cen=[];
   S.n=Math.max(0,Math.min(MAXN,parseInt(S.n)||0));
   S.cen=S.cen.filter(c=>c&&typeof c==='object').slice(0,MAXN);
-  S.cen.forEach((c,k)=>{c.id=k+1; c.est=k+1; CAMPOS.forEach(x=>{if(typeof c[x]!=='number'||!isFinite(c[x]))c[x]=null;}); if(typeof c.nome!=='string')c.nome='';});
+  S.cen.forEach((c,k)=>{c.id=k+1; c.est=k+1; CAMPOS.forEach(x=>{if(typeof c[x]!=='number'||!isFinite(c[x]))c[x]=null;}); if(c.tipo!=='conf') c.tipo='pasto'; if(typeof c.nome!=='string')c.nome='';});
   while(S.cen.length<S.n) S.cen.push(novoCen(S.cen.length)); // cenários a mais ficam guardados se a pessoa diminuir a quantidade
   if(typeof S.ref!=='number') S.ref=-1;
   const A=ATIVOS();
@@ -594,18 +604,19 @@ const money=(v,d=0)=>(v<0?'−':'')+'R$ '+(d?R2:R0).format(Math.abs(v));
 const pct=(v,d=1)=>nf(d).format(v*100)+'%';
 
 function model(g,s,o={}){
-  const gmd=o.gmd??s.gmd, rc=(o.rc??s.rc)/100, pa=(o.pa??s.pa)/100, co=s.co/100, pr=o.pr??s.pr, ou=s.ou;
+  const conf=s.tipo==='conf'; // confinamento: não ocupa pasto
+  const gmd=o.gmd??s.gmd, rc=(o.rc??s.rc)/100, pa=conf?0:(o.pa??s.pa)/100, co=s.co/100, pr=o.pr??s.pr, ou=s.ou;
   const Gd=o.Gd??g.Gd, Ac=o.Ac??g.Ac, Ef=g.Ef/100, Cp=o.Cp??g.Cp, meta=g.meta||'kg';
   // meta em kg: peso de saída fixo; em @: carcaça fixa (peso vivo pelo rendimento); em dias: o mesmo período para todos
   const Ps=meta==='arr'?(rc>0?g.Ca*15/rc:0):meta==='dias'?g.Pi+gmd*(g.Dd||0):g.Ps;
   const dias=meta==='dias'?(g.Dd||0):(gmd>0?Math.max(0,(Ps-g.Pi)/gmd):0), abate=meta==='arr'?g.Ca:Ps*rc/15, prod=abate-g.Pi/30, Pm=(g.Pi+Ps)/2;
-  const cpa=pa*Pm, cco=co*Pm, dem=Ef>0?cpa/Ef:0, lot=dem>0?Ac/dem:0;
-  const cpas=pastoCab(Cp,g.Cu,lot,dias), ccoc=cco*pr*dias, cout=ou*dias, cprod=cpas+ccoc+cout;
+  const cpa=pa*Pm, cco=co*Pm, dem=Ef>0?cpa/Ef:0, lot=conf?null:(dem>0?Ac/dem:0);
+  const cpas=conf?0:pastoCab(Cp,g.Cu,lot,dias), ccoc=cco*pr*dias, cout=ou*dias, cprod=cpas+ccoc+cout;
   const rep=g.Pi/30*g.Pb, dtot=rep+cprod, rec=abate*Gd, rcab=rec-dtot; // a reposição é paga na entrada: não muda se o boi gordo variar depois
-  const rha=rcab*lot, rper=dtot?rcab/dtot:0;
-  return {gmd,Ps,dias,abate,prod,gcar:dias?prod*15/dias:0,cpa,cco,pcoc:cco/(cco+cpa||1),lot,uaha:lot*Pm/450,arha:lot*prod,cpar:prod?cco*dias/prod:0,
-    cpas,ccoc,cout,cprod,carp:prod?cprod/prod:0,rep,dtot,cfin:abate?dtot/abate:0,rec,rcab,rarr:abate?rcab/abate:0,rha,rhad:dias?rha/dias:0,
-    cap:dtot*lot,rper,rmes:dias?rper/(dias/g.Dm):0};
+  const rha=conf?null:rcab*lot, rper=dtot?rcab/dtot:0;
+  return {gmd,Ps,dias,abate,prod,gcar:dias?prod*15/dias:0,cpa,cco,pcoc:cco/(cco+cpa||1),lot,uaha:conf?null:lot*Pm/450,arha:conf?null:lot*prod,cpar:prod?cco*dias/prod:0,
+    cpas,ccoc,cout,cprod,carp:prod?cprod/prod:0,rep,dtot,cfin:abate?dtot/abate:0,rec,rcab,rarr:abate?rcab/abate:0,rha,rhad:(conf||!dias)?null:rha/dias,
+    cap:conf?null:dtot*lot,rper,rmes:dias?rper/(dias/g.Dm):0};
 }
 const METRICS=[
   ['cfin','Custo/@',v=>money(v,2),-1,'Custo por @ vendida, com reposição. Menor é melhor.',v=>smoney(v,2)],
@@ -647,9 +658,11 @@ function buildPick(){
 function cabecalho(c,pre){
   const p=pal(c), k=idx(c)+1;
   return `<div class="cab${isRef(c)?' ref':''}">${isRef(c)?'<span class="refmark">referência</span>':''}`
-    +`<input type="text" class="nm nm-cor${(c.nome||'').trim()?'':' falta'}" id="${pre}n-${c.id}" data-nome="${c.id}" value="${esc(c.nome)}" placeholder="Nome da estratégia *" maxlength="24" required aria-required="true" style="--nc:${p.c};--nt:${p.t}" aria-label="Nome da estratégia ${k} (obrigatório)"></div>`;
+    +`<input type="text" class="nm nm-cor${(c.nome||'').trim()?'':' falta'}" id="${pre}n-${c.id}" data-nome="${c.id}" value="${esc(c.nome)}" placeholder="Nome da estratégia *" maxlength="24" required aria-required="true" style="--nc:${p.c};--nt:${p.t}" aria-label="Nome da estratégia ${k} (obrigatório)"></div>`
+    +`<div class="tipo-seg" role="group" aria-label="Tipo de estratégia: ${esc(label(c))}">`+[['pasto','A pasto'],['conf','Confinamento']].map(([k,l])=>`<button type="button" data-tipo="${k}" data-tid="${c.id}" aria-pressed="${(c.tipo||'pasto')===k}">${l}</button>`).join('')+'</div>';
 }
 function campo(c,k,l,st,pre){
+  if(k==='pa'&&c.tipo==='conf') return '<span class="na-cell">não usa pasto</span>';
   return `<input type="number" id="${pre}s-${k}-${c.id}" data-s="${k}" data-cid="${c.id}" step="${st}" value="${c[k]??''}" aria-label="${rtxt(l)}, ${esc(label(c))}">`;
 }
 function buildInputs(){
@@ -693,6 +706,7 @@ document.addEventListener('input',e=>{
   const el=id&&document.getElementById(id); if(el&&el!==t){el.focus(); try{el.setSelectionRange(pos,pos)}catch(_){}}
 });
 document.addEventListener('click',e=>{const b=e.target.closest('[data-meta]'); if(!b) return; S.gen.meta=b.dataset.meta; depois();});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-tipo]'); if(!b) return; const c=byId(+b.dataset.tid); if(!c||c.tipo===b.dataset.tipo) return; c.tipo=b.dataset.tipo; depois();});
 document.addEventListener('change',e=>{
   const t=e.target;
   if(t.id==='qtd'){
@@ -736,7 +750,7 @@ function buildSelect(){ if(!$('sSel')) return;
   $('sSel').innerHTML=ATIVOS().map(c=>`<option value="${c.id}" ${c.id===sId?'selected':''}>${esc(label(c))}</option>`).join('');
 }
 if($('sSel')) $('sSel').addEventListener('change',e=>{sId=+e.target.value; render();});
-function ranks(vals,dir){const s=vals.map((v,i)=>[v,i]).sort((a,b)=>dir>0?b[0]-a[0]:a[0]-b[0]); const r=[]; s.forEach(([,i],k)=>r[i]=k+1); return r;}
+function ranks(vals,dir){const s=vals.map((v,i)=>[v,i]).filter(x=>x[0]!=null).sort((a,b)=>dir>0?b[0]-a[0]:a[0]-b[0]); const r=vals.map(()=>null); s.forEach(([,i],k)=>r[i]=k+1); return r;}
 
 // Barras em pé com poucos cenários no computador; deitadas com muitos; no celular, nome em cima da barra
 // quebra o nome em até 2 linhas (por palavra), cortando com … se não couber
@@ -744,7 +758,7 @@ function quebra(s,m){const w=s.split(/\s+/),L=[''];w.forEach(p=>{const c=L[L.len
 function chart(vals,fmt,dir,names,difs,dfmt){
   const r=ranks(vals,dir), n=vals.length, nar=estreito(), longo=Math.max(...names.map(s=>s.length));
   const cores=ATIVOS().map(c=>pal(c).c), fill=i=>cores[i]||'var(--bar)'; // barra na cor da estratégia; a melhor ganha o selo verde no nome
-  const pior=i=>n>1&&r[i]===n, marca=i=>r[i]===1||pior(i), corM=i=>r[i]===1?'var(--lime-ink)':'var(--bad)';
+  const nv=vals.filter(v=>v!=null).length, pior=i=>nv>1&&r[i]===nv, marca=i=>r[i]===1||pior(i), corM=i=>r[i]===1?'var(--lime-ink)':'var(--bad)';
   const selo=(x,y,w,h,i)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${h/2}" fill="var(--surface)" stroke="${corM(i)}" stroke-width="2"/>`; // melhor e pior: só contornados
   const dTxt=i=>difs?(difs[i]===null?'referência':dfmt(difs[i])):'', dCor=i=>difs[i]===null?'var(--muted)':'var(--ink)', dBg=i=>difs[i]===null?'var(--bg)':difs[i]*dir>=0?'var(--pale)':'var(--bad-bg)';
   let s='';
@@ -755,10 +769,13 @@ function chart(vals,fmt,dir,names,difs,dfmt){
     s=`<line x1="${left}" x2="${W-right}" y1="${y0}" y2="${y0}" stroke="var(--line)" stroke-width="2"/>`;
     vals.forEach((v,i)=>{
       const h=Math.abs(v)/span*ph,x=left+slot*i+(slot-bw)/2,y=v>=0?y0-h:y0;
+      if(v==null){ s+=`<text x="${x+bw/2}" y="${y0-14}" text-anchor="middle" font-size="12.5" font-weight="700" fill="var(--muted)">não usa pasto</text>`; }
+      else {
       s+=`<rect class="bar" x="${x}" y="${y}" width="${bw}" height="${Math.max(h,1)}" rx="8" fill="${fill(i)}"/>`;
       const ly=v>=0?y-10:y+h+20;
       s+=`<text x="${x+bw/2}" y="${ly}" text-anchor="middle" font-size="15" font-weight="800" fill="${v<0?'var(--bad)':'var(--ink)'}">${fmt(v)}</text>`;
       if(difs){ const rf=difs[i]===null, tx=dTxt(i), pw=tx.length*(rf?7:8.4)+18, py=(v>=0?ly:y0)-48; s+=`<rect x="${x+bw/2-pw/2}" y="${py}" width="${pw}" height="27" rx="7" fill="var(--surface)" stroke="var(--line)" stroke-width="1.2"/><text x="${x+bw/2}" y="${py+18.5}" text-anchor="middle" font-size="${rf?12:15}" font-weight="${rf?700:800}" fill="${dCor(i)}">${tx}</text>`; }
+      }
       const ln=quebra(names[i],Math.max(6,Math.floor(slot/8.4)-1)), lw=Math.max(...ln.map(q=>q.length))*8.4+22, y1=ln.length>1?H-31:H-14;
       if(marca(i)) s+=selo(x+bw/2-lw/2,y1-18,lw,ln.length*17+9,i);
       ln.forEach((q,k)=>{s+=`<text x="${x+bw/2}" y="${y1+k*17}" text-anchor="middle" font-size="14" font-weight="${marca(i)?800:700}" fill="${marca(i)?corM(i):'var(--muted)'}">${k?'':`<title>${esc(names[i])}</title>`}${esc(q)}</text>`;});
@@ -771,6 +788,7 @@ function chart(vals,fmt,dir,names,difs,dfmt){
       const y=top+i*rowH, by=y+20, bh=18, xa=Math.min(X(v),x0), w=Math.max(Math.abs(X(v)-x0),1);
       if(marca(i)) s+=selo(1,y-1,curto(names[i],chars).length*7.8+14,19,i);
       s+=`<text x="${marca(i)?8:0}" y="${y+13}" font-size="13" font-weight="${marca(i)?800:700}" fill="${marca(i)?corM(i):'var(--muted)'}">${esc(curto(names[i],chars))}</text>`;
+      if(v==null){ s+=`<text x="0" y="${by+14}" font-size="12.5" font-weight="700" fill="var(--muted)">não usa pasto</text>`; return; }
       s+=`<rect class="bar" x="${xa}" y="${by}" width="${w}" height="${bh}" rx="5" fill="${fill(i)}"/>`;
       s+=`<text x="${v>=0?xa+w+6:xa-6}" y="${by+14}" text-anchor="${v>=0?'start':'end'}" font-size="13" font-weight="800" fill="${v<0?'var(--bad)':'var(--ink)'}">${fmt(v)}</text>`
       if(difs) s+=`<text x="${(v>=0?xa+w+6:x0+6)+fmt(v).length*7.6+(v>=0?6:0)}" y="${by+14}" font-size="12" font-weight="800" fill="${dCor(i)}">${dTxt(i)}</text>`;
@@ -794,7 +812,7 @@ function chart(vals,fmt,dir,names,difs,dfmt){
 }
 function desempenho(A,R,rows){
   let t='<thead><tr><th></th>'+A.map(c=>`<th><span class="pt" style="background:${pal(c).c}"></span>${esc(curto(label(c),estreito()?10:16))}</th>`).join('')+'</tr></thead><tbody>';
-  rows.forEach(([k,l,u,f])=>{t+=`<tr><td>${l}<small>${u}</small></td>`+A.map(c=>`<td>${f(R[c.id][k])}</td>`).join('')+'</tr>';});
+  rows.forEach(([k,l,u,f])=>{t+=`<tr><td>${l}<small>${u}</small></td>`+A.map(c=>`<td>${R[c.id][k]==null?'<span class="na">não usa pasto</span>':f(R[c.id][k])}</td>`).join('')+'</tr>';});
   $('desKpi').innerHTML=t+'</tbody>';
 }
 // o que falta preencher para calcular (tudo começa em branco)
@@ -802,7 +820,7 @@ function faltando(A){
   const m=S.gen.meta||'kg', usa=x=>!((x[0]==='Ps'&&m!=='kg')||(x[0]==='Ca'&&m!=='arr')||(x[0]==='Dd'&&m!=='dias'));
   const vaz=[...GEN.filter(x=>usa(x)&&S.gen[x[0]]==null).map(x=>x[1]),...(S.gen.Cp==null?['Custo do pasto']:[]),];
   const zero=[...['Pi','Ps','Ca','Dd','Ac','Ef'].filter(k=>usa([k])&&S.gen[k]!=null&&!(S.gen[k]>0)).map(k=>GEN.find(x=>x[0]===k)[1]),];
-  const cen=[]; A.forEach(c=>[['gmd','GMD'],['rc','Rendimento de carcaça'],['pa','Consumo de pasto']].forEach(([k,l])=>{ if(!(c[k]>0)) cen.push(`${l} (${esc(label(c))})`); }));
+  const cen=[]; A.forEach(c=>[['gmd','GMD'],['rc','Rendimento de carcaça'],...(c.tipo==='conf'?[]:[['pa','Consumo de pasto']])].forEach(([k,l])=>{ if(!(c[k]>0)) cen.push(`${l} (${esc(label(c))})`); }));
   if(!vaz.length&&!zero.length&&!cen.length&&m!=='dias') A.forEach(c=>{ const ps=m==='arr'?S.gen.Ca*15/(c.rc/100):S.gen.Ps; if(!(ps>S.gen.Pi)) zero.push(m==='arr'?`@ de carcaça (em ${esc(label(c))} o peso de saída fica abaixo do de entrada)`:'Peso de saída (acima do peso de entrada)'); });
   return {vaz,zero,cen,n:vaz.length+zero.length+cen.length};
 }
@@ -831,7 +849,7 @@ const sinal=(a,f)=>(a>0?'+':a<0?'−':'')+f(Math.abs(a));
 // a estratégia ganha em dias a menos (pasto economizado) e em @ a mais pelo rendimento, e paga o cocho a mais.
 function vsEng(a,b,g,c){
   const dd=b.dias-a.dias, ar=a.abate-b.abate, rec=ar*g.Gd, pec=b.cpas-a.cpas, cm=a.ccoc-b.ccoc, om=a.cout-b.cout;
-  return {dd,ar,rec,pec,cm:-cm,om:-om,v:a.rcab-b.rcab,vh:a.rha-b.rha};
+  return {dd,ar,rec,pec,cm:-cm,om:-om,v:a.rcab-b.rcab,vh:(a.rha==null||b.rha==null)?null:a.rha-b.rha};
 }
 const metaFrase=g=>g.meta==='arr'?`Todos entregam ${N1.format(g.Ca)} @ de carcaça`:g.meta==='dias'?`Todos ficam ${R0.format(g.Dd)} dias`:`Todos saem com ${R0.format(g.Ps)} kg`;
 function contasRender(A,R){
@@ -855,7 +873,7 @@ function contasRender(A,R){
   let h='<thead><tr><th>Conta</th>'+J.map(c=>`<th>${esc(label(c))}</th>`).join('')+'<th>Unidade</th></tr></thead><tbody>';
   ROWS.forEach(row=>{ if(row[0]==='§'){h+=`<tr class="section-row"><td colspan="${J.length+2}">${row[1]}</td></tr>`;return;}
     const [k,l,u,f,key]=row;
-    h+=`<tr class="${key?'key':''}"><td>${l.replace(/ \((.*)\)$/,'<small class="ru">($1)</small>')}</td>`+J.map(c=>{const x=V[c.id][k]; return `<td class="num ${x!=null&&x<0?'neg':''}">${f(x)}</td>`;}).join('')+`<td style="color:var(--faint);font-size:12px">${u}</td></tr>`; });
+    h+=`<tr class="${key?'key':''}"><td>${l.replace(/ \((.*)\)$/,'<small class="ru">($1)</small>')}</td>`+J.map(c=>{const x=V[c.id][k]; return x==null?'<td class="num"><span class="na">—</span></td>':`<td class="num ${x<0?'neg':''}">${f(x)}</td>`;}).join('')+`<td style="color:var(--faint);font-size:12px">${u}</td></tr>`; });
   $('contas').innerHTML=h+'</tbody>';
 }
 // ---- Caminhos: custo do cocho × preço do boi gordo (a reposição fica fixa)
@@ -864,20 +882,21 @@ function camRender(){
   $('camChips').innerHTML=[['rcab','Por cabeça'],['rha','Por hectare']].map(([k,l])=>`<button type="button" class="chip" data-u="${k}" aria-pressed="${k===camUnit}">${l}</button>`).join('');
   $('camChips').onclick=e=>{const b=e.target.closest('.chip'); if(!b)return; camUnit=b.dataset.u; camRender();};
   const val=(c,fa,p)=>model(g,c,{pr:c.pr*(isRef(c)?1:1+fa/100),Gd:p})[camUnit];
+  const AH=A.filter(c=>val(c,0,g.Gd)!=null);
   let h=`<thead><tr><th class="cam-cs" rowspan="2">Custo do cocho</th><th class="cam-mg" colspan="${gd.length}">Preço do boi gordo <small>(R$/@)</small></th></tr><tr>`
     +gd.map(m=>m===g.Gd?`<th class="cur">R$ ${R0.format(m)}<small>simulação</small></th>`:`<th>R$ ${R0.format(m)}</th>`).join('')+'</tr></thead><tbody>';
-  [...FAC].reverse().forEach(fa=>{h+=`<tr><td>${fa===0?'Valor da simulação':(fa>0?'+':'−')+Math.abs(fa)+'%'+`<small>${fa>0?'mais caro':'mais barato'}</small>`}</td>`+gd.map(p=>{const o=A.map(c=>[val(c,fa,p),c]).sort((a,b)=>b[0]-a[0]); const w=o[0][1], pc=pal(w);
+  [...FAC].reverse().forEach(fa=>{h+=`<tr><td>${fa===0?'Valor da simulação':(fa>0?'+':'−')+Math.abs(fa)+'%'+`<small>${fa>0?'mais caro':'mais barato'}</small>`}</td>`+gd.map(p=>{const o=AH.map(c=>[val(c,fa,p),c]).sort((a,b)=>b[0]-a[0]); const w=o[0][1], pc=pal(w);
     const mais=o.length>1?`<small>+${R0.format(o[0][0]-o[1][0])}</small>`:`<small>${R0.format(o[0][0])}</small>`;
     return `<td class="${fa===0&&p===g.Gd?'base':''}" style="background:${pc.c};color:${pc.t}" title="${esc(label(w))}"><b>${esc(label(w))}</b>${mais}</td>`;}).join('')+'</tr>';});
   $('cam').innerHTML=h+'</tbody>';
   const xs=[20,10,0,-10,-20,-30], nar=estreito(), W=nar?400:620,H=nar?300:340,L=nar?40:70,Rr=nar?18:24,T=16,B=40;
   $('camLine').setAttribute('viewBox',`0 0 ${W} ${H}`);
-  const vals=A.map(c=>xs.map(fa=>val(c,fa,g.Gd))); const all=vals.flat(); let mn=Math.min(...all),mx=Math.max(...all); const pad=(mx-mn)*0.08||10; mn-=pad; mx+=pad;
+  const vals=AH.map(c=>xs.map(fa=>val(c,fa,g.Gd))); const all=vals.flat(); let mn=Math.min(...all),mx=Math.max(...all); const pad=(mx-mn)*0.08||10; mn-=pad; mx+=pad;
   const X=k=>L+k*(W-L-Rr)/(xs.length-1), Y=v=>T+(mx-v)/(mx-mn)*(H-T-B);
   let s='';
   for(let k=0;k<5;k++){const v=mn+(mx-mn)*k/4; s+=`<line x1="${L}" x2="${W-Rr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L-8}" y="${Y(v)+4}" text-anchor="end" font-size="11" fill="var(--muted)">${R0.format(v)}</text>`;}
   xs.forEach((fa,k)=>{s+=`<text x="${X(k)}" y="${H-14}" text-anchor="middle" font-size="12" font-weight="700" fill="var(--muted)">${fa===0?(nar?'atual':'simulação'):(fa>0?'+':'−')+Math.abs(fa)+'%'}</text>`;});
-  vals.forEach((vv,q)=>{const c=A[q], ref=isRef(c), cor=pal(c).c;
+  vals.forEach((vv,q)=>{const c=AH[q], ref=isRef(c), cor=pal(c).c;
     s+=`<polyline points="${vv.map((v,p)=>X(p)+','+Y(v)).join(' ')}" fill="none" stroke="${cor}" stroke-width="${ref?2.5:3.5}" ${ref?'stroke-dasharray="8 6"':''} stroke-linecap="round"/>`;
     if(!ref) vv.forEach((v,p)=>{s+=`<circle cx="${X(p)}" cy="${Y(v)}" r="4" fill="${cor}"/>`;});});
   $('camLine').innerHTML=s;
@@ -885,13 +904,14 @@ function camRender(){
   const rf=refC(), base=model(g,rf||A[0]), porHa=camUnit==='rha';
   $('tetoHint').innerHTML=rf?`Preço do cocho em que cada estratégia empata com <strong>${esc(label(rf))}</strong> (referência) no resultado <strong>${porHa?'por hectare':'por cabeça'}</strong>.`:'Escolha uma referência em “Comparar contra” para ver este quadro.';
   $('teto').innerHTML=rf?A.filter(c=>!isRef(c)).map(c=>{const m=model(g,c), k=m.cco*m.dias*(porHa?m.lot:1), d=porHa?m.rha-base.rha:m.rcab-base.rcab;
-    let txt; if(k<=0) txt='<span>Não usa cocho: o preço não muda o resultado.</span>';
+    let txt; if(porHa&&(m.rha==null||base.rha==null)) txt='<span>Por hectare não se aplica: '+(m.rha==null?'esta estratégia':'a referência')+' não usa pasto. Veja por cabeça.</span>';
+    else if(k<=0) txt='<span>Não usa cocho: o preço não muda o resultado.</span>';
     else { const pe=c.pr+d/k, v=c.pr?(pe/c.pr-1)*100:0;
       txt=pe<=0?`<span>Não empata nem com cocho de graça.</span>`
         :`<span>Paga até <strong>${money(pe,2)}/kg</strong></span><span>${v>=0?'pode subir até '+N1.format(v)+'%':'precisa cair '+N1.format(-v)+'%'} sobre o preço atual (${money(c.pr,2)}/kg)</span>`; }
     return `<div class="teto-i"><i style="--c:${pal(c).c}"></i><b>${esc(label(c))}</b>${txt}</div>`;}).join(''):'';
-  $('camLeg').innerHTML=A.map(c=>`<span class="leg-i${isRef(c)?' ref':''}"><i style="--c:${pal(c).c}"></i>${esc(label(c))}${isRef(c)?' <small>(referência)</small>':''}</span>`).join('');
-  $('camHint').textContent=(porHa?'R$ por hectare':'R$ por cabeça')+` · boi gordo a R$ ${R0.format(g.Gd)}/@ · cocho de 20% mais caro a 30% mais barato`+(rf?` · referência (${label(rf)}) tracejada e com custo fixo`:'')+'.';
+  $('camLeg').innerHTML=AH.map(c=>`<span class="leg-i${isRef(c)?' ref':''}"><i style="--c:${pal(c).c}"></i>${esc(label(c))}${isRef(c)?' <small>(referência)</small>':''}</span>`).join('');
+  $('camHint').textContent=(porHa?'R$ por hectare':'R$ por cabeça')+(porHa&&AH.length<A.length?' · o confinamento não usa pasto e fica de fora':'')+` · boi gordo a R$ ${R0.format(g.Gd)}/@ · cocho de 20% mais caro a 30% mais barato`+(rf?` · referência (${label(rf)}) tracejada e com custo fixo`:'')+'.';
 }
 function render(){
   agioRender();
@@ -911,7 +931,7 @@ function render(){
     return; }
   S.cen.forEach(c=>{R[c.id]=model(g,c);});
   const M=METRICS.find(m=>m[0]===metric), vals=A.map(c=>R[c.id][metric]), r=ranks(vals,M[3]), bk=r.indexOf(1);
-  const ref=refC(), temDif=!!ref&&n>1, rv=temDif?R[ref.id][metric]:0, difs=temDif?A.map(c=>isRef(c)?null:R[c.id][metric]-rv):null;
+  const ref=refC(), temDif=!!ref&&n>1&&R[ref.id][metric]!=null, rv=temDif?R[ref.id][metric]:0, difs=temDif?A.map(c=>isRef(c)?null:(R[c.id][metric]==null?null:R[c.id][metric]-rv)):null;
   $('vBig').textContent=M[2](vals[bk]); $('vWho').textContent=names[bk]; $('vLab').textContent=n>1?'Melhor':'Cenário';
   $('vDif').innerHTML=temDif&&difs[bk]!==null?`<span class="dif">${M[5](difs[bk])} vs ${esc(label(ref))}</span>`:'';
   $('vHint').innerHTML=M[4]+(temDif?` Junto de cada barra, a diferença para <strong>${esc(label(ref))}</strong> (referência).`:'');
@@ -923,7 +943,7 @@ function render(){
   let h='<thead><tr><th>Unidade</th>'+names.map(x=>`<th>${esc(x)}</th>`).join('')+'<th>Melhor</th></tr></thead><tbody>';
   const firsts={};
   METRICS.forEach(([k,l,,dir])=>{const rr=ranks(A.map(c=>R[c.id][k]),dir); rr.forEach((v,q)=>{(firsts[q]=firsts[q]||[]).push(v)});
-    h+=`<tr><td>${l}</td>`+rr.map(v=>`<td><span class="rank ${v===1?'r1':(v===n&&n>1)?'r5':''}">${v}º</span></td>`).join('')+`<td>${esc(names[rr.indexOf(1)])}</td></tr>`;});
+    const nn=rr.filter(v=>v!=null).length; h+=`<tr><td>${l}</td>`+rr.map(v=>v==null?'<td><span class="na">—</span></td>':`<td><span class="rank ${v===1?'r1':(v===nn&&nn>1)?'r5':''}">${v}º</span></td>`).join('')+`<td>${esc(names[rr.indexOf(1)])}</td></tr>`;});
   $('rank').innerHTML=n>1?h+'</tbody>':'';
   const swing=n>=3?Object.entries(firsts).filter(([,a])=>a.includes(1)&&a.includes(n)).map(([q])=>esc(names[q])):[];
   $('insight').innerHTML=n===1?`Você está simulando só <strong>${esc(names[0])}</strong>. Escolha mais cenários em “Quantos cenários você quer simular?” para comparar.`
@@ -933,7 +953,7 @@ function render(){
   DETAIL.forEach(row=>{
     if(row[0]==='§'){d+=`<tr class="section-row"><td colspan="${n+2}">${row[1]}</td></tr>`;return;}
     const [k,l,u,f,key]=row;
-    d+=`<tr class="${key?'key':''}"><td>${l}</td>`+A.map(c=>{const x=R[c.id]; return `<td class="num ${x[k]<0?'neg':''}">${f(x[k])}</td>`;}).join('')+`<td style="color:var(--faint);font-size:12px">${u}</td></tr>`;
+    d+=`<tr class="${key?'key':''}"><td>${l}</td>`+A.map(c=>{const x=R[c.id]; return x[k]==null?`<td class="num">${'<span class="na">não usa pasto</span>'}</td>`:`<td class="num ${x[k]<0?'neg':''}">${f(x[k])}</td>`;}).join('')+`<td style="color:var(--faint);font-size:12px">${u}</td></tr>`;
   });
   $('detail').innerHTML=d+'</tbody>';
   contasRender(A,R); camRender();
