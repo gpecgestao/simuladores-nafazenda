@@ -635,7 +635,7 @@ function model(gen,conf,s,o={}){
   const carc=ps>=Pa?ps*(conf.Rc/100)/15:conf.Ca; // já no peso de abate: vende a carcaça que ele tem
   const rcab=carc*Gd-dtot;
   return {gmd,ps,pm,prod,cpa,csu,lot,arha,cpas,csup,cout,cprod,carp:prod?cprod/prod:0,rep,drec,rrec,rrha:rrec*lot,arv:ps/30,rarm:ps?rrec/(ps/30):0,cmag:ps?drec/(ps/30):0,
-    Pa,dc,ccf,dtot,carc,cfin:carc?dtot/carc:0,rcab,rha:rcab*lot,rarr:carc?rcab/carc:0,dr:Dr,dcic:Dr+dc,cap:dtot*lot,Vk:Gc>0?Di/Gc:0};
+    Pa,dc,ccf,dtot,carc,cfin:carc?dtot/carc:0,rcab,rha:rcab*lot,rarr:carc?rcab/carc:0,dr:Dr,uaha:lot*pm/450,dcic:Dr+dc,cap:dtot*lot,Vk:Gc>0?Di/Gc:0};
 }
 function vs(a,b,gen,sa){ // cenário a: cocho sobre a própria base; ciclo contra a referência b
   const gb=sa.gb, da=(a.csup+a.cout)-(b.csup+b.cout), dg=a.gmd-gb, dkg=dg*a.dr, vk=kgMode==='magro'?gen.Pg/30:a.Vk, ckg=dkg>0?da/dkg:0, bc=ckg>0?vk/ckg:0, gpg=(vk&&a.dr)?da/(vk*a.dr):0;
@@ -662,7 +662,7 @@ const MET={
 const metricas=()=>MET[comConf()?saida:'magro'];
 const DETAIL=[
   ['§','Desempenho na recria'],['gmd','GMD','kg/dia',v=>N2.format(v)],['ps','Peso de saída','kg',v=>N1.format(v),1],['prod','Arrobas produzidas','@/cab',v=>N2.format(v)],
-  ['§','Pasto e lotação'],['cpa','Consumo de pasto','kg MS/dia',v=>N2.format(v)],['csu','Consumo de suplemento','kg/dia',v=>N2.format(v)],['lot','Lotação','cab/ha',v=>N2.format(v),1],['arha','Produção por hectare','@/ha',v=>N1.format(v)],
+  ['§','Pasto e lotação'],['cpa','Consumo de pasto','kg MS/dia',v=>N2.format(v)],['csu','Consumo de suplemento','kg/dia',v=>N2.format(v)],['lot','Lotação','cab/ha',v=>N2.format(v),1],['uaha','Lotação em UA (1 UA = 450 kg, peso médio)','UA/ha',v=>N2.format(v),1],['arha','Produção por hectare','@/ha',v=>N1.format(v)],
   ['§','Custos na recria (por cabeça)'],['cpas','Custo do pasto','R$',v=>money(v,2)],['csup','Suplemento','R$',v=>money(v,2)],['cout','Outros custos','R$',v=>money(v,2)],
   ['cprod','Gasto total na recria','R$',v=>money(v,2),1],['carp','Custo da @ produzida','R$/@',v=>money(v,2)],['rep','Reposição (bezerro)','R$',v=>money(v)],
   ['§','Se vender o garrote ao fim da recria'],['rrec','Resultado da recria','R$/cab',v=>money(v),1],['rrha','Resultado da recria por hectare','R$/ha',v=>money(v)],
@@ -969,7 +969,7 @@ function render(){
   $('vBig').textContent=M[2](vals[bk]); $('vWho').textContent=names[bk]; $('vLab').textContent=n>1?'Melhor':'Cenário';
   $('vDif').innerHTML=temDif&&difs[bk]!==null?`<span class="dif ${difs[bk]*M[3]>=0?'bom':'ruim'}">${M[5](difs[bk])} vs ${esc(label(ref))}</span>`:'';
   $('vHint').innerHTML=M[4]+(temDif?` Junto de cada barra, a diferença para <strong>${esc(label(ref))}</strong> (referência).`:'');
-  desempenho(A,R,[['dr','Dias de recria','dias',v=>R0.format(v)],['ps','Peso de saída','kg',v=>N1.format(v)],['prod','Arrobas produzidas','@/cab',v=>N2.format(v)],['lot','Lotação','cab/ha',v=>N2.format(v)],['arha','Produção por hectare','@/ha',v=>N1.format(v)]]);
+  desempenho(A,R,[['dr','Dias de recria','dias',v=>R0.format(v)],['ps','Peso de saída','kg',v=>N1.format(v)],['prod','Arrobas produzidas','@/cab',v=>N2.format(v)],['lot','Lotação','cab/ha',v=>N2.format(v)],['uaha','Lotação em UA','UA/ha · 1 UA = 450 kg',v=>N2.format(v)],['arha','Produção por hectare','@/ha',v=>N1.format(v)]]);
   const dd=[...new Set(A.map(c=>c.dr))]; $('desHint').textContent=dd.length===1?`Todos entram com ${R0.format(g.Pi)} kg. Em ${R0.format(dd[0])} dias de recria, cada estratégia chega a um peso de saída.`:`Todos entram com ${R0.format(g.Pi)} kg. Cada estratégia tem os seus dias de recria e chega a um peso de saída.`;
   chart(vals,M[2],M[3],names,difs,M[5]);
   // ranking entre os cenários
