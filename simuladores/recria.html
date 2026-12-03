@@ -453,6 +453,20 @@ select.cu{width:100%;min-width:0}
 @media (max-width:600px){.nf-promo{padding:16px}.nf-promo-box a{border-radius:12px}.nf-promo-x{top:-12px;right:-6px;width:34px;height:34px;font-size:20px}}
 @media (prefers-reduced-motion:reduce){.nf-promo,.nf-promo-box{transition:none}}
 @media print{.nf-promo{display:none!important}}
+
+/* ---- Custo da @: produzida × final ---- */
+.arr-cmp{display:grid;gap:14px;margin-top:6px}
+.ac-row{display:grid;grid-template-columns:110px minmax(0,1fr);gap:4px 14px;align-items:center}
+.ac-row>b{font-size:14px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ac-bars{position:relative;display:grid;gap:5px}
+.ac-l{display:flex;align-items:center;gap:8px;height:22px}
+.ac-l i{display:block;height:100%;border-radius:0 6px 6px 0;background:var(--c);min-width:2px}
+.ac-l span{position:relative;z-index:1;background:var(--surface);padding:0 3px;border-radius:4px;font:600 12.5px var(--f-num);color:var(--ink);white-space:nowrap}
+.ac-pr{position:absolute;top:-6px;bottom:-6px;width:0;border-left:2px dashed var(--bad)}
+.ac-leg{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:12px;font-weight:700;color:var(--muted);margin-top:4px}
+.ac-leg i{display:inline-block;width:11px;height:11px;border-radius:3px;background:var(--c);margin-right:6px;vertical-align:-1px}
+.ac-leg i.ln{width:14px;height:0;border-radius:0;background:none;border-top:2px dashed var(--bad);vertical-align:3px}
+@media (max-width:700px){.ac-row{grid-template-columns:minmax(0,1fr)}.ac-row>b{font-size:13px}}
 </style>
 </head><body>
 <div class="print-head" aria-hidden="true">
@@ -579,6 +593,10 @@ select.cu{width:100%;min-width:0}
       <h3>Comparação entre as estratégias</h3>
       <p class="hint">Como o custo de cada estratégia se divide, em % do custo total por cabeça.</p>
       <div class="comp-bars" id="compBars"></div>
+      <div class="cam-sep" aria-hidden="true"></div>
+      <h3>Custo da @: produzida × final</h3>
+      <p class="hint" id="arrHint"></p>
+      <div class="arr-cmp" id="arrCmp"></div>
     </section>
 
     <section class="card" aria-labelledby="h-det">
@@ -717,7 +735,7 @@ function model(gen,conf,s,o={}){
   const carc=ps>=Pa?ps*(conf.Rc/100)/15:conf.Ca; // já no peso de abate: vende a carcaça que ele tem
   const rcab=carc*Gd-dtot;
   return {gmd,ps,pm,prod,cpa,csu,lot,arha,cpas,csup,cout,cprod,carp:prod?cprod/prod:0,rep,drec,rrec,rrha:rrec*lot,arv:ps/30,rarm:ps?rrec/(ps/30):0,cmag:ps?drec/(ps/30):0,
-    Pa,dc,ccf,dtot,carc,cfin:carc?dtot/carc:0,rcab,rha:rcab*lot,rarr:carc?rcab/carc:0,dr:Dr,uaha:lot*pm/450,rmm:(drec>0&&Dr>0)?(rrec/drec)/(Dr/30):0,rmc:(dtot>0&&Dr+dc>0)?(rcab/dtot)/((Dr+dc)/30):0,dcic:Dr+dc,cap:dtot*lot,Vk:Gc>0?Di/Gc:0};
+    Pa,dc,ccf,dtot,carc,cfin:carc?dtot/carc:0,carpc:(carc-gen.Pi/30)>0?(cprod+ccf)/(carc-gen.Pi/30):0,rcab,rha:rcab*lot,rarr:carc?rcab/carc:0,dr:Dr,uaha:lot*pm/450,rmm:(drec>0&&Dr>0)?(rrec/drec)/(Dr/30):0,rmc:(dtot>0&&Dr+dc>0)?(rcab/dtot)/((Dr+dc)/30):0,dcic:Dr+dc,cap:dtot*lot,Vk:Gc>0?Di/Gc:0};
 }
 function vs(a,b,gen,sa){ // cenário a: cocho sobre a própria base; ciclo contra a referência b
   const gb=sa.gb, da=(a.csup+a.cout)-(b.csup+b.cout), dg=a.gmd-gb, dkg=dg*a.dr, vk=kgMode==='magro'?gen.Pg/30:a.Vk, ckg=dkg>0?da/dkg:0, bc=ckg>0?vk/ckg:0, gpg=(vk&&a.dr)?da/(vk*a.dr):0;
@@ -732,12 +750,14 @@ const adv=(c,o={},og={})=>{const g=S.gen,cf=S.conf,r=refC(),k=sensCiclo()?'rcab'
 // Como o boi sai: vendido magro (fim da recria) ou terminado no confinamento. Mesmos 4 botões nos dois casos.
 // [chave no modelo, rótulo, formato, direção (1 maior é melhor; -1 menor), explicação, formato da diferença]
 const MET={
-  term:[['cfin','Custo/@',v=>money(v,2),-1,'Custo por @ do boi gordo vendido, com reposição, recria e confinamento. Menor é melhor.',v=>smoney(v,2)],
+  term:[['cfin','Custo/@ final',v=>money(v,2),-1,'Custo da @ final: reposição + recria + confinamento, divididos pelas @ do boi gordo vendido. Menor é melhor.',v=>smoney(v,2)],
+    ['carpc','Custo/@ produzida',v=>money(v,2),-1,'Custo da @ produzida: só os custos de produção (recria + confinamento), divididos pelas @ que o animal ganhou na fazenda. Menor é melhor.',v=>smoney(v,2)],
     ['rarr','Resultado/@',v=>money(v,2),1,'Resultado por @ do boi gordo vendido: preço do boi gordo − custo por @.',v=>smoney(v,2)],
     ['rcab','Resultado/cab',v=>money(v),1,'Resultado do ciclo completo (recria + confinamento), por cabeça.',v=>smoney(v)],
     ['rha','Resultado/ha',v=>money(v),1,'Resultado do ciclo completo, por hectare de recria (resultado por cabeça × lotação).',v=>smoney(v)],
     ['rmc','Retorno/mês',v=>pct(v,2),1,'Retorno simples ao mês sobre o desembolso do ciclo (reposição + recria + confinamento), pelos dias de recria + confinamento.',v=>(v>=0?'+':'−')+N2.format(Math.abs(v*100))+' p.p.']],
-  magro:[['cmag','Custo/@',v=>money(v,2),-1,'Custo por @ do garrote magro vendido, com reposição e recria. Menor é melhor.',v=>smoney(v,2)],
+  magro:[['cmag','Custo/@ final',v=>money(v,2),-1,'Custo da @ final: reposição + custos da recria, divididos pelas @ do garrote magro vendido. Menor é melhor.',v=>smoney(v,2)],
+    ['carp','Custo/@ produzida',v=>money(v,2),-1,'Custo da @ produzida: só os custos da recria (pasto, suplemento, outros), divididos pelas @ que o animal ganhou na fazenda. Menor é melhor.',v=>smoney(v,2)],
     ['rarm','Resultado/@',v=>money(v,2),1,'Resultado por @ do garrote magro vendido: preço do magro − custo por @.',v=>smoney(v,2)],
     ['rrec','Resultado/cab',v=>money(v),1,'Resultado vendendo o garrote magro ao fim da recria, por cabeça.',v=>smoney(v)],
     ['rrha','Resultado/ha',v=>money(v),1,'Resultado vendendo o magro, por hectare de recria (resultado por cabeça × lotação).',v=>smoney(v)],
@@ -748,10 +768,10 @@ const DETAIL=[
   ['§','Desempenho na recria'],['gmd','GMD','kg/dia',v=>N2.format(v)],['ps','Peso de saída','kg',v=>N1.format(v),1],['prod','Arrobas produzidas','@/cab',v=>N2.format(v)],
   ['§','Pasto e lotação'],['cpa','Consumo de pasto','kg MS/dia',v=>N2.format(v)],['csu','Consumo de suplemento','kg/dia',v=>N2.format(v)],['lot','Lotação','cab/ha',v=>N2.format(v),1],['uaha','Lotação em UA (1 UA = 450 kg, peso médio)','UA/ha',v=>N2.format(v),1],['arha','Produção por hectare','@/ha',v=>N1.format(v)],
   ['§','Custos na recria (por cabeça)'],['cpas','Custo do pasto','R$',v=>money(v,2)],['csup','Suplemento','R$',v=>money(v,2)],['cout','Outros custos','R$',v=>money(v,2)],
-  ['cprod','Gasto total na recria','R$',v=>money(v,2),1],['carp','Custo da @ produzida','R$/@',v=>money(v,2)],['rep','Reposição (bezerro)','R$',v=>money(v)],
-  ['§','Se vender o garrote ao fim da recria'],['rrec','Resultado da recria','R$/cab',v=>money(v),1],['rrha','Resultado da recria por hectare','R$/ha',v=>money(v)],['rmm','Retorno simples ao mês (recria)','%',v=>pct(v,2)],
+  ['cprod','Gasto total na recria','R$',v=>money(v,2),1],['carp','Custo da @ produzida','R$/@',v=>money(v,2),1],['rep','Reposição (bezerro)','R$',v=>money(v)],
+  ['§','Se vender o garrote ao fim da recria'],['cmag','Custo da @ final (garrote magro)','R$/@',v=>money(v,2),1],['rrec','Resultado da recria','R$/cab',v=>money(v),1],['rrha','Resultado da recria por hectare','R$/ha',v=>money(v)],['rmm','Retorno simples ao mês (recria)','%',v=>pct(v,2)],
   ['§','Ciclo completo: recria + confinamento'],['dc','Dias de confinamento','dias',v=>R0.format(v)],['ccf','Custo do confinamento','R$',v=>money(v)],['dtot','Desembolso total','R$',v=>money(v)],
-  ['cfin','Custo da @ no ciclo','R$/@',v=>money(v,2)],['rcab','Resultado do ciclo por cabeça','R$',v=>money(v),1],['rha','Resultado do ciclo por hectare','R$/ha',v=>money(v),1],['rmc','Retorno simples ao mês (ciclo)','%',v=>pct(v,2)],
+  ['carpc','Custo da @ produzida no ciclo','R$/@',v=>money(v,2)],['cfin','Custo da @ final no ciclo','R$/@',v=>money(v,2),1],['rcab','Resultado do ciclo por cabeça','R$',v=>money(v),1],['rha','Resultado do ciclo por hectare','R$/ha',v=>money(v),1],['rmc','Retorno simples ao mês (ciclo)','%',v=>pct(v,2)],
   ['dcic','Duração do ciclo','dias',v=>R0.format(v)],['cap','Capital empatado por hectare','R$/ha',v=>money(v)],
 ];
 const $=id=>document.getElementById(id);
@@ -1103,6 +1123,11 @@ function compRender(){
     b+=`<div class="cb-row"><b title="${esc(label(c))}">${esc(label(c))}</b><div class="cb-bar">`+J.parts.filter(p=>p.v>0).map(p=>`<i style="width:${p.v/T*100}%;--c:${CORES_CUSTO[p.k].c};--t:${CORES_CUSTO[p.k].t}${p.k==='agio'?';background:repeating-linear-gradient(135deg,#b4b9b2 0 4px,#1a1a1a 4px 5px)':''}" title="${p.l}: ${money(p.v)} (${pct(p.v/T,0)})">${(()=>{const ag=J.parts.find(q=>q.k==='agio'), v=p.k==='rep'&&ag?p.v+ag.v:p.v; return p.k!=='agio'&&v/T>=0.08?`<em>${pct(v/T,0)}</em>`:'';})()}</i>`).join('')+`</div><span>${money(T)}/cab</span></div>`;});
   b+='<div class="comp-bars-leg">'+ks.map(k=>`<span><i style="--c:${CORES_CUSTO[k].c}${k==='agio'?';background:repeating-linear-gradient(135deg,#b4b9b2 0 4px,#1a1a1a 4px 5px)':''}"></i>${k==='agio'?'Ágio (dentro da reposição)':nomes[k]}</span>`).join('')+'</div>';
   $('compBars').innerHTML=b;
+  // custo da @ produzida (só produção ÷ @ ganhas) × custo da @ final ((reposição + produção) ÷ @ de saída), contra o preço de venda
+  const V=A.map(c=>{const m=model(S.gen,S.conf,c), t=sensCiclo(); return {p:t?m.carpc:m.carp, f:t?m.cfin:m.cmag};}), pv=sensCiclo()?S.conf.Gd:S.gen.Pg, mx=Math.max(pv,...V.flatMap(v=>[v.p,v.f]))||1;
+  $('arrHint').innerHTML=`<strong>Produzida:</strong> só os custos de produção, divididos pelas @ que o animal ganhou na fazenda. <strong>Final:</strong> reposição + custos de produção, divididos pelas @ de saída. A linha tracejada é o preço de venda ${sensCiclo()?'do boi gordo':'do garrote magro'} (${money(pv)}/@): barra antes dela, a @ se paga.`;
+  $('arrCmp').innerHTML=A.map((c,i)=>`<div class="ac-row"><b title="${esc(label(c))}">${esc(label(c))}</b><div class="ac-bars"><div class="ac-l"><i style="width:calc((100% - 104px) * ${(V[i].p/mx).toFixed(4)});--c:#1f5f3a"></i><span>${money(V[i].p,2)}</span></div><div class="ac-l"><i style="width:calc((100% - 104px) * ${(V[i].f/mx).toFixed(4)});--c:#b4b9b2"></i><span>${money(V[i].f,2)}</span></div><div class="ac-pr" style="left:calc((100% - 104px) * ${(pv/mx).toFixed(4)})"></div></div></div>`).join('')
+    +`<div class="ac-leg"><span><i style="--c:#1f5f3a"></i>Custo da @ produzida</span><span><i style="--c:#b4b9b2"></i>Custo da @ final</span><span><i class="ln"></i>Preço de venda (${money(pv)}/@)</span></div>`;
 }
 function render(){
   agioRender();

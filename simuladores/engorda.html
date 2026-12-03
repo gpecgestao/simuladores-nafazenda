@@ -445,6 +445,20 @@ select.tipo-sel:focus-visible{outline:3px solid var(--lime);outline-offset:1px}
 @media (max-width:600px){.nf-promo{padding:16px}.nf-promo-box a{border-radius:12px}.nf-promo-x{top:-12px;right:-6px;width:34px;height:34px;font-size:20px}}
 @media (prefers-reduced-motion:reduce){.nf-promo,.nf-promo-box{transition:none}}
 @media print{.nf-promo{display:none!important}}
+
+/* ---- Custo da @: produzida × final ---- */
+.arr-cmp{display:grid;gap:14px;margin-top:6px}
+.ac-row{display:grid;grid-template-columns:110px minmax(0,1fr);gap:4px 14px;align-items:center}
+.ac-row>b{font-size:14px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ac-bars{position:relative;display:grid;gap:5px}
+.ac-l{display:flex;align-items:center;gap:8px;height:22px}
+.ac-l i{display:block;height:100%;border-radius:0 6px 6px 0;background:var(--c);min-width:2px}
+.ac-l span{position:relative;z-index:1;background:var(--surface);padding:0 3px;border-radius:4px;font:600 12.5px var(--f-num);color:var(--ink);white-space:nowrap}
+.ac-pr{position:absolute;top:-6px;bottom:-6px;width:0;border-left:2px dashed var(--bad)}
+.ac-leg{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:12px;font-weight:700;color:var(--muted);margin-top:4px}
+.ac-leg i{display:inline-block;width:11px;height:11px;border-radius:3px;background:var(--c);margin-right:6px;vertical-align:-1px}
+.ac-leg i.ln{width:14px;height:0;border-radius:0;background:none;border-top:2px dashed var(--bad);vertical-align:3px}
+@media (max-width:700px){.ac-row{grid-template-columns:minmax(0,1fr)}.ac-row>b{font-size:13px}}
 </style>
 </head><body>
 <div class="print-head" aria-hidden="true">
@@ -560,6 +574,10 @@ select.tipo-sel:focus-visible{outline:3px solid var(--lime);outline-offset:1px}
       <h3>Comparação entre as estratégias</h3>
       <p class="hint">Como o custo de cada estratégia se divide, em % do custo total por cabeça.</p>
       <div class="comp-bars" id="compBars"></div>
+      <div class="cam-sep" aria-hidden="true"></div>
+      <h3>Custo da @: produzida × final</h3>
+      <p class="hint" id="arrHint"></p>
+      <div class="arr-cmp" id="arrCmp"></div>
     </section>
 
     <section class="card" aria-labelledby="h-det">
@@ -699,7 +717,8 @@ function model(g,s,o={}){
     cap:conf?null:dtot*lot,rper,rmes:dias?rper/(dias/g.Dm):0};
 }
 const METRICS=[
-  ['cfin','Custo/@',v=>money(v,2),-1,'Custo por @ vendida, com reposição. Menor é melhor.',v=>smoney(v,2)],
+  ['cfin','Custo/@ final',v=>money(v,2),-1,'Custo da @ final: reposição + custos de produção, divididos pelas @ vendidas. Menor é melhor.',v=>smoney(v,2)],
+  ['carp','Custo/@ produzida',v=>money(v,2),-1,'Custo da @ produzida: só os custos de produção (pasto, cocho, outros), divididos pelas @ que o boi ganhou na fazenda. Menor é melhor.',v=>smoney(v,2)],
   ['rarr','Resultado/@',v=>money(v,2),1,'Resultado por @ vendida: preço do boi gordo − custo por @.',v=>smoney(v,2)],
   ['rcab','Resultado/cab',v=>money(v),1,'Resultado por cabeça no período.',v=>smoney(v)],
   ['rha','Resultado/ha',v=>money(v),1,'Resultado por hectare no período (resultado por cabeça × lotação).',v=>smoney(v)],
@@ -711,7 +730,7 @@ const DETAIL=[
   ['§','Pasto e lotação'],['cpa','Consumo de pasto','kg MS/dia',v=>N2.format(v)],['cco','Consumo de cocho','kg/dia',v=>N2.format(v)],
   ['pcoc','Cocho na dieta','%',v=>pct(v)],['lot','Lotação','cab/ha',v=>N2.format(v)],['uaha','Lotação em UA (1 UA = 450 kg, peso médio)','UA/ha',v=>N2.format(v)],['arha','Produção por hectare','@/ha',v=>N1.format(v),1],['cpar','Cocho por @ produzida','kg/@',v=>N1.format(v)],
   ['§','Custos por cabeça'],['cpas','Custo do pasto','R$',v=>money(v)],['ccoc','Suplemento/ração','R$',v=>money(v)],['cout','Outros custos','R$',v=>money(v)],
-  ['carp','Custo da @ produzida','R$/@',v=>money(v),1],['rep','Reposição','R$',v=>money(v)],['dtot','Desembolso total','R$',v=>money(v)],['cfin','Preço de equilíbrio do gordo','R$/@',v=>money(v,2)],
+  ['carp','Custo da @ produzida','R$/@',v=>money(v,2),1],['rep','Reposição','R$',v=>money(v)],['dtot','Desembolso total','R$',v=>money(v)],['cfin','Custo da @ final (preço de equilíbrio)','R$/@',v=>money(v,2),1],
   ['§','Resultado'],['rcab','Resultado por cabeça','R$',v=>money(v),1],['rarr','Resultado por @ vendida','R$/@',v=>money(v,2)],
   ['rha','Resultado por hectare','R$/ha',v=>money(v),1],
   ['§','Tempo e capital'],['cap','Capital empatado','R$/ha',v=>money(v)],['rper','Retorno no período','%',v=>pct(v)],['rmes','Retorno simples ao mês','%',v=>pct(v,2),1],
@@ -1062,6 +1081,11 @@ function compRender(){
     b+=`<div class="cb-row"><b title="${esc(label(c))}">${esc(label(c))}</b><div class="cb-bar">`+J.parts.filter(p=>p.v>0).map(p=>`<i style="width:${p.v/T*100}%;--c:${CORES_CUSTO[p.k].c};--t:${CORES_CUSTO[p.k].t}${p.k==='agio'?';background:repeating-linear-gradient(135deg,#b4b9b2 0 4px,#1a1a1a 4px 5px)':''}" title="${p.l}: ${money(p.v)} (${pct(p.v/T,0)})">${(()=>{const ag=J.parts.find(q=>q.k==='agio'), v=p.k==='rep'&&ag?p.v+ag.v:p.v; return p.k!=='agio'&&v/T>=0.08?`<em>${pct(v/T,0)}</em>`:'';})()}</i>`).join('')+`</div><span>${money(T)}/cab</span></div>`;});
   b+='<div class="comp-bars-leg">'+ks.map(k=>`<span><i style="--c:${CORES_CUSTO[k].c}${k==='agio'?';background:repeating-linear-gradient(135deg,#b4b9b2 0 4px,#1a1a1a 4px 5px)':''}"></i>${k==='agio'?'Ágio (dentro da reposição)':nomes[k]}</span>`).join('')+'</div>';
   $('compBars').innerHTML=b;
+  // custo da @ produzida (só produção ÷ @ ganhas) × custo da @ final ((reposição + produção) ÷ @ de saída), contra o preço de venda
+  const V=A.map(c=>{const m=model(S.gen,c); return {p:m.carp, f:m.cfin};}), pv=S.gen.Gd, mx=Math.max(pv,...V.flatMap(v=>[v.p,v.f]))||1;
+  $('arrHint').innerHTML=`<strong>Produzida:</strong> só os custos de produção, divididos pelas @ que o animal ganhou na fazenda. <strong>Final:</strong> reposição + custos de produção, divididos pelas @ de saída. A linha tracejada é o preço de venda ${'do boi gordo'} (${money(pv)}/@): barra antes dela, a @ se paga.`;
+  $('arrCmp').innerHTML=A.map((c,i)=>`<div class="ac-row"><b title="${esc(label(c))}">${esc(label(c))}</b><div class="ac-bars"><div class="ac-l"><i style="width:calc((100% - 104px) * ${(V[i].p/mx).toFixed(4)});--c:#1f5f3a"></i><span>${money(V[i].p,2)}</span></div><div class="ac-l"><i style="width:calc((100% - 104px) * ${(V[i].f/mx).toFixed(4)});--c:#b4b9b2"></i><span>${money(V[i].f,2)}</span></div><div class="ac-pr" style="left:calc((100% - 104px) * ${(pv/mx).toFixed(4)})"></div></div></div>`).join('')
+    +`<div class="ac-leg"><span><i style="--c:#1f5f3a"></i>Custo da @ produzida</span><span><i style="--c:#b4b9b2"></i>Custo da @ final</span><span><i class="ln"></i>Preço de venda (${money(pv)}/@)</span></div>`;
 }
 function render(){
   agioRender();
