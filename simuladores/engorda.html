@@ -373,6 +373,17 @@ select.cu{width:100%;min-width:0}
 .ref-dica{flex-basis:100%;font-size:12px;font-weight:500;color:var(--muted)}
 #refBox:not(:empty){display:flex}
 #refBox select{-webkit-appearance:none;appearance:none;padding-right:40px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%233f7a0c' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;background-size:15px 15px}
+
+/* chave da meta da engorda */
+.saida-q{display:block;font-size:13px;font-weight:700;color:var(--muted);margin-bottom:6px}
+.seg{display:inline-flex;flex-wrap:wrap;gap:4px;padding:4px;border-radius:999px;background:var(--bg);border:1px solid var(--line)}
+.seg button{font:700 14px var(--f-body);padding:9px 16px;border-radius:999px;border:0;background:transparent;color:var(--ink);cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--brand);color:#fff}
+.seg button:focus-visible{outline:3px solid var(--lime);outline-offset:2px}
+@media (max-width:700px){.seg{display:flex;border-radius:14px}.seg button{flex:1;border-radius:10px;padding:10px 8px;font-size:13px}}
+@media print{.seg button[aria-pressed="false"],.saida-q{display:none!important}}
+.meta-box{margin:0 0 14px}
+#genA.m-dias .field:nth-child(2){grid-column:1} /* em dias: peso de entrada sozinho; compra e venda lado a lado */
 </style>
 </head><body>
 <div class="print-head" aria-hidden="true">
@@ -401,6 +412,7 @@ select.cu{width:100%;min-width:0}
     <section class="card" aria-labelledby="h-prem">
       <div class="quadro">
         <h2 id="h-prem">Dados do animal</h2>
+        <div class="meta-box" id="metaBox"></div>
         <div class="fields" id="genA"></div>
         <div class="agio" id="agio" aria-live="polite"></div>
         <p class="agio-nota">Considerando 1 @ = 30 kg de peso vivo na compra. A venda é em @ de carcaça (15 kg), pelo rendimento de cada estratégia.</p>
@@ -493,18 +505,20 @@ select.cu{width:100%;min-width:0}
 // Números de exemplo da palestra: o cenário 1 usa os do SM, o 2 os do SPE, e assim por diante
 const EXEMPLO=['SM','SPE','Semi','TIP 1,5','TIP 2,0'];
 const BASE=[
-  {gmd:1.1,rc:51,pa:2.0,co:0.02,pr:4.0,ou:0},
-  {gmd:1.5,rc:52,pa:2.0,co:0.5, pr:2.5,ou:0},
-  {gmd:1.5,rc:54,pa:1.5,co:1.0, pr:1.8,ou:0},
-  {gmd:1.5,rc:55,pa:1.0,co:1.5, pr:1.6,ou:0},
-  {gmd:1.5,rc:56,pa:0.5,co:2.0, pr:1.4,ou:0},
+  {gmd:1.1,rc:51,pa:2.0,co:0.02,pr:4.0,ou:0,dr:100},
+  {gmd:1.5,rc:52,pa:2.0,co:0.5, pr:2.5,ou:0,dr:100},
+  {gmd:1.5,rc:54,pa:1.5,co:1.0, pr:1.8,ou:0,dr:100},
+  {gmd:1.5,rc:55,pa:1.0,co:1.5, pr:1.6,ou:0,dr:100},
+  {gmd:1.5,rc:56,pa:0.5,co:2.0, pr:1.4,ou:0,dr:100},
 ];
-const GEN0={Pi:420,Ps:580,Pb:367.5,Gd:350,Ac:37.5,Ef:40,Cp:1500,Cu:'ha_ano',Dm:30};
+const GEN0={meta:'kg',Ca:21,Pi:420,Ps:580,Pb:367.5,Gd:350,Ac:37.5,Ef:40,Cp:1500,Cu:'ha_ano',Dm:30};
 const GEN = [
-  ['Pi','Peso de entrada','kg',1],['Ps','Peso de saída','kg',1],
+  ['Pi','Peso de entrada','kg',1],['Ps','Peso de saída','kg',1],['Ca','Carcaça no abate','@',0.5],
   ['Pb','Valor de compra','R$/@',1],['Gd','Valor de venda (boi gordo)','R$/@',1],
   ['Ac','Acúmulo do pasto','kg MS/ha/dia',0.5],['Ef','Eficiência de pastejo','%',1]];
-const ST=[['gmd','GMD|kg/dia',0.05],['rc','Rendimento de carcaça|%',0.5],['pa','Consumo de pasto|% do peso vivo',0.1],['co','Consumo de cocho|% do peso vivo',0.1],['pr','Valor do cocho|R$/kg',0.1],['ou','Outros custos|R$/cab/dia',0.1]];
+const ST0=[['gmd','GMD|kg/dia',0.05],['rc','Rendimento de carcaça|%',0.5],['pa','Consumo de pasto|% do peso vivo',0.1],['co','Consumo de cocho|% do peso vivo',0.1],['pr','Valor do cocho|R$/kg',0.1],['ou','Outros custos|R$/cab/dia',0.1]];
+// com a meta em dias, cada estratégia ganha a linha de dias de engorda (logo abaixo do GMD)
+const stRows=()=>S.gen.meta==='dias'?[ST0[0],['dr','Dias de engorda|dias',1],...ST0.slice(1)]:ST0;
 // rótulo das linhas: nome em cima, unidade embaixo
 const rot=l=>{const [a,b]=l.split('|'); return `<span class="rl">${a}</span>${b?`<small class="ru">${b}</small>`:''}`;};
 const rtxt=l=>l.replace('|',', ');
@@ -521,7 +535,7 @@ const clone=o=>JSON.parse(JSON.stringify(o));
 // exemplo completo do treinamento (botão no topo) e estado inicial vazio
 const EXEMPLO_S={gen:{...GEN0},...clone(EXTRA0),n:5,modo:'ex',cen:BASE.map((b,i)=>({id:i+1,est:i+1,nome:EXEMPLO[i],...b})),ref:1};
 const BRANCO=l=>Object.fromEntries(l.map(x=>[x[0],null]));
-const DEF={gen:{...BRANCO(GEN),Cp:null,Cu:'ha_ano',Dm:30},n:0,modo:'ex',cen:[],ref:-1}; // tudo em branco
+const DEF={gen:{...BRANCO(GEN),meta:'kg',Cp:null,Cu:'ha_ano',Dm:30},n:0,modo:'ex',cen:[],ref:-1}; // tudo em branco
 const U=window.__SIM_USER?':'+window.__SIM_USER:'';
 const KEY=KEY_BASE+'-v6'+U;
 try{VELHAS.forEach(k=>localStorage.removeItem(k+U));}catch(e){} // versões antigas não são mais carregadas
@@ -583,13 +597,15 @@ const pct=(v,d=1)=>nf(d).format(v*100)+'%';
 
 function model(g,s,o={}){
   const gmd=o.gmd??s.gmd, rc=(o.rc??s.rc)/100, pa=(o.pa??s.pa)/100, co=s.co/100, pr=o.pr??s.pr, ou=s.ou;
-  const Gd=o.Gd??g.Gd, Ac=o.Ac??g.Ac, Ef=g.Ef/100, Pm=(g.Pi+g.Ps)/2, Cp=o.Cp??g.Cp;
-  const dias=gmd>0?(g.Ps-g.Pi)/gmd:0, abate=g.Ps*rc/15, prod=abate-g.Pi/30;
+  const Gd=o.Gd??g.Gd, Ac=o.Ac??g.Ac, Ef=g.Ef/100, Cp=o.Cp??g.Cp, meta=g.meta||'kg';
+  // meta em kg: peso de saída fixo; em @: carcaça fixa (peso vivo pelo rendimento); em dias: período fixo de cada estratégia
+  const Ps=meta==='arr'?(rc>0?g.Ca*15/rc:0):meta==='dias'?g.Pi+gmd*(s.dr||0):g.Ps;
+  const dias=meta==='dias'?(s.dr||0):(gmd>0?Math.max(0,(Ps-g.Pi)/gmd):0), abate=meta==='arr'?g.Ca:Ps*rc/15, prod=abate-g.Pi/30, Pm=(g.Pi+Ps)/2;
   const cpa=pa*Pm, cco=co*Pm, dem=Ef>0?cpa/Ef:0, lot=dem>0?Ac/dem:0;
   const cpas=pastoCab(Cp,g.Cu,lot,dias), ccoc=cco*pr*dias, cout=ou*dias, cprod=cpas+ccoc+cout;
   const rep=g.Pi/30*g.Pb, dtot=rep+cprod, rec=abate*Gd, rcab=rec-dtot; // a reposição é paga na entrada: não muda se o boi gordo variar depois
   const rha=rcab*lot, rper=dtot?rcab/dtot:0;
-  return {gmd,dias,abate,prod,gcar:dias?prod*15/dias:0,cpa,cco,pcoc:cco/(cco+cpa||1),lot,uaha:lot*Pm/450,arha:lot*prod,cpar:prod?cco*dias/prod:0,
+  return {gmd,Ps,dias,abate,prod,gcar:dias?prod*15/dias:0,cpa,cco,pcoc:cco/(cco+cpa||1),lot,uaha:lot*Pm/450,arha:lot*prod,cpar:prod?cco*dias/prod:0,
     cpas,ccoc,cout,cprod,carp:prod?cprod/prod:0,rep,dtot,cfin:abate?dtot/abate:0,rec,rcab,rarr:abate?rcab/abate:0,rha,rhad:dias?rha/dias:0,
     cap:dtot*lot,rper,rmes:dias?rper/(dias/g.Dm):0};
 }
@@ -601,7 +617,7 @@ const METRICS=[
   ['rmes','Retorno/mês',v=>pct(v,2),1,'Retorno simples ao mês sobre o desembolso total.',v=>(v>=0?'+':'−')+N2.format(Math.abs(v*100))+' p.p.'],
 ];
 const DETAIL=[
-  ['§','Desempenho'],['gmd','GMD','kg/dia',v=>N2.format(v)],['dias','Dias de engorda','dias',v=>R0.format(v)],
+  ['§','Desempenho'],['gmd','GMD','kg/dia',v=>N2.format(v)],['dias','Dias de engorda','dias',v=>R0.format(v)],['Ps','Peso de saída','kg',v=>R0.format(v)],
   ['abate','Peso de abate','@/cab',v=>N2.format(v)],['prod','Arrobas produzidas','@/cab',v=>N2.format(v)],['gcar','Ganho de carcaça','kg/dia',v=>N2.format(v)],
   ['§','Pasto e lotação'],['cpa','Consumo de pasto','kg MS/dia',v=>N2.format(v)],['cco','Consumo de cocho','kg/dia',v=>N2.format(v)],
   ['pcoc','Cocho na dieta','%',v=>pct(v)],['lot','Lotação','cab/ha',v=>N2.format(v)],['uaha','Lotação em UA (1 UA = 450 kg, peso médio)','UA/ha',v=>N2.format(v)],['arha','Produção por hectare','@/ha',v=>N1.format(v),1],['cpar','Cocho por @ produzida','kg/@',v=>N1.format(v)],
@@ -640,17 +656,22 @@ function campo(c,k,l,st,pre){
 }
 function buildInputs(){
   const fld=([k,l,u,st])=>`<div class="field"><label for="g-${k}">${l} <span class="unit">${u}</span></label><input type="number" id="g-${k}" data-g="${k}" step="${st}" value="${S.gen[k]??''}"></div>`;
-  $('genA').innerHTML=GEN.filter(x=>['Pi','Ps','Pb','Gd'].includes(x[0])).map(fld).join('');
+  const mt=S.gen.meta||'kg';
+  $('metaBox').innerHTML='<span class="saida-q">Qual é a sua meta?</span><div class="seg" role="group" aria-label="Meta da engorda">'
+    +[['kg','Peso de saída (kg)'],['arr','@ de carcaça'],['dias','Dias']].map(([k,l])=>`<button type="button" data-meta="${k}" aria-pressed="${k===mt}">${l}</button>`).join('')+'</div>';
+  const vis=['Pi',...(mt==='kg'?['Ps']:mt==='arr'?['Ca']:[]),'Pb','Gd'];
+  $('genA').classList.toggle('m-dias',mt==='dias');
+  $('genA').innerHTML=GEN.filter(x=>vis.includes(x[0])).sort((a,b)=>vis.indexOf(a[0])-vis.indexOf(b[0])).map(fld).join('');
   $('genP').innerHTML=GEN.filter(x=>['Ac','Ef'].includes(x[0])).map(fld).join('')+campoPasto();
   buildPick();
   const A=ATIVOS();
   if(!A.length){ $('strat').innerHTML=''; $('stratM').innerHTML=''; return; }
   let h='<thead><tr><th></th>'+A.map(c=>`<th>${cabecalho(c,'')}</th>`).join('')+'</tr></thead><tbody>';
-  h+=ST.map(([k,l,st])=>`<tr><td>${rot(l)}</td>`+A.map(c=>`<td>${campo(c,k,l,st,'')}</td>`).join('')+'</tr>').join('');
+  h+=stRows().map(([k,l,st])=>`<tr><td>${rot(l)}</td>`+A.map(c=>`<td>${campo(c,k,l,st,'')}</td>`).join('')+'</tr>').join('');
   $('strat').innerHTML=h+'</tbody>';
   const c=byId(tabId)||A[0];
   let m='<div class="tabs" role="tablist" aria-label="Cenários">'+A.map(x=>`<button type="button" role="tab" data-tab="${x.id}" aria-selected="${x.id===c.id}" style="--tc:${pal(x).c}">${esc(label(x))}</button>`).join('')+'</div>';
-  m+='<div class="mcard">'+cabecalho(c,'m')+ST.map(([k,l,st])=>`<div class="mrow"><label for="ms-${k}-${c.id}">${rot(l)}</label>${campo(c,k,l,st,'m')}</div>`).join('')+'</div>';
+  m+='<div class="mcard">'+cabecalho(c,'m')+stRows().map(([k,l,st])=>`<div class="mrow"><label for="ms-${k}-${c.id}">${rot(l)}</label>${campo(c,k,l,st,'m')}</div>`).join('')+'</div>';
   $('stratM').innerHTML=m;
 }
 function rotulos(){
@@ -674,6 +695,7 @@ document.addEventListener('input',e=>{
   const id=t.id, pos=t.selectionStart; save(); render();
   const el=id&&document.getElementById(id); if(el&&el!==t){el.focus(); try{el.setSelectionRange(pos,pos)}catch(_){}}
 });
+document.addEventListener('click',e=>{const b=e.target.closest('[data-meta]'); if(!b) return; S.gen.meta=b.dataset.meta; depois();});
 document.addEventListener('change',e=>{
   const t=e.target;
   if(t.id==='qtd'){
@@ -780,9 +802,11 @@ function desempenho(A,R,rows){
 }
 // o que falta preencher para calcular (tudo começa em branco)
 function faltando(A){
-  const vaz=[...GEN.filter(x=>S.gen[x[0]]==null).map(x=>x[1]),...(S.gen.Cp==null?['Custo do pasto']:[]),];
-  const zero=[...['Pi','Ps','Ac','Ef'].filter(k=>S.gen[k]!=null&&!(S.gen[k]>0)).map(k=>GEN.find(x=>x[0]===k)[1]),];
-  const cen=[]; A.forEach(c=>[['gmd','GMD'],['rc','Rendimento de carcaça'],['pa','Consumo de pasto']].forEach(([k,l])=>{ if(!(c[k]>0)) cen.push(`${l} (${esc(label(c))})`); }));
+  const m=S.gen.meta||'kg', usa=x=>!((x[0]==='Ps'&&m!=='kg')||(x[0]==='Ca'&&m!=='arr'));
+  const vaz=[...GEN.filter(x=>usa(x)&&S.gen[x[0]]==null).map(x=>x[1]),...(S.gen.Cp==null?['Custo do pasto']:[]),];
+  const zero=[...['Pi','Ps','Ca','Ac','Ef'].filter(k=>usa([k])&&S.gen[k]!=null&&!(S.gen[k]>0)).map(k=>GEN.find(x=>x[0]===k)[1]),];
+  const cen=[]; A.forEach(c=>[['gmd','GMD'],['rc','Rendimento de carcaça'],['pa','Consumo de pasto'],...(m==='dias'?[['dr','Dias de engorda']]:[])].forEach(([k,l])=>{ if(!(c[k]>0)) cen.push(`${l} (${esc(label(c))})`); }));
+  if(!vaz.length&&!zero.length&&!cen.length&&m!=='dias') A.forEach(c=>{ const ps=m==='arr'?S.gen.Ca*15/(c.rc/100):S.gen.Ps; if(!(ps>S.gen.Pi)) zero.push(m==='arr'?`@ de carcaça (em ${esc(label(c))} o peso de saída fica abaixo do de entrada)`:'Peso de saída (acima do peso de entrada)'); });
   return {vaz,zero,cen,n:vaz.length+zero.length+cen.length};
 }
 // Contas da compra: ágio/deságio entre a compra (R$/@, 30 kg de peso vivo) e o boi gordo
@@ -812,11 +836,12 @@ function vsEng(a,b,g,c){
   const dd=b.dias-a.dias, ar=a.abate-b.abate, rec=ar*g.Gd, pec=b.cpas-a.cpas, cm=a.ccoc-b.ccoc, om=a.cout-b.cout;
   return {dd,ar,rec,pec,cm:-cm,om:-om,v:a.rcab-b.rcab,vh:a.rha-b.rha};
 }
+const metaFrase=g=>g.meta==='arr'?`Todos entregam ${N1.format(g.Ca)} @ de carcaça`:g.meta==='dias'?'Cada estratégia fica os seus dias':`Todos saem com ${R0.format(g.Ps)} kg`;
 function contasRender(A,R){
   const g=S.gen, rf=refC(), J=A.filter(c=>!isRef(c));
   const box=$('contas').closest('section');
   if(!rf||!J.length){ box.style.display=''; $('contasHint').innerHTML='Escolha uma referência em <strong>“Comparar contra”</strong> (com 2 cenários ou mais) para ver de onde vem a vantagem de cada estratégia.'; $('contas').innerHTML=''; return; }
-  $('contasHint').innerHTML=`Contra <strong>${esc(label(rf))}</strong> (referência), por cabeça. Todos saem com ${R0.format(g.Ps)} kg: a estratégia ganha nos dias a menos e no rendimento, e paga o cocho a mais.`;
+  $('contasHint').innerHTML=`Contra <strong>${esc(label(rf))}</strong> (referência), por cabeça. ${metaFrase(g)}: a estratégia ganha nos dias a menos e no rendimento, e paga o cocho a mais.`;
   const V={}; J.forEach(c=>{V[c.id]=vsEng(R[c.id],R[rf.id],g,c);});
   const nd=v=>v==null?'—':v;
   const ROWS=[['§','Contra a referência'],
@@ -893,8 +918,10 @@ function render(){
   $('vBig').textContent=M[2](vals[bk]); $('vWho').textContent=names[bk]; $('vLab').textContent=n>1?'Melhor':'Cenário';
   $('vDif').innerHTML=temDif&&difs[bk]!==null?`<span class="dif">${M[5](difs[bk])} vs ${esc(label(ref))}</span>`:'';
   $('vHint').innerHTML=M[4]+(temDif?` Junto de cada barra, a diferença para <strong>${esc(label(ref))}</strong> (referência).`:'');
-  desempenho(A,R,[['dias','Dias de engorda','dias',v=>R0.format(v)],['abate','Peso de abate','@/cab',v=>N2.format(v)],['prod','Arrobas produzidas','@/cab',v=>N2.format(v)],['lot','Lotação','cab/ha',v=>N2.format(v)],['uaha','Lotação em UA','UA/ha · 1 UA = 450 kg',v=>N2.format(v)],['arha','Produção por hectare','@/ha',v=>N1.format(v)]]);
-  $('desHint').textContent=`Todos entram com ${R0.format(g.Pi)} kg e saem com ${R0.format(g.Ps)} kg. O que muda é quantos dias cada estratégia leva para chegar lá.`;
+  desempenho(A,R,[['dias','Dias de engorda','dias',v=>R0.format(v)],['Ps','Peso de saída','kg',v=>R0.format(v)],['abate','Peso de abate','@/cab',v=>N2.format(v)],['prod','Arrobas produzidas','@/cab',v=>N2.format(v)],['lot','Lotação','cab/ha',v=>N2.format(v)],['uaha','Lotação em UA','UA/ha · 1 UA = 450 kg',v=>N2.format(v)],['arha','Produção por hectare','@/ha',v=>N1.format(v)]]);
+  $('desHint').textContent=g.meta==='arr'?`Todos entram com ${R0.format(g.Pi)} kg e entregam ${N1.format(g.Ca)} @ de carcaça. Pelo rendimento, cada estratégia sai com um peso vivo e leva um número de dias.`
+    :g.meta==='dias'?`Todos entram com ${R0.format(g.Pi)} kg. Cada estratégia fica os seus dias de engorda e sai com o peso e as @ que conseguir produzir.`
+    :`Todos entram com ${R0.format(g.Pi)} kg e saem com ${R0.format(g.Ps)} kg. O que muda é quantos dias cada estratégia leva para chegar lá.`;
   chart(vals,M[2],M[3],names,difs,M[5]);
   let h='<thead><tr><th>Unidade</th>'+names.map(x=>`<th>${esc(x)}</th>`).join('')+'<th>Melhor</th></tr></thead><tbody>';
   const firsts={};
