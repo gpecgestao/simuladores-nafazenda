@@ -422,16 +422,16 @@ select.cu{width:100%;min-width:0}
 .cc small{display:block;font-size:10.5px;color:var(--faint);line-height:1.3}
 .cc.pos b{color:var(--lime-ink)} .cc.neg b{color:var(--bad)}
 .comp-ins{margin-top:10px;font-size:13.5px;padding:12px 14px}
-.comp-bars{display:flex;flex-direction:column;gap:12px}
+.comp-bars{display:flex;flex-direction:column;gap:16px}
 .cb-row{display:grid;grid-template-columns:150px minmax(0,1fr) 110px;gap:12px;align-items:center;font-size:13px}
 .cb-row b{font-weight:800;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.cb-bar{display:flex;height:26px;border-radius:8px;overflow:hidden;background:var(--bg)}
+.cb-bar{display:flex;height:42px;border-radius:10px;overflow:hidden;background:var(--bg)}
 .cb-bar i{display:block;height:100%;background:var(--c);min-width:0;position:relative}
-.cb-bar i em{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:700 11px var(--f-num);font-style:normal;color:var(--t,#0b2a1b);white-space:nowrap;overflow:hidden}
+.cb-bar i em{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:700 12.5px var(--f-num);font-style:normal;color:var(--t,#0b2a1b);white-space:nowrap;overflow:hidden}
 .cb-row span{font-family:var(--f-num);text-align:right;color:var(--muted);white-space:nowrap}
 .comp-bars-leg{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;font-weight:700;color:var(--muted);margin-top:4px}
 .comp-bars-leg i{display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--c);margin-right:5px;vertical-align:-1px}
-@media (max-width:600px){.cb-row{grid-template-columns:minmax(0,1fr) auto}.cb-row .cb-bar{grid-column:1/-1;grid-row:2}}
+@media (max-width:600px){.cb-row{grid-template-columns:minmax(0,1fr) auto}.cb-row .cb-bar{grid-column:1/-1;grid-row:2;height:34px}}
 </style>
 </head><body>
 <div class="print-head" aria-hidden="true">
@@ -620,7 +620,7 @@ function carregar(){ // sempre abre uma simulação em branco
   return clone(DEF);
 }
 let S=carregar();
-let confMudou=false, mi=2, saida='term', sId=0, tabId=0, camUnit='rrec', kgMode='magro';
+let confMudou=false, mi=0, saida='term', sId=0, tabId=0, camUnit='rrec', kgMode='magro';
 
 const byId=id=>S.cen.find(c=>c.id===id);
 const ATIVOS=()=>S.cen.slice(0,S.n);
