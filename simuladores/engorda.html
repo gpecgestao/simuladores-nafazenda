@@ -392,6 +392,36 @@ select.tipo-sel:focus-visible{outline:3px solid var(--lime);outline-offset:1px}
 @media print{select.tipo-sel{border:0;padding:2px 0;background-image:none}}
 .na-cell{display:block;text-align:center;font-size:12px;font-weight:700;color:var(--faint);padding:8px 4px;border:1px dashed var(--line);border-radius:10px}
 .na{font-size:12px;font-weight:700;color:var(--faint);font-family:var(--f-body)}
+
+/* ---- Composição do custo ---- */
+.comp-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:28px;align-items:start;margin-top:6px}
+@media (max-width:900px){.comp-grid{grid-template-columns:minmax(0,1fr);gap:18px}}
+.comp-pizza{display:grid;grid-template-columns:200px minmax(0,1fr);gap:16px;align-items:center}
+.comp-pizza svg{width:200px;height:200px}
+@media (max-width:520px){.comp-pizza{grid-template-columns:minmax(0,1fr)}.comp-pizza svg{margin:0 auto}}
+.comp-leg{display:flex;flex-direction:column;gap:8px}
+.cl-i{display:grid;grid-template-columns:12px minmax(0,1fr) auto;gap:4px 8px;align-items:baseline;font-size:13px}
+.cl-i i{width:12px;height:12px;border-radius:3px;background:var(--c);align-self:center}
+.cl-i b{font-weight:700;color:var(--ink)}
+.cl-i span{font-family:var(--f-num);font-size:13px;color:var(--ink);text-align:right;white-space:nowrap}
+.cl-i small{grid-column:2/-1;color:var(--faint);font-size:11.5px;margin-top:-3px}
+.comp-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.cc{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--surface)}
+.cc span{display:block;font-size:12px;font-weight:700;color:var(--muted)}
+.cc b{display:block;font:600 20px var(--f-num);color:var(--ink);margin:2px 0}
+.cc small{display:block;font-size:11.5px;color:var(--faint);line-height:1.35}
+.cc.pos b{color:var(--lime-ink)} .cc.neg b{color:var(--bad)}
+.comp-ins{margin-top:12px}
+.comp-bars{display:flex;flex-direction:column;gap:12px}
+.cb-row{display:grid;grid-template-columns:150px minmax(0,1fr) 110px;gap:12px;align-items:center;font-size:13px}
+.cb-row b{font-weight:800;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cb-bar{display:flex;height:26px;border-radius:8px;overflow:hidden;background:var(--bg)}
+.cb-bar i{display:block;height:100%;background:var(--c);min-width:0;position:relative}
+.cb-bar i em{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:700 11px var(--f-num);font-style:normal;color:var(--t,#0b2a1b);white-space:nowrap;overflow:hidden}
+.cb-row span{font-family:var(--f-num);text-align:right;color:var(--muted);white-space:nowrap}
+.comp-bars-leg{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;font-weight:700;color:var(--muted);margin-top:4px}
+.comp-bars-leg i{display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--c);margin-right:5px;vertical-align:-1px}
+@media (max-width:600px){.cb-row{grid-template-columns:minmax(0,1fr) auto}.cb-row .cb-bar{grid-column:1/-1;grid-row:2}}
 </style>
 </head><body>
 <div class="print-head" aria-hidden="true">
@@ -487,6 +517,26 @@ select.tipo-sel:focus-visible{outline:3px solid var(--lime);outline-offset:1px}
           <div id="teto"></div>
         </div>
       </div>
+    </section>
+
+    <section class="card" aria-labelledby="h-comp">
+      <h2 id="h-comp">Composição do custo</h2>
+      <p class="hint" id="compHint"></p>
+      <div class="chips" id="compChips" role="group" aria-label="Estratégia"></div>
+      <div class="comp-grid">
+        <div class="comp-pizza">
+          <svg id="pizza" viewBox="0 0 240 240" role="img" aria-label="Composição do custo da estratégia"></svg>
+          <div class="comp-leg" id="pizzaLeg"></div>
+        </div>
+        <div>
+          <div class="comp-cards" id="compCards"></div>
+          <div class="callout comp-ins" id="compInsight"></div>
+        </div>
+      </div>
+      <div class="cam-sep"></div>
+      <h3>Comparação entre as estratégias</h3>
+      <p class="hint">Como o custo de cada estratégia se divide, em % do custo total por cabeça.</p>
+      <div class="comp-bars" id="compBars"></div>
     </section>
 
     <section class="card" aria-labelledby="h-det">
@@ -912,6 +962,62 @@ function camRender(){
   $('camLeg').innerHTML=AH.map(c=>`<span class="leg-i${isRef(c)?' ref':''}"><i style="--c:${pal(c).c}"></i>${esc(label(c))}${isRef(c)?' <small>(referência)</small>':''}</span>`).join('');
   $('camHint').textContent=(porHa?'R$ por hectare':'R$ por cabeça')+(porHa&&AH.length<A.length?' · o confinamento não usa pasto e fica de fora':'')+` · boi gordo a R$ ${R0.format(g.Gd)}/@ · cocho de 20% mais caro a 30% mais barato`+(rf?` · referência (${label(rf)}) tracejada e com custo fixo`:'')+'.';
 }
+
+function custoInfo(c){ // engorda: reposição (com o ágio sobre o boi gordo) e custo produtivo
+  const g=S.gen,m=model(g,c), preco=g.Gd, arrEnt=g.Pi/30, agArr=g.Pb-preco, ag=arrEnt*agArr, conf=c.tipo==='conf';
+  const parts=[{k:'rep',l:'Reposição',v:ag>0?arrEnt*preco:arrEnt*g.Pb,d:ag>0?`${N2.format(arrEnt)} @ × ${money(preco)} (valor do boi gordo)`:`${N2.format(arrEnt)} @ × ${money(g.Pb)}`}];
+  if(ag>0) parts.push({k:'agio',l:'Ágio',v:ag,d:`${money(agArr,2)} por @ acima do boi gordo`});
+  if(!conf) parts.push({k:'pasto',l:'Pasto',v:m.cpas});
+  parts.push({k:conf?'conf':'sup',l:conf?'Dieta':'Cocho',v:m.ccoc},{k:'out',l:'Outros custos',v:m.cout});
+  return {parts,preco,arrEnt,agArr,ag,cprod:m.cprod,arrProd:m.prod,lucroProd:m.prod*preco-m.cprod,res:m.rcab,
+    contexto:'Por cabeça. A reposição aparece pelo valor do boi gordo, e o ágio, separado. A produção vale as @ produzidas (carcaça vendida − @ de entrada) ao preço do boi gordo.'};
+}
+
+// ---- Composição do custo: reposição (com o ágio separado) e custo produtivo (pasto, cocho/suplemento, outros)
+const CORES_CUSTO={rep:{c:'#1f5f3a',t:'#fff'},agio:{c:'#e0572a',t:'#fff'},pasto:{c:'#86e321',t:'#0b2a1b'},sup:{c:'#f2c94c',t:'#0b2a1b'},conf:{c:'#9a4a2e',t:'#fff'},out:{c:'#b9beb5',t:'#0b2a1b'}};
+let compId=0;
+function compRender(){
+  const A=ATIVOS(); if(!A.length) return;
+  if(!A.some(c=>c.id===compId)) compId=A[0].id;
+  $('compChips').innerHTML=A.map(c=>`<button type="button" class="chip" data-comp="${c.id}" aria-pressed="${c.id===compId}"><span class="pt" style="display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;background:${pal(c).c}"></span>${esc(label(c))}</button>`).join('');
+  $('compChips').onclick=e=>{const b=e.target.closest('[data-comp]'); if(!b)return; compId=+b.dataset.comp; compRender();};
+  const I=custoInfo(byId(compId)), tot=I.parts.reduce((s,p)=>s+p.v,0)||1;
+  $('compHint').innerHTML=I.contexto;
+  // pizza (rosca)
+  let s='', a0=-Math.PI/2; const cx=120,cy=120,R=108,r=64;
+  I.parts.filter(p=>p.v>0).forEach(p=>{const a1=a0+p.v/tot*Math.PI*2, big=(a1-a0)>Math.PI?1:0;
+    const P=(rad,ang)=>[cx+rad*Math.cos(ang),cy+rad*Math.sin(ang)], [x0,y0]=P(R,a0),[x1,y1]=P(R,a1),[x2,y2]=P(r,a1),[x3,y3]=P(r,a0);
+    s+=(p.v/tot>0.9999)?`<circle cx="${cx}" cy="${cy}" r="${(R+r)/2}" fill="none" stroke="${CORES_CUSTO[p.k].c}" stroke-width="${R-r}"/>`
+      :`<path d="M${x0},${y0} A${R},${R} 0 ${big} 1 ${x1},${y1} L${x2},${y2} A${r},${r} 0 ${big} 0 ${x3},${y3} Z" fill="${CORES_CUSTO[p.k].c}" stroke="var(--surface)" stroke-width="2"><title>${p.l}: ${money(p.v)} (${pct(p.v/tot,0)})</title></path>`;
+    a0=a1;});
+  s+=`<text x="${cx}" y="${cy-6}" text-anchor="middle" font-size="12" font-weight="700" fill="var(--muted)">Custo total</text><text x="${cx}" y="${cy+16}" text-anchor="middle" font-size="19" font-weight="800" fill="var(--ink)">${money(tot)}</text><text x="${cx}" y="${cy+33}" text-anchor="middle" font-size="11" fill="var(--faint)">por cabeça</text>`;
+  $('pizza').innerHTML=s;
+  $('pizzaLeg').innerHTML=I.parts.map(p=>`<div class="cl-i"><i style="--c:${CORES_CUSTO[p.k].c}"></i><b>${p.l}</b><span>${money(p.v)} · ${pct(p.v/tot,0)}</span>${p.d?`<small>${p.d}</small>`:''}</div>`).join('');
+  // cards
+  const card=(t,v,d,cls='')=>`<div class="cc ${cls}"><span>${t}</span><b>${v}</b><small>${d}</small></div>`;
+  $('compCards').innerHTML=
+     card('Lucro na produção',smoney(I.lucroProd),`${N2.format(I.arrProd)} @ produzidas × ${money(I.preco)} − custo produtivo de ${money(I.cprod)}`,I.lucroProd>=0?'pos':'neg')
+    +card(I.ag>0?'Ágio pago na compra':I.ag<0?'Deságio ganho na compra':'Sem ágio na compra',I.ag>0?'−'+money(I.ag):I.ag<0?'+'+money(-I.ag):money(0),`${N2.format(I.arrEnt)} @ de entrada × ${money(Math.abs(I.agArr),2)} de ${I.ag>=0?'ágio':'deságio'} por @`,I.ag>0?'neg':I.ag<0?'pos':'')
+    +card('= Resultado por cabeça',smoney(I.res),'lucro na produção − ágio (ou + deságio)',I.res>=0?'pos':'neg')
+    +card('Custo da @ produzida',money(I.cprod/(I.arrProd||1),2),`contra ${money(I.preco)}/@ de venda: ${I.cprod/(I.arrProd||1)<=I.preco?'a produção se paga':'a produção não se paga'}`,I.cprod/(I.arrProd||1)<=I.preco?'pos':'neg');
+  // insight
+  const maior=I.parts.filter(p=>['pasto','sup','conf','out'].includes(p.k)).sort((a,b)=>b.v-a.v)[0];
+  let ins;
+  if(I.lucroProd>0&&I.ag>0&&I.res<0) ins=`A produção dá lucro de <strong>${money(I.lucroProd)}</strong> por cabeça, mas o ágio de <strong>${money(I.ag)}</strong> consome tudo e ainda deixa prejuízo. Aqui, o problema não está na fazenda: está no preço da compra.`;
+  else if(I.lucroProd>0&&I.ag>0) ins=`O ágio consome <strong>${pct(I.ag/I.lucroProd,0)}</strong> do lucro que a produção gera. Cada R$ 10 a menos por @ na compra devolve ${money(10*I.arrEnt)} por cabeça ao resultado.`;
+  else if(I.lucroProd>0&&I.ag<0) ins=`Além do lucro de ${money(I.lucroProd)} na produção, a compra com deságio soma <strong>${money(-I.ag)}</strong> por cabeça ao resultado.`;
+  else if(I.lucroProd<=0) ins=`A produção não se paga: cada @ produzida custa <strong>${money(I.cprod/(I.arrProd||1),2)}</strong>, acima dos ${money(I.preco)} de venda. ${maior?`O maior item do custo produtivo é <strong>${maior.l.toLowerCase()}</strong> (${pct(maior.v/I.cprod,0)}).`:''}`;
+  else ins=`A produção dá lucro de ${money(I.lucroProd)} por cabeça.`;
+  if(maior&&I.lucroProd>0) ins+=` No custo produtivo, o maior item é <strong>${maior.l.toLowerCase()}</strong>, com ${pct(maior.v/I.cprod,0)}.`;
+  $('compInsight').innerHTML=ins;
+  // comparação (100% do custo de cada estratégia)
+  const ks=[...new Set(A.flatMap(c=>custoInfo(c).parts.map(p=>p.k)))], nomes={};
+  let b='';
+  A.forEach(c=>{const J=custoInfo(c), T=J.parts.reduce((x,p)=>x+p.v,0)||1; J.parts.forEach(p=>nomes[p.k]=p.l);
+    b+=`<div class="cb-row"><b title="${esc(label(c))}">${esc(label(c))}</b><div class="cb-bar">`+J.parts.filter(p=>p.v>0).map(p=>`<i style="width:${p.v/T*100}%;--c:${CORES_CUSTO[p.k].c};--t:${CORES_CUSTO[p.k].t}" title="${p.l}: ${money(p.v)} (${pct(p.v/T,0)})">${p.v/T>=0.08?`<em>${pct(p.v/T,0)}</em>`:''}</i>`).join('')+`</div><span>${money(T)}/cab</span></div>`;});
+  b+='<div class="comp-bars-leg">'+ks.map(k=>`<span><i style="--c:${CORES_CUSTO[k].c}"></i>${nomes[k]}</span>`).join('')+'</div>';
+  $('compBars').innerHTML=b;
+}
 function render(){
   agioRender();
   const g=S.gen, A=ATIVOS(), n=A.length, names=A.map(label), R={};
@@ -955,7 +1061,7 @@ function render(){
     d+=`<tr class="${key?'key':''}"><td>${l}</td>`+A.map(c=>{const x=R[c.id]; return x[k]==null?`<td class="num">${'<span class="na">não usa pasto</span>'}</td>`:`<td class="num ${x[k]<0?'neg':''}">${f(x[k])}</td>`;}).join('')+`<td style="color:var(--faint);font-size:12px">${u}</td></tr>`;
   });
   $('detail').innerHTML=d+'</tbody>';
-  contasRender(A,R); camRender();
+  contasRender(A,R); camRender(); compRender();
   if(!$('sens')) return; // sensibilidade retirada (03/12): a análise fica no ponto de equilíbrio e nas contas
   if(!A.some(c=>c.id===sId)){ sId=A[A.length-1].id; buildSelect(); }
   const s=byId(sId), base=model(g,s).rha;
