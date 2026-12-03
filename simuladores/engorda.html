@@ -405,18 +405,7 @@ select.cu{width:100%;min-width:0}
       <div class="tbl-scroll"><table id="detail"></table></div>
     </section>
 
-    <section class="card" aria-labelledby="h-sens">
-      <h2 id="h-sens">Sensibilidade</h2>
-      <div class="sens-head">
-        <label for="sSel" style="font-weight:700">Estratégia</label>
-        <select id="sSel"></select>
-        <span class="hint" style="margin:0">Resultado por hectare quando uma premissa muda.</span>
-      </div>
-      <div class="tbl-scroll"><table id="sens"></table></div>
-      <h3 style="margin-top:26px">Mapa de resultado por hectare</h3>
-      <p class="hint">Preço do boi gordo × GMD, mantendo as demais premissas da estratégia escolhida.</p>
-      <div class="tbl-scroll"><table class="heat" id="heat"></table></div>
-    </section>
+
   </div>
 
   <section class="print-cta">
@@ -529,7 +518,7 @@ function model(g,s,o={}){
   const cpas=pastoCab(Cp,g.Cu,lot,dias), ccoc=cco*pr*dias, cout=ou*dias, cprod=cpas+ccoc+cout;
   const rep=g.Pi/30*g.Pb, dtot=rep+cprod, rec=abate*Gd, rcab=rec-dtot; // a reposição é paga na entrada: não muda se o boi gordo variar depois
   const rha=rcab*lot, rper=dtot?rcab/dtot:0;
-  return {gmd,dias,abate,prod,gcar:dias?prod*15/dias:0,cpa,cco,pcoc:cco/(cco+cpa||1),lot,arha:lot*prod,cpar:prod?cco*dias/prod:0,
+  return {gmd,dias,abate,prod,gcar:dias?prod*15/dias:0,cpa,cco,pcoc:cco/(cco+cpa||1),lot,uaha:lot*Pm/450,arha:lot*prod,cpar:prod?cco*dias/prod:0,
     cpas,ccoc,cout,cprod,carp:prod?cprod/prod:0,rep,dtot,cfin:abate?dtot/abate:0,rec,rcab,rarr:abate?rcab/abate:0,rha,rhad:dias?rha/dias:0,
     cap:dtot*lot,rper,rmes:dias?rper/(dias/g.Dm):0};
 }
@@ -538,18 +527,17 @@ const METRICS=[
   ['rarr','Resultado/@',v=>money(v,2),1,'Resultado por @ vendida: preço do boi gordo − custo por @.'],
   ['rcab','Resultado/cab',v=>money(v),1,'Resultado por cabeça no período.'],
   ['rha','Resultado/ha',v=>money(v),1,'Resultado por hectare no período (resultado por cabeça × lotação).'],
-  ['rhad','Resultado/ha/dia',v=>money(v,2),1,'Resultado por hectare dividido pelos dias de engorda: compara estratégias com durações diferentes.'],
   ['rmes','Retorno/mês',v=>pct(v,2),1,'Retorno simples ao mês sobre o desembolso total.'],
 ];
 const DETAIL=[
   ['§','Desempenho'],['gmd','GMD','kg/dia',v=>N2.format(v)],['dias','Dias de engorda','dias',v=>R0.format(v)],
   ['abate','Peso de abate','@/cab',v=>N2.format(v)],['prod','Arrobas produzidas','@/cab',v=>N2.format(v)],['gcar','Ganho de carcaça','kg/dia',v=>N2.format(v)],
   ['§','Pasto e lotação'],['cpa','Consumo de pasto','kg MS/dia',v=>N2.format(v)],['cco','Consumo de cocho','kg/dia',v=>N2.format(v)],
-  ['pcoc','Cocho na dieta','%',v=>pct(v)],['lot','Lotação','cab/ha',v=>N2.format(v)],['arha','Produção por hectare','@/ha',v=>N1.format(v),1],['cpar','Cocho por @ produzida','kg/@',v=>N1.format(v)],
+  ['pcoc','Cocho na dieta','%',v=>pct(v)],['lot','Lotação','cab/ha',v=>N2.format(v)],['uaha','Lotação em UA (1 UA = 450 kg, peso médio)','UA/ha',v=>N2.format(v)],['arha','Produção por hectare','@/ha',v=>N1.format(v),1],['cpar','Cocho por @ produzida','kg/@',v=>N1.format(v)],
   ['§','Custos por cabeça'],['cpas','Custo do pasto','R$',v=>money(v)],['ccoc','Suplemento/ração','R$',v=>money(v)],['cout','Outros custos','R$',v=>money(v)],
   ['carp','Custo da @ produzida','R$/@',v=>money(v),1],['rep','Reposição','R$',v=>money(v)],['dtot','Desembolso total','R$',v=>money(v)],['cfin','Preço de equilíbrio do gordo','R$/@',v=>money(v,2)],
   ['§','Resultado'],['rcab','Resultado por cabeça','R$',v=>money(v),1],['rarr','Resultado por @ vendida','R$/@',v=>money(v,2)],
-  ['rha','Resultado por hectare','R$/ha',v=>money(v),1],['rhad','Resultado por hectare por dia','R$/ha/dia',v=>money(v,2),1],
+  ['rha','Resultado por hectare','R$/ha',v=>money(v),1],
   ['§','Tempo e capital'],['cap','Capital empatado','R$/ha',v=>money(v)],['rper','Retorno no período','%',v=>pct(v)],['rmes','Retorno simples ao mês','%',v=>pct(v,2),1],
 ];
 
@@ -653,10 +641,10 @@ function buildChips(){
   $('chips').innerHTML=METRICS.map(([k,l])=>`<button type="button" class="chip" data-m="${k}" aria-pressed="${k===metric}">${l}</button>`).join('');
   $('chips').onclick=e=>{const b=e.target.closest('.chip'); if(!b)return; metric=b.dataset.m; buildChips(); render();};
 }
-function buildSelect(){
+function buildSelect(){ if(!$('sSel')) return;
   $('sSel').innerHTML=ATIVOS().map(c=>`<option value="${c.id}" ${c.id===sId?'selected':''}>${esc(label(c))}</option>`).join('');
 }
-$('sSel').addEventListener('change',e=>{sId=+e.target.value; render();});
+if($('sSel')) $('sSel').addEventListener('change',e=>{sId=+e.target.value; render();});
 function ranks(vals,dir){const s=vals.map((v,i)=>[v,i]).sort((a,b)=>dir>0?b[0]-a[0]:a[0]-b[0]); const r=[]; s.forEach(([,i],k)=>r[i]=k+1); return r;}
 
 // Barras em pé com poucos cenários no computador; deitadas com muitos; no celular, nome em cima da barra
@@ -761,7 +749,7 @@ function render(){
   S.cen.forEach(c=>{R[c.id]=model(g,c);});
   const M=METRICS.find(m=>m[0]===metric), vals=A.map(c=>R[c.id][metric]), r=ranks(vals,M[3]), bk=r.indexOf(1);
   $('vBig').textContent=M[2](vals[bk]); $('vWho').textContent=names[bk]; $('vLab').textContent=n>1?'Melhor':'Cenário'; $('vHint').textContent=M[4];
-  desempenho(A,R,[['dias','Dias de engorda','dias',v=>R0.format(v)],['abate','Peso de abate','@/cab',v=>N2.format(v)],['prod','Arrobas produzidas','@/cab',v=>N2.format(v)],['lot','Lotação','cab/ha',v=>N2.format(v)],['arha','Produção por hectare','@/ha',v=>N1.format(v)]]);
+  desempenho(A,R,[['dias','Dias de engorda','dias',v=>R0.format(v)],['abate','Peso de abate','@/cab',v=>N2.format(v)],['prod','Arrobas produzidas','@/cab',v=>N2.format(v)],['lot','Lotação','cab/ha',v=>N2.format(v)],['uaha','Lotação em UA','UA/ha · 1 UA = 450 kg',v=>N2.format(v)],['arha','Produção por hectare','@/ha',v=>N1.format(v)]]);
   $('desHint').textContent=`Todos entram com ${R0.format(g.Pi)} kg e saem com ${R0.format(g.Ps)} kg. O que muda é quantos dias cada estratégia leva para chegar lá.`;
   chart(vals,M[2],M[3],names);
   let h='<thead><tr><th>Unidade</th>'+names.map(x=>`<th>${esc(x)}</th>`).join('')+'<th>Melhor</th></tr></thead><tbody>';
@@ -780,6 +768,7 @@ function render(){
     d+=`<tr class="${key?'key':''}"><td>${l}</td>`+A.map(c=>{const x=R[c.id]; return `<td class="num ${x[k]<0?'neg':''}">${f(x[k])}</td>`;}).join('')+`<td style="color:var(--faint);font-size:12px">${u}</td></tr>`;
   });
   $('detail').innerHTML=d+'</tbody>';
+  if(!$('sens')) return; // sensibilidade retirada (03/12): a análise fica no ponto de equilíbrio e nas contas
   if(!A.some(c=>c.id===sId)){ sId=A[A.length-1].id; buildSelect(); }
   const s=byId(sId), base=model(g,s).rha;
   const SC=[['Base','',null,null,{}],

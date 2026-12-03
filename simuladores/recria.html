@@ -514,24 +514,7 @@ select.cu{width:100%;min-width:0}
       <div class="tbl-scroll"><table id="detail"></table></div>
     </section>
 
-    <section class="card" aria-labelledby="h-sens">
-      <h2 id="h-sens">Sensibilidade</h2>
-      <div class="sens-head">
-        <label for="sSel" style="font-weight:700">Estratégia</label>
-        <select id="sSel"></select>
-        <span class="hint" style="margin:0"><span id="sensDesc">Vantagem sobre a referência no ciclo (R$/cab)</span> quando uma premissa muda para menos e para mais.</span>
-      </div>
-      <p class="aviso-sm" id="sensMsg" hidden></p>
-      <div id="sensBody">
-      <svg id="torn" viewBox="0 0 1000 360" width="100%" style="display:block" role="img" aria-label="Sensibilidade da vantagem sobre a referência"></svg>
-      <div class="tbl-scroll" style="margin-top:22px"><table id="sens" class="adj"></table></div>
-      <div class="sens-heat" style="margin-top:30px">
-          <h3>Diária do confinamento × preço do suplemento</h3>
-          <p class="hint">Vantagem sobre a referência (R$/cab). O quadrinho com contorno é o valor da sua simulação.</p>
-          <div class="tbl-scroll"><table class="heat cam sens-mx" id="heat1"></table></div>
-      </div>
-      </div>
-    </section>
+
   </div>
 
   <section class="print-cta">
@@ -656,7 +639,7 @@ function model(gen,conf,s,o={}){
   const carc=ps>=Pa?ps*(conf.Rc/100)/15:conf.Ca; // já no peso de abate: vende a carcaça que ele tem
   const rcab=carc*Gd-dtot;
   return {gmd,ps,pm,prod,cpa,csu,lot,arha,cpas,csup,cout,cprod,carp:prod?cprod/prod:0,rep,drec,rrec,rrha:rrec*lot,arv:ps/30,rarm:ps?rrec/(ps/30):0,cmag:ps?drec/(ps/30):0,
-    Pa,dc,ccf,dtot,carc,cfin:carc?dtot/carc:0,rcab,rha:rcab*lot,rarr:carc?rcab/carc:0,dr:Dr,uaha:lot*pm/450,dcic:Dr+dc,cap:dtot*lot,Vk:Gc>0?Di/Gc:0};
+    Pa,dc,ccf,dtot,carc,cfin:carc?dtot/carc:0,rcab,rha:rcab*lot,rarr:carc?rcab/carc:0,dr:Dr,uaha:lot*pm/450,rmm:(drec>0&&Dr>0)?(rrec/drec)/(Dr/30):0,rmc:(dtot>0&&Dr+dc>0)?(rcab/dtot)/((Dr+dc)/30):0,dcic:Dr+dc,cap:dtot*lot,Vk:Gc>0?Di/Gc:0};
 }
 function vs(a,b,gen,sa){ // cenário a: cocho sobre a própria base; ciclo contra a referência b
   const gb=sa.gb, da=(a.csup+a.cout)-(b.csup+b.cout), dg=a.gmd-gb, dkg=dg*a.dr, vk=kgMode==='magro'?gen.Pg/30:a.Vk, ckg=dkg>0?da/dkg:0, bc=ckg>0?vk/ckg:0, gpg=(vk&&a.dr)?da/(vk*a.dr):0;
@@ -674,11 +657,13 @@ const MET={
   term:[['cfin','Custo/@',v=>money(v,2),-1,'Custo por @ do boi gordo vendido, com reposição, recria e confinamento. Menor é melhor.',v=>smoney(v,2)],
     ['rarr','Resultado/@',v=>money(v,2),1,'Resultado por @ do boi gordo vendido: preço do boi gordo − custo por @.',v=>smoney(v,2)],
     ['rcab','Resultado/cab',v=>money(v),1,'Resultado do ciclo completo (recria + confinamento), por cabeça.',v=>smoney(v)],
-    ['rha','Resultado/ha',v=>money(v),1,'Resultado do ciclo completo, por hectare de recria (resultado por cabeça × lotação).',v=>smoney(v)]],
+    ['rha','Resultado/ha',v=>money(v),1,'Resultado do ciclo completo, por hectare de recria (resultado por cabeça × lotação).',v=>smoney(v)],
+    ['rmc','Retorno/mês',v=>pct(v,2),1,'Retorno simples ao mês sobre o desembolso do ciclo (reposição + recria + confinamento), pelos dias de recria + confinamento.',v=>(v>=0?'+':'−')+N2.format(Math.abs(v*100))+' p.p.']],
   magro:[['cmag','Custo/@',v=>money(v,2),-1,'Custo por @ do garrote magro vendido, com reposição e recria. Menor é melhor.',v=>smoney(v,2)],
     ['rarm','Resultado/@',v=>money(v,2),1,'Resultado por @ do garrote magro vendido: preço do magro − custo por @.',v=>smoney(v,2)],
     ['rrec','Resultado/cab',v=>money(v),1,'Resultado vendendo o garrote magro ao fim da recria, por cabeça.',v=>smoney(v)],
-    ['rrha','Resultado/ha',v=>money(v),1,'Resultado vendendo o magro, por hectare de recria (resultado por cabeça × lotação).',v=>smoney(v)]]
+    ['rrha','Resultado/ha',v=>money(v),1,'Resultado vendendo o magro, por hectare de recria (resultado por cabeça × lotação).',v=>smoney(v)],
+    ['rmm','Retorno/mês',v=>pct(v,2),1,'Retorno simples ao mês sobre o desembolso da recria (reposição + custos), pelos dias de recria.',v=>(v>=0?'+':'−')+N2.format(Math.abs(v*100))+' p.p.']]
 };
 const metricas=()=>MET[comConf()?saida:'magro'];
 const DETAIL=[
@@ -686,9 +671,9 @@ const DETAIL=[
   ['§','Pasto e lotação'],['cpa','Consumo de pasto','kg MS/dia',v=>N2.format(v)],['csu','Consumo de suplemento','kg/dia',v=>N2.format(v)],['lot','Lotação','cab/ha',v=>N2.format(v),1],['uaha','Lotação em UA (1 UA = 450 kg, peso médio)','UA/ha',v=>N2.format(v),1],['arha','Produção por hectare','@/ha',v=>N1.format(v)],
   ['§','Custos na recria (por cabeça)'],['cpas','Custo do pasto','R$',v=>money(v,2)],['csup','Suplemento','R$',v=>money(v,2)],['cout','Outros custos','R$',v=>money(v,2)],
   ['cprod','Gasto total na recria','R$',v=>money(v,2),1],['carp','Custo da @ produzida','R$/@',v=>money(v,2)],['rep','Reposição (bezerro)','R$',v=>money(v)],
-  ['§','Se vender o garrote ao fim da recria'],['rrec','Resultado da recria','R$/cab',v=>money(v),1],['rrha','Resultado da recria por hectare','R$/ha',v=>money(v)],
+  ['§','Se vender o garrote ao fim da recria'],['rrec','Resultado da recria','R$/cab',v=>money(v),1],['rrha','Resultado da recria por hectare','R$/ha',v=>money(v)],['rmm','Retorno simples ao mês (recria)','%',v=>pct(v,2)],
   ['§','Ciclo completo: recria + confinamento'],['dc','Dias de confinamento','dias',v=>R0.format(v)],['ccf','Custo do confinamento','R$',v=>money(v)],['dtot','Desembolso total','R$',v=>money(v)],
-  ['cfin','Custo da @ no ciclo','R$/@',v=>money(v,2)],['rcab','Resultado do ciclo por cabeça','R$',v=>money(v),1],['rha','Resultado do ciclo por hectare','R$/ha',v=>money(v),1],
+  ['cfin','Custo da @ no ciclo','R$/@',v=>money(v,2)],['rcab','Resultado do ciclo por cabeça','R$',v=>money(v),1],['rha','Resultado do ciclo por hectare','R$/ha',v=>money(v),1],['rmc','Retorno simples ao mês (ciclo)','%',v=>pct(v,2)],
   ['dcic','Duração do ciclo','dias',v=>R0.format(v)],['cap','Capital empatado por hectare','R$/ha',v=>money(v)],
 ];
 const $=id=>document.getElementById(id);
@@ -797,8 +782,8 @@ function buildChips(){
   $('chips').innerHTML=metricas().map(([,l],i)=>`<button type="button" class="chip" data-m="${i}" aria-pressed="${i===mi}">${l}</button>`).join('');
   $('chips').onclick=e=>{const b=e.target.closest('.chip'); if(!b)return; mi=+b.dataset.m; buildChips(); render();};
 }
-function buildSelect(){ $('sSel').innerHTML=ATIVOS().filter(c=>!isRef(c)).map(c=>`<option value="${c.id}" ${c.id===sId?'selected':''}>${esc(label(c))}</option>`).join(''); }
-$('sSel').addEventListener('change',e=>{sId=+e.target.value; render();});
+function buildSelect(){ if(!$('sSel')) return; $('sSel').innerHTML=ATIVOS().filter(c=>!isRef(c)).map(c=>`<option value="${c.id}" ${c.id===sId?'selected':''}>${esc(label(c))}</option>`).join(''); }
+if($('sSel')) $('sSel').addEventListener('change',e=>{sId=+e.target.value; render();});
 function ranks(vals,dir){const s=vals.map((v,i)=>[v,i]).sort((a,b)=>dir>0?b[0]-a[0]:a[0]-b[0]); const r=[]; s.forEach(([,i],k)=>r[i]=k+1); return r;}
 
 // Barras em pé com poucos cenários no computador; deitadas com muitos; no celular, nome em cima da barra
@@ -1043,6 +1028,7 @@ function render(){
     const [k,l,u,f,key]=row; d+=`<tr class="${key?'key':''}"><td>${l}</td>`+A.map(c=>{const x=R[c.id]; return `<td class="num ${x[k]<0?'neg':''}">${f(x[k])}</td>`;}).join('')+`<td style="color:var(--faint);font-size:12px">${u}</td></tr>`;});
   $('detail').innerHTML=d+'</tbody>';
   camRender();
+  if(!$('sens')) return; // sensibilidade retirada (03/12): a análise fica no ponto de equilíbrio e nas contas
   // sensibilidade (vantagem sobre a referência)
   $('sensMsg').hidden=okSM; $('sensMsg').innerHTML=okSM?'':msgSM; $('sensBody').style.display=okSM?'':'none'; $('sSel').disabled=!okSM;
   if(!okSM) return;
