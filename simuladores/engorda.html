@@ -29,6 +29,9 @@ select.adj-sel:focus-visible{outline:3px solid var(--lime);outline-offset:1px}
   #sens td:nth-child(6)::before{content:'Variação';display:block;font:700 11px var(--f-body);color:var(--muted)}
   #sens tr.key td:empty{display:none}
 }
+
+/* ---- Referência, contas e caminhos (vindos da Recria) ---- */
+#contas td .ru{display:block;font-weight:400}
 </style>
 <title>Simulador de Engorda</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -94,7 +97,7 @@ tr.key td.num{font-weight:600;color:var(--ink)}
 .verdict>span:nth-child(2){flex:1 1 0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} /* nome longo não quebra a linha */
 #vDif{flex:none}
 @media (max-width:700px){.verdict{flex-wrap:wrap}#vDif{flex-basis:100%;min-height:28px}}
-#vHint{min-height:2.9em} /* reserva espaço: o gráfico não pula quando o texto muda */
+#vHint{min-height:4.35em} /* reserva espaço: o gráfico não pula quando o texto muda */
 @media (max-width:700px){#vHint{min-height:5.8em}}
 svg text{font-family:var(--f-body)}
 .rank{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;font-weight:800;font-size:12px;background:var(--bg);color:var(--muted)}
@@ -332,6 +335,44 @@ select.cu{width:auto;min-width:130px;-webkit-appearance:none;appearance:none;pad
 .cp-row{grid-template-columns:1fr 1fr;gap:10px 14px}
 select.cu{width:100%;min-width:0}
 #refSel,select.cu,#sSel{background-color:var(--surface);color:var(--ink);border:1px solid var(--line)} /* escolhas em branco; amarelo fica só para números digitados */
+
+.dif{display:inline-block;font-size:14px;font-weight:800;padding:3px 10px;border-radius:7px;background:var(--surface);border:1px solid var(--line);color:var(--ink)}
+.heat td{font-family:var(--f-num);font-size:13px;text-align:center;color:var(--ink)}
+.cam td{font-family:var(--f-body);font-weight:800;font-size:13px;line-height:1.2;padding:8px 6px}.cam td small{display:block;font-weight:600;font-size:11px;opacity:.85}
+.heat td.base{outline:2px solid var(--ink);outline-offset:-2px;font-weight:600}
+.cam{border-collapse:separate;border-spacing:4px;margin-inline:-4px}
+.cam th,.cam td{border-bottom:0}
+.cam td{border-radius:8px;padding:10px 6px}
+.cam thead th{text-transform:none;letter-spacing:0;font-size:13px;color:var(--ink);text-align:center;padding:4px 6px}
+.cam thead th.cam-mg{font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--line);padding-bottom:6px}
+.cam thead th.cam-mg small{text-transform:none;letter-spacing:0;font-weight:600}
+.cam thead th.cur{color:var(--brand)}
+.cam thead th.cur small{display:block;font-size:10.5px;font-weight:700;color:var(--muted)}
+.heat.cam th.cam-cs,.heat.cam tbody td:first-child{text-align:left;width:150px;min-width:120px}
+.heat.cam thead tr+tr th:first-child{text-align:center}
+.cam thead th.cam-cs{vertical-align:bottom;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding-bottom:8px}
+.cam tbody td:first-child{background:var(--surface);color:var(--ink);font-family:var(--f-body);font-weight:800;font-size:14px}
+.cam tbody td:first-child small{display:block;font-weight:600;font-size:11px;color:var(--faint);opacity:1}
+.leg{display:flex;flex-wrap:wrap;gap:6px 18px;margin:0 0 10px;font-size:13px;font-weight:700;color:var(--ink)}
+.leg-i{display:inline-flex;align-items:center;gap:7px}
+.leg-i i{width:12px;height:12px;border-radius:50%;background:var(--c);flex:none}
+.leg-i.ref i{width:20px;height:0;border-radius:0;background:none;border-top:3px dashed var(--c)}
+.leg-i small{font-weight:600;color:var(--muted)}
+.cam-sep{display:block}
+.cam{table-layout:fixed;width:100%;min-width:620px}
+.cam tbody td{height:54px}
+.cam td b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:800}
+.cam-baixo{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:36px;align-items:start}
+@media (max-width:900px){.cam-baixo{grid-template-columns:minmax(0,1fr);gap:24px}}
+.teto-i{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 10px;align-items:start;padding:12px 14px;border:1px solid var(--line);border-radius:12px;margin-bottom:8px}
+.teto-i i{width:12px;height:12px;border-radius:50%;background:var(--c);margin-top:4px}
+.teto-i b{font-size:14px}
+.teto-i span{grid-column:2;font-size:13px;color:var(--muted)}
+.teto-i strong{font-family:var(--f-num);font-size:16px;color:var(--ink)}
+.refmark{align-self:flex-start;font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--lime-ink);background:var(--pale);border:1px solid var(--lime-ink);border-radius:999px;padding:1px 7px}
+.ref-dica{flex-basis:100%;font-size:12px;font-weight:500;color:var(--muted)}
+#refBox:not(:empty){display:flex}
+#refBox select{-webkit-appearance:none;appearance:none;padding-right:40px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%233f7a0c' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;background-size:15px 15px}
 </style>
 </head><body>
 <div class="print-head" aria-hidden="true">
@@ -371,6 +412,7 @@ select.cu{width:100%;min-width:0}
       <h2 style="margin-top:22px">Estratégias</h2>
       <div class="pick" id="pick" role="group" aria-label="Estratégias e cenários"></div>
       <p class="pick-info" id="pickInfo" aria-live="polite"></p>
+      <div id="refBox"></div>
       
       <p class="hint">Cada cenário é uma coluna: escreva o nome da estratégia e preencha os números. Para testar a mesma estratégia de jeitos diferentes, use um cenário para cada (ex.: “RIP fornecedor X” e “RIP fornecedor Y”). Consumos em % do peso vivo médio. 0,02% de sal mineral equivale a 0,1 kg/dia.</p>
       <div class="tbl-scroll" id="stratWrap"><table class="strat" id="strat"></table></div>
@@ -386,7 +428,7 @@ select.cu{width:100%;min-width:0}
     <section class="card" aria-labelledby="h-res">
       <h2 id="h-res">Resultado</h2>
       <div class="chips" id="chips" role="group" aria-label="Unidade de resultado"></div>
-      <div class="verdict"><span class="big" id="vBig"></span><span><span id="vLab">Melhor</span>: <span class="who" id="vWho"></span></span></div>
+      <div class="verdict"><span class="big" id="vBig"></span><span><span id="vLab">Melhor</span>: <span class="who" id="vWho"></span></span><span id="vDif"></span></div>
       <p class="hint" id="vHint"></p>
       <svg id="chart" viewBox="0 0 640 300" width="100%" role="img" aria-label="Gráfico de barras por estratégia"></svg>
       <div class="tbl-scroll" style="margin-top:18px"><table class="rank-tbl" id="rank"></table></div>
@@ -400,6 +442,38 @@ select.cu{width:100%;min-width:0}
   </div>
 
   <div class="stack">
+    <section class="card" aria-labelledby="h-contas">
+      <h2 id="h-contas">As contas da estratégia</h2>
+      <p class="hint" id="contasHint"></p>
+      <div class="tbl-scroll"><table id="contas"></table></div>
+      <div style="max-width:720px;margin-top:26px" id="riskBox">
+        <h3>Risco: GMD esperado × GMD que paga</h3>
+        <p class="hint">GMD mínimo para a estratégia empatar com a referência no resultado por cabeça. Folga = quanto o GMD pode cair antes de a estratégia deixar de se pagar.</p>
+        <svg id="risk" viewBox="0 0 560 250" width="100%" role="img" aria-label="GMD esperado e GMD que paga, por estratégia"></svg>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="h-cam">
+      <h2 id="h-cam">Caminhos: custo do cocho × preço do boi gordo</h2>
+      <p class="hint">Cada quadrinho mostra a estratégia com o maior resultado e quanto ela deixa a mais que a 2ª colocada. O custo do cocho varia em todas as estratégias, menos na referência. O quadrinho com contorno é o valor da sua simulação.</p>
+      <div class="chips" id="camChips" role="group" aria-label="Unidade do mapa"></div>
+      <div class="tbl-scroll"><table class="heat cam" id="cam"></table></div>
+      <div class="cam-sep"></div>
+      <div class="cam-baixo">
+        <div>
+          <h3>Resultado conforme o custo do cocho</h3>
+          <p class="hint" id="camHint"></p>
+          <div class="leg" id="camLeg"></div>
+          <svg id="camLine" viewBox="0 0 600 340" width="100%" style="display:block" role="img" aria-label="Resultado por estratégia conforme o custo do cocho"></svg>
+        </div>
+        <div class="teto">
+          <h3>Até quanto vale pagar no cocho</h3>
+          <p class="hint" id="tetoHint"></p>
+          <div id="teto"></div>
+        </div>
+      </div>
+    </section>
+
     <section class="card" aria-labelledby="h-det">
       <h2 id="h-det">Cálculo completo</h2>
       <div class="tbl-scroll"><table id="detail"></table></div>
@@ -461,7 +535,8 @@ function carregar(){ // sempre abre uma simulação em branco
   return clone(DEF);
 }
 let S=carregar();
-let metric='rcab', sId=0, tabId=0, camUnit='rrec', kgMode='magro';
+let metric='rcab', sId=0, tabId=0, camUnit='rcab';
+const FAC=[-30,-20,-10,0,10,20];
 
 const byId=id=>S.cen.find(c=>c.id===id);
 const ATIVOS=()=>S.cen.slice(0,S.n);
@@ -507,6 +582,7 @@ normalizar();
 
 const nf=(d)=>new Intl.NumberFormat('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
 const R0=nf(0),R2=nf(2),N1=nf(1),N2=nf(2);
+const smoney=(v,d=0)=>(v>0?'+':v<0?'−':'')+'R$ '+(d?R2:R0).format(Math.abs(v));
 const money=(v,d=0)=>(v<0?'−':'')+'R$ '+(d?R2:R0).format(Math.abs(v));
 const pct=(v,d=1)=>nf(d).format(v*100)+'%';
 
@@ -523,11 +599,11 @@ function model(g,s,o={}){
     cap:dtot*lot,rper,rmes:dias?rper/(dias/g.Dm):0};
 }
 const METRICS=[
-  ['cfin','Custo/@',v=>money(v,2),-1,'Custo por @ vendida, com reposição. Menor é melhor.'],
-  ['rarr','Resultado/@',v=>money(v,2),1,'Resultado por @ vendida: preço do boi gordo − custo por @.'],
-  ['rcab','Resultado/cab',v=>money(v),1,'Resultado por cabeça no período.'],
-  ['rha','Resultado/ha',v=>money(v),1,'Resultado por hectare no período (resultado por cabeça × lotação).'],
-  ['rmes','Retorno/mês',v=>pct(v,2),1,'Retorno simples ao mês sobre o desembolso total.'],
+  ['cfin','Custo/@',v=>money(v,2),-1,'Custo por @ vendida, com reposição. Menor é melhor.',v=>smoney(v,2)],
+  ['rarr','Resultado/@',v=>money(v,2),1,'Resultado por @ vendida: preço do boi gordo − custo por @.',v=>smoney(v,2)],
+  ['rcab','Resultado/cab',v=>money(v),1,'Resultado por cabeça no período.',v=>smoney(v)],
+  ['rha','Resultado/ha',v=>money(v),1,'Resultado por hectare no período (resultado por cabeça × lotação).',v=>smoney(v)],
+  ['rmes','Retorno/mês',v=>pct(v,2),1,'Retorno simples ao mês sobre o desembolso total.',v=>(v>=0?'+':'−')+N2.format(Math.abs(v*100))+' p.p.'],
 ];
 const DETAIL=[
   ['§','Desempenho'],['gmd','GMD','kg/dia',v=>N2.format(v)],['dias','Dias de engorda','dias',v=>R0.format(v)],
@@ -556,11 +632,12 @@ function buildPick(){
 
     ;
   $('pickInfo').innerHTML=S.n?'Escreva o nome da estratégia em cada cenário (obrigatório) e ajuste os números.':'';
-  
+  const A=ATIVOS(), r=refC();
+  $('refBox').innerHTML=A.length>1?`<label for="refSel">Comparar contra:</label><select id="refSel">${A.map(c=>`<option value="${c.id}" ${r&&c.id===r.id?'selected':''}>${esc(label(c))}</option>`).join('')}<option value="0" ${r?'':'selected'}>Sem comparação</option></select><span class="ref-dica">A diferença no Resultado, as contas da estratégia e o custo fixo nos Caminhos são calculados contra esta referência.</span>`:'';
 }
 function cabecalho(c,pre){
   const p=pal(c), k=idx(c)+1;
-  return `<div class="cab">`
+  return `<div class="cab${isRef(c)?' ref':''}">${isRef(c)?'<span class="refmark">referência</span>':''}`
     +`<input type="text" class="nm nm-cor${(c.nome||'').trim()?'':' falta'}" id="${pre}n-${c.id}" data-nome="${c.id}" value="${esc(c.nome)}" placeholder="Nome da estratégia *" maxlength="24" required aria-required="true" style="--nc:${p.c};--nt:${p.t}" aria-label="Nome da estratégia ${k} (obrigatório)"></div>`;
 }
 function campo(c,k,l,st,pre){
@@ -650,14 +727,15 @@ function ranks(vals,dir){const s=vals.map((v,i)=>[v,i]).sort((a,b)=>dir>0?b[0]-a
 // Barras em pé com poucos cenários no computador; deitadas com muitos; no celular, nome em cima da barra
 // quebra o nome em até 2 linhas (por palavra), cortando com … se não couber
 function quebra(s,m){const w=s.split(/\s+/),L=[''];w.forEach(p=>{const c=L[L.length-1];if(!c)L[L.length-1]=p;else if((c+' '+p).length<=m)L[L.length-1]=c+' '+p;else L.push(p);});const o=L.slice(0,2).map(q=>q.length>m?q.slice(0,m-1)+'…':q);if(L.length>2)o[1]=(o[1].length>=m?o[1].slice(0,m-1):o[1])+'…';return o;}
-function chart(vals,fmt,dir,names){
+function chart(vals,fmt,dir,names,difs,dfmt){
   const r=ranks(vals,dir), n=vals.length, nar=estreito(), longo=Math.max(...names.map(s=>s.length));
   const cores=ATIVOS().map(c=>pal(c).c), fill=i=>cores[i]||'var(--bar)'; // barra na cor da estratégia; a melhor ganha o selo verde no nome
   const pior=i=>n>1&&r[i]===n, marca=i=>r[i]===1||pior(i), corM=i=>r[i]===1?'var(--lime-ink)':'var(--bad)';
   const selo=(x,y,w,h,i)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${h/2}" fill="var(--surface)" stroke="${corM(i)}" stroke-width="2"/>`; // melhor e pior: só contornados
+  const dTxt=i=>difs?(difs[i]===null?'referência':dfmt(difs[i])):'', dCor=i=>difs[i]===null?'var(--muted)':'var(--ink)', dBg=i=>difs[i]===null?'var(--bg)':difs[i]*dir>=0?'var(--pale)':'var(--bad-bg)';
   let s='';
   if(!nar){ // computador: sempre barras em pé, com altura fixa (só os números mudam)
-    const W=640,H=316,top=36,bot=56,left=8,right=8,slot=(W-left-right)/n,bw=Math.min(84,slot*0.62);
+    const W=640,H=346,top=76,bot=56,left=8,right=8,slot=(W-left-right)/n,bw=Math.min(84,slot*0.62);
     const max=Math.max(0,...vals),min=Math.min(0,...vals),span=(max-min)||1,ph=H-top-bot,y0=top+ph*max/span;
     $('chart').setAttribute('viewBox',`0 0 ${W} ${H}`);
     s=`<line x1="${left}" x2="${W-right}" y1="${y0}" y2="${y0}" stroke="var(--line)" stroke-width="2"/>`;
@@ -666,12 +744,13 @@ function chart(vals,fmt,dir,names){
       s+=`<rect class="bar" x="${x}" y="${y}" width="${bw}" height="${Math.max(h,1)}" rx="8" fill="${fill(i)}"/>`;
       const ly=v>=0?y-10:y+h+20;
       s+=`<text x="${x+bw/2}" y="${ly}" text-anchor="middle" font-size="15" font-weight="800" fill="${v<0?'var(--bad)':'var(--ink)'}">${fmt(v)}</text>`;
+      if(difs){ const rf=difs[i]===null, tx=dTxt(i), pw=tx.length*(rf?7:8.4)+18, py=(v>=0?ly:y0)-48; s+=`<rect x="${x+bw/2-pw/2}" y="${py}" width="${pw}" height="27" rx="7" fill="var(--surface)" stroke="var(--line)" stroke-width="1.2"/><text x="${x+bw/2}" y="${py+18.5}" text-anchor="middle" font-size="${rf?12:15}" font-weight="${rf?700:800}" fill="${dCor(i)}">${tx}</text>`; }
       const ln=quebra(names[i],Math.max(6,Math.floor(slot/8.4)-1)), lw=Math.max(...ln.map(q=>q.length))*8.4+22, y1=ln.length>1?H-31:H-14;
       if(marca(i)) s+=selo(x+bw/2-lw/2,y1-18,lw,ln.length*17+9,i);
       ln.forEach((q,k)=>{s+=`<text x="${x+bw/2}" y="${y1+k*17}" text-anchor="middle" font-size="14" font-weight="${marca(i)?800:700}" fill="${marca(i)?corM(i):'var(--muted)'}">${k?'':`<title>${esc(names[i])}</title>`}${esc(q)}</text>`;});
     });
   } else if(nar){
-    const W=360, Rv=84, rowH=46, top=4, H=top+n*rowH, chars=40;
+    const W=360, Rv=150, rowH=46, top=4, H=top+n*rowH, chars=40;
     const max=Math.max(0,...vals),min=Math.min(0,...vals),span=(max-min)||1, X=v=>(v-min)/span*(W-Rv), x0=X(0);
     $('chart').setAttribute('viewBox',`0 0 ${W} ${H}`);
     vals.forEach((v,i)=>{
@@ -679,11 +758,12 @@ function chart(vals,fmt,dir,names){
       if(marca(i)) s+=selo(1,y-1,curto(names[i],chars).length*7.8+14,19,i);
       s+=`<text x="${marca(i)?8:0}" y="${y+13}" font-size="13" font-weight="${marca(i)?800:700}" fill="${marca(i)?corM(i):'var(--muted)'}">${esc(curto(names[i],chars))}</text>`;
       s+=`<rect class="bar" x="${xa}" y="${by}" width="${w}" height="${bh}" rx="5" fill="${fill(i)}"/>`;
-      s+=`<text x="${v>=0?xa+w+6:xa-6}" y="${by+14}" text-anchor="${v>=0?'start':'end'}" font-size="13" font-weight="800" fill="${v<0?'var(--bad)':'var(--ink)'}">${fmt(v)}</text>`;
+      s+=`<text x="${v>=0?xa+w+6:xa-6}" y="${by+14}" text-anchor="${v>=0?'start':'end'}" font-size="13" font-weight="800" fill="${v<0?'var(--bad)':'var(--ink)'}">${fmt(v)}</text>`
+      if(difs) s+=`<text x="${(v>=0?xa+w+6:x0+6)+fmt(v).length*7.6+(v>=0?6:0)}" y="${by+14}" font-size="12" font-weight="800" fill="${dCor(i)}">${dTxt(i)}</text>`;
     });
     if(min<0) s+=`<line x1="${x0}" x2="${x0}" y1="0" y2="${H}" stroke="var(--line)" stroke-width="2"/>`;
   } else {
-    const W=640, L=210, Rv=110, rowH=40, top=8, H=top+n*rowH+4, chars=28;
+    const W=640, L=210, Rv=difs?200:110, rowH=40, top=8, H=top+n*rowH+4, chars=28;
     const max=Math.max(0,...vals),min=Math.min(0,...vals),span=(max-min)||1, X=v=>L+(v-min)/span*(W-L-Rv), x0=X(0);
     $('chart').setAttribute('viewBox',`0 0 ${W} ${H}`);
     s=`<line x1="${x0}" x2="${x0}" y1="${top-4}" y2="${H-2}" stroke="var(--line)" stroke-width="2"/>`;
@@ -692,12 +772,12 @@ function chart(vals,fmt,dir,names){
       if(marca(i)){ const w=curto(names[i],chars).length*7.8+16; s+=selo(L-w-2,y+bh/2-10,w,20,i); }
       s+=`<text x="${L-(marca(i)?10:8)}" y="${y+bh/2+5}" text-anchor="end" font-size="13" font-weight="${marca(i)?800:700}" fill="${marca(i)?corM(i):'var(--muted)'}"><title>${esc(names[i])}</title>${esc(curto(names[i],chars))}</text>`;
       s+=`<rect class="bar" x="${xa}" y="${y}" width="${w}" height="${bh}" rx="6" fill="${fill(i)}"/>`;
-      s+=`<text x="${v>=0?xa+w+6:xa-6}" y="${y+bh/2+5}" text-anchor="${v>=0?'start':'end'}" font-size="13" font-weight="800" fill="${v<0?'var(--bad)':'var(--ink)'}">${fmt(v)}</text>`;
+      s+=`<text x="${v>=0?xa+w+6:xa-6}" y="${y+bh/2+5}" text-anchor="${v>=0?'start':'end'}" font-size="13" font-weight="800" fill="${v<0?'var(--bad)':'var(--ink)'}">${fmt(v)}</text>`
+      if(difs) s+=`<text x="${(v>=0?xa+w+6:x0+6)+fmt(v).length*7.6+(v>=0?6:0)}" y="${y+bh/2+5}" font-size="12" font-weight="800" fill="${dCor(i)}">${dTxt(i)}</text>`;
     });
   }
   $('chart').innerHTML=s;
 }
-
 function desempenho(A,R,rows){
   let t='<thead><tr><th></th>'+A.map(c=>`<th><span class="pt" style="background:${pal(c).c}"></span>${esc(curto(label(c),estreito()?10:16))}</th>`).join('')+'</tr></thead><tbody>';
   rows.forEach(([k,l,u,f])=>{t+=`<tr><td>${l}<small>${u}</small></td>`+A.map(c=>`<td>${f(R[c.id][k])}</td>`).join('')+'</tr>';});
@@ -730,6 +810,102 @@ function adjSel(k,side,lista,cur,rot,res,lbl){
   return `<select class="adj-sel" data-adj="${k}" data-side="${side}" aria-label="${lbl}">`+lista.map(a=>`<option value="${a}"${Math.abs(a-cur)<1e-9?' selected':''}>${rot(a)} → ${res(a)}</option>`).join('')+'</select>';
 }
 const sinal=(a,f)=>(a>0?'+':a<0?'−':'')+f(Math.abs(a));
+
+// ---- As contas da estratégia (contra a referência): na engorda todos saem com o mesmo peso;
+// a estratégia ganha em dias a menos (pasto economizado) e em @ a mais pelo rendimento, e paga o cocho a mais.
+function gmdQuePaga(g,c,b){ // GMD mínimo para empatar com a referência por cabeça (o resultado cresce com o GMD)
+  const v=x=>model(g,{...c,gmd:x}).rcab-b.rcab;
+  let lo=0.01, hi=5; if(v(hi)<0) return null; if(v(lo)>=0) return 0;
+  for(let i=0;i<60;i++){ const m=(lo+hi)/2; if(v(m)>=0) hi=m; else lo=m; }
+  return hi;
+}
+function vsEng(a,b,g,c){
+  const dd=b.dias-a.dias, ar=a.abate-b.abate, rec=ar*g.Gd, pec=b.cpas-a.cpas, cm=a.ccoc-b.ccoc, om=a.cout-b.cout;
+  const gp=gmdQuePaga(g,c,b), custo=cm+om;
+  return {dd,ar,rec,pec,cm:-cm,om:-om,v:a.rcab-b.rcab,vh:a.rha-b.rha,cdia:dd>0?custo/dd:null,bc:custo>0?(rec+pec)/custo:null,gpg:gp,fol:(gp!=null&&a.gmd>0)?(a.gmd-gp)/a.gmd:null,gmd:a.gmd};
+}
+function contasRender(A,R){
+  const g=S.gen, rf=refC(), J=A.filter(c=>!isRef(c));
+  const box=$('contas').closest('section');
+  if(!rf||!J.length){ box.style.display=''; $('contasHint').innerHTML='Escolha uma referência em <strong>“Comparar contra”</strong> (com 2 cenários ou mais) para ver de onde vem a vantagem de cada estratégia.'; $('contas').innerHTML=''; $('riskBox').style.display='none'; return; }
+  $('riskBox').style.display='';
+  $('contasHint').innerHTML=`Contra <strong>${esc(label(rf))}</strong> (referência), por cabeça. Todos saem com ${R0.format(g.Ps)} kg: a estratégia ganha nos dias a menos e no rendimento, e paga o cocho a mais.`;
+  const V={}; J.forEach(c=>{V[c.id]=vsEng(R[c.id],R[rf.id],g,c);});
+  const nd=v=>v==null?'—':v;
+  const ROWS=[['§','Contra a referência'],
+    ['dd','Dias a menos para chegar ao peso de saída','dias',v=>(v>0?'':'')+R0.format(v)],
+    ['ar','@ a mais pelo rendimento de carcaça','@/cab',v=>(v>=0?'+':'−')+N2.format(Math.abs(v))],
+    ['§','De onde vem a vantagem (R$/cab)'],
+    ['rec','+ Receita das @ a mais (@ a mais × boi gordo)','R$/cab',v=>smoney(v)],
+    ['pec','+ Pasto economizado (dias a menos e lotação)','R$/cab',v=>smoney(v)],
+    ['cm','− Cocho a mais','R$/cab',v=>smoney(v)],
+    ['om','− Outros custos a mais','R$/cab',v=>smoney(v)],
+    ['v','= Vantagem sobre a referência','R$/cab',v=>smoney(v),1],
+    ['vh','Vantagem por hectare','R$/ha',v=>smoney(v),1],
+    ['§','Benefício × custo'],
+    ['cdia','Custo do cocho por dia a menos (cocho e outros a mais ÷ dias a menos)','R$/dia',v=>v==null?'—':money(v,2)],
+    ['bc','Benefício ÷ custo (receita das @ a mais + pasto economizado ÷ cocho e outros a mais)','×',v=>v==null?'—':N2.format(v)],
+    ['gpg','GMD que paga a estratégia','kg/dia',v=>v==null?'não paga':N2.format(v),1]];
+  let h='<thead><tr><th>Conta</th>'+J.map(c=>`<th>${esc(label(c))}</th>`).join('')+'<th>Unidade</th></tr></thead><tbody>';
+  ROWS.forEach(row=>{ if(row[0]==='§'){h+=`<tr class="section-row"><td colspan="${J.length+2}">${row[1]}</td></tr>`;return;}
+    const [k,l,u,f,key]=row;
+    h+=`<tr class="${key?'key':''}"><td>${l.replace(/ \((.*)\)$/,'<small class="ru">($1)</small>')}</td>`+J.map(c=>{const x=V[c.id][k]; return `<td class="num ${x!=null&&x<0?'neg':''}">${f(x)}</td>`;}).join('')+`<td style="color:var(--faint);font-size:12px">${u}</td></tr>`; });
+  $('contas').innerHTML=h+'</tbody>';
+  riskEng(V,J);
+}
+function riskEng(V,J){
+  const nar=estreito(), W=nar?380:560,L=nar?84:150,Rr=nar?70:96,top=30,step=50,H=top+step*J.length+20;
+  const mx=Math.max(0.1,...J.map(c=>Math.max(V[c.id].gmd||0,V[c.id].gpg||0)))*1.12;
+  $('risk').setAttribute('viewBox',`0 0 ${W} ${H}`);
+  const X=v=>L+Math.max(0,v)/mx*(W-L-Rr), kgd=v=>N2.format(v);
+  let s=`<line x1="${L}" x2="${L}" y1="${top-14}" y2="${top+step*J.length-18}" stroke="var(--bar)" stroke-width="2"/><text x="${L}" y="${H-6}" text-anchor="middle" font-size="12" font-weight="700" fill="var(--muted)">0 kg/dia</text>`;
+  J.forEach((c,k)=>{
+    const v=V[c.id], y=top+k*step, pago=v.gpg!=null, ok=pago&&v.gmd>=v.gpg, xe=X(v.gmd), xq=pago?X(v.gpg):X(mx);
+    s+=`<text x="0" y="${y+5}" font-size="13" font-weight="800" fill="var(--ink)"><title>${esc(label(c))}</title>${esc(curto(label(c),19))}</text>`;
+    s+=`<line x1="${Math.min(xe,xq)}" x2="${Math.max(xe,xq)}" y1="${y}" y2="${y}" stroke="${ok?'var(--lime)':'var(--bad)'}" stroke-width="6" stroke-linecap="round" opacity=".5"/>`;
+    if(pago){ s+=`<circle cx="${xq}" cy="${y}" r="8" fill="var(--surface)" stroke="var(--bad)" stroke-width="3"/><text x="${xq}" y="${y+24}" text-anchor="middle" font-size="11" font-weight="700" fill="var(--bad)">${kgd(v.gpg)}</text>`; }
+    s+=`<circle cx="${xe}" cy="${y}" r="8" fill="var(--ink)"/><text x="${xe}" y="${y-13}" text-anchor="middle" font-size="11" font-weight="800" fill="var(--ink)">${kgd(v.gmd)}</text>`;
+    s+=`<text x="${W}" y="${y+5}" text-anchor="end" font-size="13" font-weight="800" fill="${ok?'var(--lime-ink)':'var(--bad)'}">${ok?'folga '+pct(v.fol,0):'não paga'}</text>`;
+  });
+  s+=`<circle cx="${L+6}" cy="${H-30}" r="6" fill="var(--ink)"/><text x="${L+18}" y="${H-26}" font-size="12" fill="var(--muted)">esperado</text>`;
+  s+=`<circle cx="${L+106}" cy="${H-30}" r="6" fill="var(--surface)" stroke="var(--bad)" stroke-width="2.5"/><text x="${L+118}" y="${H-26}" font-size="12" fill="var(--muted)">que paga</text>`;
+  $('risk').innerHTML=s;
+}
+// ---- Caminhos: custo do cocho × preço do boi gordo (a reposição fica fixa)
+function camRender(){
+  const g=S.gen,A=ATIVOS(),gd=[-20,-10,0,10,20].map(d=>g.Gd+d);
+  $('camChips').innerHTML=[['rcab','Por cabeça'],['rha','Por hectare']].map(([k,l])=>`<button type="button" class="chip" data-u="${k}" aria-pressed="${k===camUnit}">${l}</button>`).join('');
+  $('camChips').onclick=e=>{const b=e.target.closest('.chip'); if(!b)return; camUnit=b.dataset.u; camRender();};
+  const val=(c,fa,p)=>model(g,c,{pr:c.pr*(isRef(c)?1:1+fa/100),Gd:p})[camUnit];
+  let h=`<thead><tr><th class="cam-cs" rowspan="2">Custo do cocho</th><th class="cam-mg" colspan="${gd.length}">Preço do boi gordo <small>(R$/@)</small></th></tr><tr>`
+    +gd.map(m=>m===g.Gd?`<th class="cur">R$ ${R0.format(m)}<small>simulação</small></th>`:`<th>R$ ${R0.format(m)}</th>`).join('')+'</tr></thead><tbody>';
+  [...FAC].reverse().forEach(fa=>{h+=`<tr><td>${fa===0?'Valor da simulação':(fa>0?'+':'−')+Math.abs(fa)+'%'+`<small>${fa>0?'mais caro':'mais barato'}</small>`}</td>`+gd.map(p=>{const o=A.map(c=>[val(c,fa,p),c]).sort((a,b)=>b[0]-a[0]); const w=o[0][1], pc=pal(w);
+    const mais=o.length>1?`<small>+${R0.format(o[0][0]-o[1][0])}</small>`:`<small>${R0.format(o[0][0])}</small>`;
+    return `<td class="${fa===0&&p===g.Gd?'base':''}" style="background:${pc.c};color:${pc.t}" title="${esc(label(w))}"><b>${esc(label(w))}</b>${mais}</td>`;}).join('')+'</tr>';});
+  $('cam').innerHTML=h+'</tbody>';
+  const xs=[20,10,0,-10,-20,-30], nar=estreito(), W=nar?400:620,H=nar?300:340,L=nar?40:70,Rr=nar?18:24,T=16,B=40;
+  $('camLine').setAttribute('viewBox',`0 0 ${W} ${H}`);
+  const vals=A.map(c=>xs.map(fa=>val(c,fa,g.Gd))); const all=vals.flat(); let mn=Math.min(...all),mx=Math.max(...all); const pad=(mx-mn)*0.08||10; mn-=pad; mx+=pad;
+  const X=k=>L+k*(W-L-Rr)/(xs.length-1), Y=v=>T+(mx-v)/(mx-mn)*(H-T-B);
+  let s='';
+  for(let k=0;k<5;k++){const v=mn+(mx-mn)*k/4; s+=`<line x1="${L}" x2="${W-Rr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L-8}" y="${Y(v)+4}" text-anchor="end" font-size="11" fill="var(--muted)">${R0.format(v)}</text>`;}
+  xs.forEach((fa,k)=>{s+=`<text x="${X(k)}" y="${H-14}" text-anchor="middle" font-size="12" font-weight="700" fill="var(--muted)">${fa===0?(nar?'atual':'simulação'):(fa>0?'+':'−')+Math.abs(fa)+'%'}</text>`;});
+  vals.forEach((vv,q)=>{const c=A[q], ref=isRef(c), cor=pal(c).c;
+    s+=`<polyline points="${vv.map((v,p)=>X(p)+','+Y(v)).join(' ')}" fill="none" stroke="${cor}" stroke-width="${ref?2.5:3.5}" ${ref?'stroke-dasharray="8 6"':''} stroke-linecap="round"/>`;
+    if(!ref) vv.forEach((v,p)=>{s+=`<circle cx="${X(p)}" cy="${Y(v)}" r="4" fill="${cor}"/>`;});});
+  $('camLine').innerHTML=s;
+  // preço do cocho que empata com a referência (o resultado cai em linha reta com o preço do cocho)
+  const rf=refC(), base=model(g,rf||A[0]), porHa=camUnit==='rha';
+  $('tetoHint').innerHTML=rf?`Preço do cocho em que cada estratégia empata com <strong>${esc(label(rf))}</strong> (referência) no resultado <strong>${porHa?'por hectare':'por cabeça'}</strong>.`:'Escolha uma referência em “Comparar contra” para ver este quadro.';
+  $('teto').innerHTML=rf?A.filter(c=>!isRef(c)).map(c=>{const m=model(g,c), k=m.cco*m.dias*(porHa?m.lot:1), d=porHa?m.rha-base.rha:m.rcab-base.rcab;
+    let txt; if(k<=0) txt='<span>Não usa cocho: o preço não muda o resultado.</span>';
+    else { const pe=c.pr+d/k, v=c.pr?(pe/c.pr-1)*100:0;
+      txt=pe<=0?`<span>Não empata nem com cocho de graça.</span>`
+        :`<span>Paga até <strong>${money(pe,2)}/kg</strong></span><span>${v>=0?'pode subir até '+N1.format(v)+'%':'precisa cair '+N1.format(-v)+'%'} sobre o preço atual (${money(c.pr,2)}/kg)</span>`; }
+    return `<div class="teto-i"><i style="--c:${pal(c).c}"></i><b>${esc(label(c))}</b>${txt}</div>`;}).join(''):'';
+  $('camLeg').innerHTML=A.map(c=>`<span class="leg-i${isRef(c)?' ref':''}"><i style="--c:${pal(c).c}"></i>${esc(label(c))}${isRef(c)?' <small>(referência)</small>':''}</span>`).join('');
+  $('camHint').textContent=(porHa?'R$ por hectare':'R$ por cabeça')+` · boi gordo a R$ ${R0.format(g.Gd)}/@ · cocho de 20% mais caro a 30% mais barato`+(rf?` · referência (${label(rf)}) tracejada e com custo fixo`:'')+'.';
+}
 function render(){
   agioRender();
   const g=S.gen, A=ATIVOS(), n=A.length, names=A.map(label), R={};
@@ -748,10 +924,13 @@ function render(){
     return; }
   S.cen.forEach(c=>{R[c.id]=model(g,c);});
   const M=METRICS.find(m=>m[0]===metric), vals=A.map(c=>R[c.id][metric]), r=ranks(vals,M[3]), bk=r.indexOf(1);
-  $('vBig').textContent=M[2](vals[bk]); $('vWho').textContent=names[bk]; $('vLab').textContent=n>1?'Melhor':'Cenário'; $('vHint').textContent=M[4];
+  const ref=refC(), temDif=!!ref&&n>1, rv=temDif?R[ref.id][metric]:0, difs=temDif?A.map(c=>isRef(c)?null:R[c.id][metric]-rv):null;
+  $('vBig').textContent=M[2](vals[bk]); $('vWho').textContent=names[bk]; $('vLab').textContent=n>1?'Melhor':'Cenário';
+  $('vDif').innerHTML=temDif&&difs[bk]!==null?`<span class="dif">${M[5](difs[bk])} vs ${esc(label(ref))}</span>`:'';
+  $('vHint').innerHTML=M[4]+(temDif?` Junto de cada barra, a diferença para <strong>${esc(label(ref))}</strong> (referência).`:'');
   desempenho(A,R,[['dias','Dias de engorda','dias',v=>R0.format(v)],['abate','Peso de abate','@/cab',v=>N2.format(v)],['prod','Arrobas produzidas','@/cab',v=>N2.format(v)],['lot','Lotação','cab/ha',v=>N2.format(v)],['uaha','Lotação em UA','UA/ha · 1 UA = 450 kg',v=>N2.format(v)],['arha','Produção por hectare','@/ha',v=>N1.format(v)]]);
   $('desHint').textContent=`Todos entram com ${R0.format(g.Pi)} kg e saem com ${R0.format(g.Ps)} kg. O que muda é quantos dias cada estratégia leva para chegar lá.`;
-  chart(vals,M[2],M[3],names);
+  chart(vals,M[2],M[3],names,difs,M[5]);
   let h='<thead><tr><th>Unidade</th>'+names.map(x=>`<th>${esc(x)}</th>`).join('')+'<th>Melhor</th></tr></thead><tbody>';
   const firsts={};
   METRICS.forEach(([k,l,,dir])=>{const rr=ranks(A.map(c=>R[c.id][k]),dir); rr.forEach((v,q)=>{(firsts[q]=firsts[q]||[]).push(v)});
@@ -768,6 +947,7 @@ function render(){
     d+=`<tr class="${key?'key':''}"><td>${l}</td>`+A.map(c=>{const x=R[c.id]; return `<td class="num ${x[k]<0?'neg':''}">${f(x[k])}</td>`;}).join('')+`<td style="color:var(--faint);font-size:12px">${u}</td></tr>`;
   });
   $('detail').innerHTML=d+'</tbody>';
+  contasRender(A,R); camRender();
   if(!$('sens')) return; // sensibilidade retirada (03/12): a análise fica no ponto de equilíbrio e nas contas
   if(!A.some(c=>c.id===sId)){ sId=A[A.length-1].id; buildSelect(); }
   const s=byId(sId), base=model(g,s).rha;
