@@ -446,11 +446,6 @@ select.cu{width:100%;min-width:0}
       <h2 id="h-contas">As contas da estratégia</h2>
       <p class="hint" id="contasHint"></p>
       <div class="tbl-scroll"><table id="contas"></table></div>
-      <div style="max-width:720px;margin-top:26px" id="riskBox">
-        <h3>Risco: GMD esperado × GMD que paga</h3>
-        <p class="hint">GMD mínimo para a estratégia empatar com a referência no resultado por cabeça. Folga = quanto o GMD pode cair antes de a estratégia deixar de se pagar.</p>
-        <svg id="risk" viewBox="0 0 560 250" width="100%" role="img" aria-label="GMD esperado e GMD que paga, por estratégia"></svg>
-      </div>
     </section>
 
     <section class="card" aria-labelledby="h-cam">
@@ -813,22 +808,15 @@ const sinal=(a,f)=>(a>0?'+':a<0?'−':'')+f(Math.abs(a));
 
 // ---- As contas da estratégia (contra a referência): na engorda todos saem com o mesmo peso;
 // a estratégia ganha em dias a menos (pasto economizado) e em @ a mais pelo rendimento, e paga o cocho a mais.
-function gmdQuePaga(g,c,b){ // GMD mínimo para empatar com a referência por cabeça (o resultado cresce com o GMD)
-  const v=x=>model(g,{...c,gmd:x}).rcab-b.rcab;
-  let lo=0.01, hi=5; if(v(hi)<0) return null; if(v(lo)>=0) return 0;
-  for(let i=0;i<60;i++){ const m=(lo+hi)/2; if(v(m)>=0) hi=m; else lo=m; }
-  return hi;
-}
 function vsEng(a,b,g,c){
   const dd=b.dias-a.dias, ar=a.abate-b.abate, rec=ar*g.Gd, pec=b.cpas-a.cpas, cm=a.ccoc-b.ccoc, om=a.cout-b.cout;
-  const gp=gmdQuePaga(g,c,b), custo=cm+om;
-  return {dd,ar,rec,pec,cm:-cm,om:-om,v:a.rcab-b.rcab,vh:a.rha-b.rha,cdia:dd>0?custo/dd:null,bc:custo>0?(rec+pec)/custo:null,gpg:gp,fol:(gp!=null&&a.gmd>0)?(a.gmd-gp)/a.gmd:null,gmd:a.gmd};
+  const custo=cm+om;
+  return {dd,ar,rec,pec,cm:-cm,om:-om,v:a.rcab-b.rcab,vh:a.rha-b.rha,cdia:dd>0?custo/dd:null,bc:custo>0?(rec+pec)/custo:null};
 }
 function contasRender(A,R){
   const g=S.gen, rf=refC(), J=A.filter(c=>!isRef(c));
   const box=$('contas').closest('section');
-  if(!rf||!J.length){ box.style.display=''; $('contasHint').innerHTML='Escolha uma referência em <strong>“Comparar contra”</strong> (com 2 cenários ou mais) para ver de onde vem a vantagem de cada estratégia.'; $('contas').innerHTML=''; $('riskBox').style.display='none'; return; }
-  $('riskBox').style.display='';
+  if(!rf||!J.length){ box.style.display=''; $('contasHint').innerHTML='Escolha uma referência em <strong>“Comparar contra”</strong> (com 2 cenários ou mais) para ver de onde vem a vantagem de cada estratégia.'; $('contas').innerHTML=''; return; }
   $('contasHint').innerHTML=`Contra <strong>${esc(label(rf))}</strong> (referência), por cabeça. Todos saem com ${R0.format(g.Ps)} kg: a estratégia ganha nos dias a menos e no rendimento, e paga o cocho a mais.`;
   const V={}; J.forEach(c=>{V[c.id]=vsEng(R[c.id],R[rf.id],g,c);});
   const nd=v=>v==null?'—':v;
@@ -844,32 +832,13 @@ function contasRender(A,R){
     ['vh','Vantagem por hectare','R$/ha',v=>smoney(v),1],
     ['§','Benefício × custo'],
     ['cdia','Custo do cocho por dia a menos (cocho e outros a mais ÷ dias a menos)','R$/dia',v=>v==null?'—':money(v,2)],
-    ['bc','Benefício ÷ custo (receita das @ a mais + pasto economizado ÷ cocho e outros a mais)','×',v=>v==null?'—':N2.format(v)],
-    ['gpg','GMD que paga a estratégia','kg/dia',v=>v==null?'não paga':N2.format(v),1]];
+    ['bc','Benefício ÷ custo (receita das @ a mais + pasto economizado ÷ cocho e outros a mais)','×',v=>v==null?'—':N2.format(v)]
+];
   let h='<thead><tr><th>Conta</th>'+J.map(c=>`<th>${esc(label(c))}</th>`).join('')+'<th>Unidade</th></tr></thead><tbody>';
   ROWS.forEach(row=>{ if(row[0]==='§'){h+=`<tr class="section-row"><td colspan="${J.length+2}">${row[1]}</td></tr>`;return;}
     const [k,l,u,f,key]=row;
     h+=`<tr class="${key?'key':''}"><td>${l.replace(/ \((.*)\)$/,'<small class="ru">($1)</small>')}</td>`+J.map(c=>{const x=V[c.id][k]; return `<td class="num ${x!=null&&x<0?'neg':''}">${f(x)}</td>`;}).join('')+`<td style="color:var(--faint);font-size:12px">${u}</td></tr>`; });
   $('contas').innerHTML=h+'</tbody>';
-  riskEng(V,J);
-}
-function riskEng(V,J){
-  const nar=estreito(), W=nar?380:560,L=nar?84:150,Rr=nar?70:96,top=30,step=50,H=top+step*J.length+20;
-  const mx=Math.max(0.1,...J.map(c=>Math.max(V[c.id].gmd||0,V[c.id].gpg||0)))*1.12;
-  $('risk').setAttribute('viewBox',`0 0 ${W} ${H}`);
-  const X=v=>L+Math.max(0,v)/mx*(W-L-Rr), kgd=v=>N2.format(v);
-  let s=`<line x1="${L}" x2="${L}" y1="${top-14}" y2="${top+step*J.length-18}" stroke="var(--bar)" stroke-width="2"/><text x="${L}" y="${H-6}" text-anchor="middle" font-size="12" font-weight="700" fill="var(--muted)">0 kg/dia</text>`;
-  J.forEach((c,k)=>{
-    const v=V[c.id], y=top+k*step, pago=v.gpg!=null, ok=pago&&v.gmd>=v.gpg, xe=X(v.gmd), xq=pago?X(v.gpg):X(mx);
-    s+=`<text x="0" y="${y+5}" font-size="13" font-weight="800" fill="var(--ink)"><title>${esc(label(c))}</title>${esc(curto(label(c),19))}</text>`;
-    s+=`<line x1="${Math.min(xe,xq)}" x2="${Math.max(xe,xq)}" y1="${y}" y2="${y}" stroke="${ok?'var(--lime)':'var(--bad)'}" stroke-width="6" stroke-linecap="round" opacity=".5"/>`;
-    if(pago){ s+=`<circle cx="${xq}" cy="${y}" r="8" fill="var(--surface)" stroke="var(--bad)" stroke-width="3"/><text x="${xq}" y="${y+24}" text-anchor="middle" font-size="11" font-weight="700" fill="var(--bad)">${kgd(v.gpg)}</text>`; }
-    s+=`<circle cx="${xe}" cy="${y}" r="8" fill="var(--ink)"/><text x="${xe}" y="${y-13}" text-anchor="middle" font-size="11" font-weight="800" fill="var(--ink)">${kgd(v.gmd)}</text>`;
-    s+=`<text x="${W}" y="${y+5}" text-anchor="end" font-size="13" font-weight="800" fill="${ok?'var(--lime-ink)':'var(--bad)'}">${ok?'folga '+pct(v.fol,0):'não paga'}</text>`;
-  });
-  s+=`<circle cx="${L+6}" cy="${H-30}" r="6" fill="var(--ink)"/><text x="${L+18}" y="${H-26}" font-size="12" fill="var(--muted)">esperado</text>`;
-  s+=`<circle cx="${L+106}" cy="${H-30}" r="6" fill="var(--surface)" stroke="var(--bad)" stroke-width="2.5"/><text x="${L+118}" y="${H-26}" font-size="12" fill="var(--muted)">que paga</text>`;
-  $('risk').innerHTML=s;
 }
 // ---- Caminhos: custo do cocho × preço do boi gordo (a reposição fica fixa)
 function camRender(){
