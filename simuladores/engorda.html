@@ -810,8 +810,7 @@ const sinal=(a,f)=>(a>0?'+':a<0?'−':'')+f(Math.abs(a));
 // a estratégia ganha em dias a menos (pasto economizado) e em @ a mais pelo rendimento, e paga o cocho a mais.
 function vsEng(a,b,g,c){
   const dd=b.dias-a.dias, ar=a.abate-b.abate, rec=ar*g.Gd, pec=b.cpas-a.cpas, cm=a.ccoc-b.ccoc, om=a.cout-b.cout;
-  const custo=cm+om;
-  return {dd,ar,rec,pec,cm:-cm,om:-om,v:a.rcab-b.rcab,vh:a.rha-b.rha,cdia:dd>0?custo/dd:null,bc:custo>0?(rec+pec)/custo:null};
+  return {dd,ar,rec,pec,cm:-cm,om:-om,v:a.rcab-b.rcab,vh:a.rha-b.rha};
 }
 function contasRender(A,R){
   const g=S.gen, rf=refC(), J=A.filter(c=>!isRef(c));
@@ -829,11 +828,8 @@ function contasRender(A,R){
     ['cm','− Cocho a mais','R$/cab',v=>smoney(v)],
     ['om','− Outros custos a mais','R$/cab',v=>smoney(v)],
     ['v','= Vantagem sobre a referência','R$/cab',v=>smoney(v),1],
-    ['vh','Vantagem por hectare','R$/ha',v=>smoney(v),1],
-    ['§','Benefício × custo'],
-    ['cdia','Custo do cocho por dia a menos (cocho e outros a mais ÷ dias a menos)','R$/dia',v=>v==null?'—':money(v,2)],
-    ['bc','Benefício ÷ custo (receita das @ a mais + pasto economizado ÷ cocho e outros a mais)','×',v=>v==null?'—':N2.format(v)]
-];
+    ['vh','Vantagem por hectare','R$/ha',v=>smoney(v),1]
+  ];
   let h='<thead><tr><th>Conta</th>'+J.map(c=>`<th>${esc(label(c))}</th>`).join('')+'<th>Unidade</th></tr></thead><tbody>';
   ROWS.forEach(row=>{ if(row[0]==='§'){h+=`<tr class="section-row"><td colspan="${J.length+2}">${row[1]}</td></tr>`;return;}
     const [k,l,u,f,key]=row;
