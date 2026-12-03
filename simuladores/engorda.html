@@ -904,8 +904,8 @@ function faltando(A){
   const cen=[]; A.forEach(c=>[['gmd','GMD'],['rc','Rendimento de carcaça'],...(c.tipo==='conf'?[]:[['pa','Consumo de pasto']])].forEach(([k,l])=>{ if(!(c[k]>0)) cen.push(`${l} (${esc(label(c))})`); }));
   if(!vaz.length&&!zero.length&&!cen.length&&m!=='dias') A.forEach(c=>{ const ps=m==='arr'?S.gen.Ca*15/(c.rc/100):S.gen.Ps; if(!(ps>S.gen.Pi)) zero.push(m==='arr'?`@ de carcaça (em ${esc(label(c))} o peso de saída fica abaixo do de entrada)`:'Peso de saída (acima do peso de entrada)'); });
   A.forEach(c=>{ const nm=esc(label(c)); // campos de custo: em branco não vira zero sem o usuário dizer
-    [['co','Consumo de cocho ou dieta'],['ou','Outros custos']].forEach(([k,l])=>{ if(c[k]==null) vaz.push(`${l} (${nm})`); });
-    if(c.tipo==='conf'&&c.co!=null&&!(c.co>0)) cen.push(`Consumo de dieta (${nm})`);
+    if(c.co==null&&c.pr!=null) vaz.push(`Consumo de cocho ou dieta (${nm})`); // valor informado sem consumo: falta o consumo (outros custos e GMD adicional em branco = 0)
+    if(c.tipo==='conf'&&!(c.co>0)) (c.co==null?vaz:cen).push(`Consumo de dieta (${nm})`);
     if(c.co>0&&!(c.pr>0)) (c.pr==null?vaz:cen).push(`Valor do cocho ou dieta (${nm})`);
   });
   return {vaz,zero,cen,n:vaz.length+zero.length+cen.length};

@@ -1034,7 +1034,7 @@ function faltando(A){
   const zero=[...['Pi','Ac','Ef'].filter(k=>S.gen[k]!=null&&!(S.gen[k]>0)).map(k=>GEN.find(x=>x[0]===k)[1]),...(comConf()?['Rc','Gc'].filter(k=>S.conf[k]!=null&&!(S.conf[k]>0)).map(k=>CONF.find(x=>x[0]===k)[1]):[]),];
   const cen=[]; A.forEach(c=>[['gb','GMD base'],['dr','Dias de recria'],['pa','Consumo de pasto']].forEach(([k,l])=>{ if(!(c[k]>0)) cen.push(`${l} (${esc(label(c))})`); }));
   A.forEach(c=>{ const nm=esc(label(c)); // campos de custo: em branco não vira zero sem o usuário dizer
-    [['ga','GMD adicional da estratégia'],['co','Consumo de suplemento'],['ou','Outros custos']].forEach(([k,l])=>{ if(c[k]==null) vaz.push(`${l} (${nm})`); });
+    if(c.co==null&&c.pr!=null) vaz.push(`Consumo de suplemento (${nm})`); // valor informado sem consumo: falta o consumo (outros custos e GMD adicional em branco = 0)
     if(c.co>0&&!(c.pr>0)) (c.pr==null?vaz:cen).push(`Valor do suplemento (${nm})`);
   });
   return {vaz,zero,cen,n:vaz.length+zero.length+cen.length};
