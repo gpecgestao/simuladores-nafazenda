@@ -432,6 +432,25 @@ select.cu{width:100%;min-width:0}
 .comp-bars-leg{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;font-weight:700;color:var(--muted);margin-top:4px}
 .comp-bars-leg i{display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--c);margin-right:5px;vertical-align:-1px}
 @media (max-width:600px){.cb-row{grid-template-columns:minmax(0,1fr) auto}.cb-row .cb-bar{grid-column:1/-1;grid-row:2;height:34px}}
+
+/* ---- Combo 4 cursos: CTA do PDF e pop-up ---- */
+.print-cta .pc-img{display:block;flex:0 0 52%;line-height:0}
+.print-cta .pc-img img{width:100%;height:auto;border-radius:10px;display:block}
+.print-cta .pc-txt{flex:1;min-width:0}
+.print-cta .pc-tag{margin:0 0 6px;font-size:10.5px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#1f5f3a}
+.print-cta .pc-url{margin:10px 0 0;font-size:11px;color:#3f4a43}
+.nf-promo{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(5,20,10,.62);opacity:0;transition:opacity .35s ease}
+.nf-promo.on{opacity:1}
+.nf-promo-box{position:relative;width:100%;max-width:800px;transform:translateY(18px) scale(.97);transition:transform .45s cubic-bezier(.2,.8,.2,1)}
+.nf-promo.on .nf-promo-box{transform:none}
+.nf-promo-box a{display:block;line-height:0;border-radius:16px;overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.45)}
+.nf-promo-box img{width:100%;height:auto;display:block}
+.nf-promo-x{position:absolute;top:-14px;right:-14px;width:38px;height:38px;border-radius:50%;border:0;background:#fff;color:#0b2a1b;font:700 22px/1 Arial,sans-serif;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center}
+.nf-promo-x:hover{background:#eef8df}
+.nf-promo-x:focus-visible{outline:3px solid #86e321;outline-offset:2px}
+@media (max-width:600px){.nf-promo{padding:16px}.nf-promo-box a{border-radius:12px}.nf-promo-x{top:-12px;right:-6px;width:34px;height:34px;font-size:20px}}
+@media (prefers-reduced-motion:reduce){.nf-promo,.nf-promo-box{transition:none}}
+@media print{.nf-promo{display:none!important}}
 </style>
 </head><body>
 <div class="print-head" aria-hidden="true">
@@ -569,8 +588,14 @@ select.cu{width:100%;min-width:0}
   </div>
 
   <section class="print-cta">
-    <div><p class="pc-t">Quer colocar este planejamento em prática?</p><p class="pc-s">Conheça a NaFazenda.com e veja como podemos ajudar a sua fazenda.</p></div>
-    <a class="pc-btn" href="https://nafazenda.com" target="_blank" rel="noopener">Acessar nafazenda.com →</a>
+    <a class="pc-img" href="https://combo.nafazenda.com/" target="_blank" rel="noopener"><img src="combo-4-cursos-800.webp" width="800" height="533" alt="Condição especial de final de ano: 4 cursos completos pelo preço de 1"></a>
+    <div class="pc-txt">
+      <p class="pc-tag">Por tempo limitado</p>
+      <p class="pc-t">Coloque este planejamento em prática: 4 cursos completos pelo preço de 1</p>
+      <p class="pc-s">Confinamento, Suplementação, Formulando e TIP na Prática, por R$ 997.</p>
+      <p style="margin:14px 0 0"><a class="pc-btn" href="https://combo.nafazenda.com/" target="_blank" rel="noopener">Quero aproveitar →</a></p>
+      <p class="pc-url">combo.nafazenda.com</p>
+    </div>
   </section>
 
   <footer>
@@ -1185,4 +1210,27 @@ buildInputs(); buildChips(); buildSelect(); render();
 })();
 </script>
 
+
+<script>
+/* Pop-up do combo: aparece após 10 s, uma vez por sessão; não toca no simulador */
+(function(){
+  var KEY='nf_combo_visto', URL='https://combo.nafazenda.com/';
+  try{ if(sessionStorage.getItem(KEY)) return; }catch(e){}
+  var pre=new Image(); setTimeout(function(){ pre.src='combo-4-cursos-800.webp'; }, 6000); // carrega a imagem antes de abrir, sem pesar no início
+  setTimeout(function(){
+    if(document.querySelector('.nf-promo')) return;
+    try{ sessionStorage.setItem(KEY,'1'); }catch(e){}
+    var foco=document.activeElement;
+    var w=document.createElement('div'); w.className='nf-promo'; w.setAttribute('role','dialog'); w.setAttribute('aria-modal','true'); w.setAttribute('aria-label','Condição especial: 4 cursos pelo preço de 1');
+    w.innerHTML='<div class="nf-promo-box"><a href="'+URL+'" target="_blank" rel="noopener"><img src="combo-4-cursos-800.webp" srcset="combo-4-cursos-800.webp 800w, combo-4-cursos-1200.webp 1200w" sizes="(max-width:840px) 100vw, 800px" width="800" height="533" alt="Condição especial de final de ano: 4 cursos completos pelo preço de 1, R$ 997. Quero aproveitar"></a><button type="button" class="nf-promo-x" aria-label="Fechar">×</button></div>';
+    function fechar(){ w.classList.remove('on'); document.removeEventListener('keydown',tecla,true); setTimeout(function(){ w.remove(); if(foco&&foco.focus) try{foco.focus({preventScroll:true});}catch(e){} },350); }
+    function tecla(e){ if(e.key==='Escape'){ e.stopPropagation(); fechar(); } }
+    w.addEventListener('click',function(e){ if(e.target===w||e.target.closest('.nf-promo-x')) fechar(); else if(e.target.closest('a')) setTimeout(fechar,100); });
+    document.addEventListener('keydown',tecla,true);
+    document.body.appendChild(w);
+    requestAnimationFrame(function(){ requestAnimationFrame(function(){ w.classList.add('on'); }); });
+    w.querySelector('.nf-promo-x').focus({preventScroll:true});
+  }, 10000);
+})();
+</script>
 </body></html>
