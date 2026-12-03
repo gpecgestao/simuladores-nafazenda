@@ -12,9 +12,9 @@ export default function PaginaLogin() {
           <h1>Simuladores da pecuária a pasto</h1>
           <p>Compare estratégias de recria e engorda com os números da sua fazenda e descubra qual deixa mais resultado por cabeça e por hectare.</p>
           <ul className="lista">
-            <li><span className="ico">✓</span>Recria + confinamento, contra a referência que você escolher</li>
-            <li><span className="ico">✓</span>Engorda a pasto por cabeça, hectare, dia e real investido</li>
-            <li><span className="ico">✓</span>Sensibilidade e mapas para ver o risco antes de decidir</li>
+            <li><span className="ico">✓</span>Avalie diferentes estratégias de recria e decida o melhor caminho a seguir</li>
+            <li><span className="ico">✓</span>Simule cenários de engorda a pasto ou no confinamento, com base na sua meta: peso de saída ou dias de cocho</li>
+            <li><span className="ico">✓</span>Análises dinâmicas, práticas e simples: cenários e painel de custos</li>
           </ul>
         </div>
         <div className="rodape">© NaFazenda.com · Matheus Moretti</div>
