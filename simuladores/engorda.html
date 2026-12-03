@@ -9,6 +9,26 @@
 }
 #contas td .ru{display:block;font-weight:400}
 .cam thead th{white-space:nowrap}
+
+/* ajustes da sensibilidade em lista: passos fixos, mostra o valor resultante */
+select.adj-sel{width:100%;min-width:150px;-webkit-appearance:none;appearance:none;background-color:var(--input,#fff7d6);border:1px solid #f0dc9a;border-radius:10px;padding:8px 34px 8px 10px;font:600 14px var(--f-num);color:var(--ink);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%233f7a0c' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;background-size:14px 14px;cursor:pointer}
+select.adj-sel:focus-visible{outline:3px solid var(--lime);outline-offset:1px}
+#sens td{vertical-align:middle}
+
+@media (max-width:700px){ /* sensibilidade no celular: um bloco por cenário, sem rolar para o lado */
+  #sens{min-width:0!important;width:100%}
+  #sens thead{display:none}
+  #sens tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 10px;padding:12px 0;border-bottom:1px solid var(--line)}
+  #sens td{border:0!important;padding:0!important;min-width:0!important;white-space:normal;text-align:left!important}
+  #sens td:nth-child(1),#sens td:nth-child(2),#sens td:nth-child(3){grid-column:1/-1}
+  #sens td:nth-child(1){font-weight:800}
+  #sens td.sref{background:none;font-size:13px;color:var(--muted)}
+  #sens td.sref::before{content:'Valor da simulação: ';font-family:var(--f-body);font-weight:600}
+  #sens td:nth-child(4)::before{content:'R$/ha';display:block;font:700 11px var(--f-body);color:var(--muted)}
+  #sens td:nth-child(5)::before{content:'Diferença';display:block;font:700 11px var(--f-body);color:var(--muted)}
+  #sens td:nth-child(6)::before{content:'Variação';display:block;font:700 11px var(--f-body);color:var(--muted)}
+  #sens tr.key td:empty{display:none}
+}
 </style>
 <title>Simulador de Engorda</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -288,6 +308,8 @@ select.qtd{width:auto;min-width:96px;max-width:none;-webkit-appearance:none;appe
 
 /* ---- Custo do pasto com unidade ---- */
 .field-cp{grid-column:1/-1}
+#sens td.sref{font-family:var(--f-num);font-size:14px;font-weight:600;color:var(--ink);background:var(--pale);text-align:center}
+#sens th:nth-child(2){text-align:center}
 .quadro{border:1px solid var(--line);border-radius:14px;padding:16px 16px 14px;margin:0 0 14px;background:var(--bg)}
 .quadro h2{margin-bottom:12px}
 .agio{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:14px}
@@ -713,6 +735,13 @@ function agioRender(){
    +(dif>=0?card('Produção para pagar o ágio',`${N2.format(paga)} @/cab`,`${money(Math.abs(cab))} ÷ ${money(g.Gd||0)} (venda)`)
            :card('O deságio equivale a',`${N2.format(paga)} @/cab`,`${money(Math.abs(cab))} ÷ ${money(g.Gd||0)} (venda)`,'ag-pos'));
 }
+
+// lista de ajustes: cada opção mostra quanto muda e em que valor fica
+function adjSel(k,side,lista,cur,rot,res,lbl){
+  if(!lista.some(a=>Math.abs(a-cur)<1e-9)) lista=[...lista,cur].sort((a,b)=>Math.abs(a)-Math.abs(b));
+  return `<select class="adj-sel" data-adj="${k}" data-side="${side}" aria-label="${lbl}">`+lista.map(a=>`<option value="${a}"${Math.abs(a-cur)<1e-9?' selected':''}>${rot(a)} → ${res(a)}</option>`).join('')+'</select>';
+}
+const sinal=(a,f)=>(a>0?'+':a<0?'−':'')+f(Math.abs(a));
 function render(){
   agioRender();
   const g=S.gen, A=ATIVOS(), n=A.length, names=A.map(label), R={};
@@ -760,10 +789,15 @@ function render(){
     ['Boi gordo mais barato','Gd','R$/@',5,{Gd:g.Gd+ADJ.Gd}],
     ['Pasto liberado não capturado','pa','% PV a mais de pasto',0.1,{pa:s.pa+ADJ.pa}],
     ['Pasto cresce menos','Ac','% no acúmulo',5,{Ac:g.Ac*(1+ADJ.Ac/100)}]];
-  let t='<thead><tr><th>Cenário</th><th>Ajuste</th><th>R$/ha</th><th>Diferença</th><th>Variação</th></tr></thead><tbody>';
+  // passos de cada ajuste (sempre no sentido do risco) e o valor em que a premissa fica
+  const PASSOS={gmd:[-0.05,-0.1,-0.15,-0.2,-0.25,-0.3,-0.4],rc:[-0.5,-1,-1.5,-2,-3,-4],pr:[5,10,15,20,25,30,40,50],Gd:[-5,-10,-20,-30,-40,-50,-60,-80],pa:[0.1,0.2,0.3,0.4,0.6,0.8,1],Ac:[-5,-10,-15,-20,-25,-30,-40]};
+  const ROT={gmd:a=>sinal(a,x=>N2.format(x)),rc:a=>sinal(a,x=>N1.format(x)+' p.p.'),pr:a=>sinal(a,x=>R0.format(x)+'%'),Gd:a=>sinal(a,x=>'R$ '+R0.format(x)),pa:a=>sinal(a,x=>N1.format(x)+' p.p.'),Ac:a=>sinal(a,x=>R0.format(x)+'%')};
+  const RES={gmd:a=>N2.format(s.gmd+a)+' kg/dia',rc:a=>N1.format(s.rc+a)+'%',pr:a=>money(s.pr*(1+a/100),2)+'/kg',Gd:a=>money(g.Gd+a)+'/@',pa:a=>N1.format(s.pa+a)+'% PV',Ac:a=>N1.format(g.Ac*(1+a/100))+' kg MS'};
+  const REF={gmd:N2.format(s.gmd)+' kg/dia',rc:N1.format(s.rc)+'%',pr:money(s.pr,2)+'/kg',Gd:money(g.Gd)+'/@',pa:N1.format(s.pa)+'% PV',Ac:N1.format(g.Ac)+' kg MS/ha/dia'};
+  let t='<thead><tr><th>Cenário</th><th>Valor da simulação</th><th>Ajuste</th><th>R$/ha</th><th>Diferença</th><th>Variação</th></tr></thead><tbody>';
   SC.forEach(([l,k,u,st,o])=>{
     const v=model(g,s,o).rha, dlt=v-base;
-    t+=`<tr${k?'':' class="key"'}><td>${l}</td><td>${k?`<input type="number" id="adj-${k}" data-adj="${k}" step="${st}" value="${ADJ[k]}" style="width:86px" aria-label="Ajuste: ${l}"> <span style="color:var(--faint);font-size:12px">${u}</span>`:''}</td>
+    t+=`<tr${k?'':' class="key"'}><td>${l}</td><td${k?' class="sref"':''}>${k?REF[k]:''}</td><td>${k?adjSel(k,0,PASSOS[k],ADJ[k],ROT[k],RES[k],'Ajuste: '+l):''}</td>
       <td class="num ${v<0?'neg':''}">${money(v)}</td><td class="num ${dlt<0?'neg':''}">${k?money(dlt):''}</td><td class="num ${dlt<0?'neg':''}">${k&&base?pct(dlt/Math.abs(base)):''}</td></tr>`;
   });
   $('sens').innerHTML=t+'</tbody>';

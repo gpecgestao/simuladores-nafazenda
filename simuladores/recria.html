@@ -9,6 +9,22 @@
 }
 #contas td .ru{display:block;font-weight:400}
 .cam thead th{white-space:nowrap}
+
+@media (max-width:700px){ /* sensibilidade no celular: um bloco por premissa, sem rolar para o lado */
+  #sens{min-width:0!important;width:100%}
+  #sens thead{display:none}
+  #sens tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;padding:12px 0;border-bottom:1px solid var(--line);align-items:end}
+  #sens td{border:0!important;padding:0!important;min-width:0!important;white-space:normal}
+  #sens td:nth-child(1){grid-column:1/-1;font-weight:800}
+  #sens td.sref{grid-column:1/-1;text-align:left!important;background:none!important;font-size:13px;color:var(--muted)}
+  #sens td:nth-child(3),#sens td:nth-child(5){text-align:left!important}
+  #sens td.sref::before{content:'Valor da simulação: ';font-family:var(--f-body);font-weight:600}
+  #sens td:nth-child(3)::before{content:'Para menos';display:block;font-size:11px;font-weight:700;color:var(--muted);margin-bottom:3px}
+  #sens td:nth-child(5)::before{content:'Para mais';display:block;font-size:11px;font-weight:700;color:var(--muted);margin-bottom:3px}
+  #sens tr.key td:nth-child(3)::before,#sens tr.key td:nth-child(5)::before{content:none}
+  #sens td.num{padding-bottom:9px!important}
+  #sens tr.key td:empty{display:none}
+}
 </style>
 <title>Simulador de Recria</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -109,6 +125,11 @@ svg text{font-family:var(--f-body)}
 .cam td{font-family:var(--f-body);font-weight:800;font-size:13px;line-height:1.2;padding:8px 6px}.cam td small{display:block;font-weight:600;font-size:11px;opacity:.85}
 .heat td.base{outline:2px solid var(--ink);outline-offset:-2px;font-weight:600}
 .adj input{width:86px;padding:5px 7px}
+/* ajustes da sensibilidade em lista: passos fixos, mostra o valor resultante */
+select.adj-sel{width:100%;min-width:150px;-webkit-appearance:none;appearance:none;background-color:var(--input,#fff7d6);border:1px solid #f0dc9a;border-radius:10px;padding:8px 34px 8px 10px;font:600 14px var(--f-num);color:var(--ink);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%233f7a0c' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;background-size:14px 14px;cursor:pointer}
+select.adj-sel:focus-visible{outline:3px solid var(--lime);outline-offset:1px}
+#sens td{vertical-align:middle}
+
 .pill{display:inline-block;font-size:12px;font-weight:800;padding:3px 9px;border-radius:999px}
 .pill.ok{background:var(--pale);color:var(--lime-ink)}
 .pill.no{background:var(--bad-bg);color:var(--bad)}
@@ -858,6 +879,13 @@ function riskChart(V,J){
   s+=`<circle cx="${L+106}" cy="${H-30}" r="6" fill="var(--surface)" stroke="var(--bad)" stroke-width="2.5"/><text x="${L+118}" y="${H-26}" font-size="12" fill="var(--muted)">que paga</text>`;
   $('risk').innerHTML=s;
 }
+
+// lista de ajustes: cada opção mostra quanto muda e em que valor fica
+function adjSel(k,side,lista,cur,rot,res,lbl){
+  if(!lista.some(a=>Math.abs(a-cur)<1e-9)) lista=[...lista,cur].sort((a,b)=>Math.abs(a)-Math.abs(b));
+  return `<select class="adj-sel" data-adj="${k}" data-side="${side}" aria-label="${lbl}">`+lista.map(a=>`<option value="${a}"${Math.abs(a-cur)<1e-9?' selected':''}>${rot(a)} → ${res(a)}</option>`).join('')+'</select>';
+}
+const sinal=(a,f)=>(a>0?'+':a<0?'−':'')+f(Math.abs(a));
 function tornado(rows,base){
   const nar=estreito(), W=nar?400:1000, L=nar?44:250, Rr=nar?44:80, top=40, step=nar?60:50, bh=nar?18:26, H=top+rows.length*step+34, fs=nar?13:14;
   const vals=rows.flatMap(r=>[r.lo,r.hi]).concat([base,0]); const mn=Math.min(...vals),mx=Math.max(...vals),pad=(mx-mn)*0.08||10;
@@ -1034,7 +1062,11 @@ function render(){
   tornado(rows,base);
   let st='<thead><tr><th>Premissa</th><th>Valor da simulação</th><th>Para menos</th><th>Vantagem</th><th>Para mais</th><th>Vantagem</th></tr></thead><tbody>';
   st+=`<tr class="key"><td>Base</td><td></td><td></td><td class="num ${base<0?'neg':''}">${smoney(base)}</td><td></td><td></td></tr>`;
-  rows.forEach(r=>{st+=`<tr><td>${r.l}</td><td class="sref">${r.ref}</td>`+[0,1].map(side=>`<td><input type="number" id="adj-${r.k}-${side}" data-adj="${r.k}" data-side="${side}" step="${r.st}" value="${ADJ[r.k][side]}" aria-label="${r.l}: ajuste para ${side?'mais':'menos'}"> <span style="color:var(--faint);font-size:12px">${r.u}</span></td><td class="num ${(side?r.hi:r.lo)<0?'neg':''}">${smoney(side?r.hi:r.lo)}</td>`).join('')+'</tr>';});
+  // passos de cada premissa (para mais; para menos usa os mesmos com sinal trocado)
+  const PASSOS={dg:[0.01,0.02,0.03,0.05,0.08,0.1,0.15],pr:[5,10,15,20,25,30,40,50],Cp:[5,10,15,20,25,30,40,50],Pg:[5,10,15,20,25,30,40,50],Di:[0.5,1,1.5,2,3,4,5,6],Gc:[0.05,0.1,0.15,0.2,0.25,0.3],Gd:[5,10,15,20,25,30,40,50]};
+  const ROT={dg:a=>sinal(a,x=>N2.format(x)),pr:a=>sinal(a,x=>R0.format(x)+'%'),Cp:a=>sinal(a,x=>R0.format(x)+'%'),Pg:a=>sinal(a,x=>'R$ '+R0.format(x)),Di:a=>sinal(a,x=>'R$ '+R2.format(x)),Gc:a=>sinal(a,x=>N2.format(x)),Gd:a=>sinal(a,x=>'R$ '+R0.format(x))};
+  const RES={dg:a=>N2.format(s.gmd-s.gb+a)+' kg/dia',pr:a=>money(s.pr*(1+a/100),2)+'/kg',Cp:a=>R0.format(g.Cp*(1+a/100))+' '+unidNome(g.Cu),Pg:a=>money(g.Pg+a)+'/@',Di:a=>money(cf.Di+a,2)+'/dia',Gc:a=>N2.format(cf.Gc+a)+' kg/dia',Gd:a=>money(cf.Gd+a)+'/@'};
+  rows.forEach(r=>{st+=`<tr><td>${r.l}</td><td class="sref">${r.ref}</td>`+[0,1].map(side=>`<td>${adjSel(r.k,side,PASSOS[r.k].map(a=>side?a:-a),ADJ[r.k][side],ROT[r.k],RES[r.k],`${r.l}: ajuste para ${side?'mais':'menos'}`)}</td><td class="num ${(side?r.hi:r.lo)<0?'neg':''}">${smoney(side?r.hi:r.lo)}</td>`).join('')+'</tr>';});
   $('sens').innerHTML=st+'</tbody>';
   const dRows=[-6,-4,-2,0,2,4,6].map(dd=>({v:cf.Di+dd,l:'R$ '+R0.format(cf.Di+dd)}));
   const pCols=[-0.6,-0.4,-0.2,0,0.2,0.4,0.6].map(dp=>({v:Math.max(0.1,s.pr+dp),l:'R$ '+R2.format(Math.max(0.1,s.pr+dp))}));
