@@ -1167,6 +1167,15 @@ function render(){
   const pCols=[-0.6,-0.4,-0.2,0,0.2,0.4,0.6].map(dp=>({v:Math.max(0.1,s.pr+dp),l:'R$ '+R2.format(Math.max(0.1,s.pr+dp))}));
   if(sensCiclo()) heat('heat1',dRows,pCols,'Diária do confinamento','Preço do suplemento <small>(R$/kg)</small>',(r,cc)=>adv(s,{pr:cc.v},{Di:r.v}),(r,cc)=>r.v===cf.Di&&Math.abs(cc.v-s.pr)<1e-9);
 }
+// navegação com Tab: a célula em foco fica sempre visível (sem ficar escondida atrás da coluna fixa dos rótulos)
+document.addEventListener('focusin',e=>{
+  const w=e.target.closest('.tbl-scroll'); if(!w) return;
+  const cel=e.target.closest('td,th'); if(!cel||cel.cellIndex===0) return;
+  const fixa=w.querySelector('tbody td:first-child, thead th:first-child'), fw=fixa?fixa.getBoundingClientRect().width:0;
+  const wr=w.getBoundingClientRect(), r=cel.getBoundingClientRect();
+  if(r.left<wr.left+fw) w.scrollLeft-=(wr.left+fw-r.left)+10;
+  else if(r.right>wr.right) w.scrollLeft+=(r.right-wr.right)+10;
+});
 try{ window.matchMedia('(max-width:700px)').addEventListener('change',()=>render()); }catch(e){}
 buildInputs(); buildChips(); buildSelect(); render();
 })();

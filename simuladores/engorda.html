@@ -1091,6 +1091,15 @@ function render(){
   cells.forEach((row,i)=>{hm+=`<tr><td>R$ ${prices[i]}</td>`+row.map(v=>{const a=Math.min(1,Math.abs(v)/mx)*0.55+0.08; const c=v>=0?`rgba(134,227,33,${a})`:`rgba(224,87,42,${a})`; return `<td style="background:${c}">${R0.format(Math.round(v/10)*10)}</td>`;}).join('')+'</tr>';});
   $('heat').innerHTML=hm+'</tbody>';
 }
+// navegação com Tab: a célula em foco fica sempre visível (sem ficar escondida atrás da coluna fixa dos rótulos)
+document.addEventListener('focusin',e=>{
+  const w=e.target.closest('.tbl-scroll'); if(!w) return;
+  const cel=e.target.closest('td,th'); if(!cel||cel.cellIndex===0) return;
+  const fixa=w.querySelector('tbody td:first-child, thead th:first-child'), fw=fixa?fixa.getBoundingClientRect().width:0;
+  const wr=w.getBoundingClientRect(), r=cel.getBoundingClientRect();
+  if(r.left<wr.left+fw) w.scrollLeft-=(wr.left+fw-r.left)+10;
+  else if(r.right>wr.right) w.scrollLeft+=(r.right-wr.right)+10;
+});
 try{ window.matchMedia('(max-width:700px)').addEventListener('change',()=>render()); }catch(e){}
 buildInputs(); buildChips(); buildSelect(); render();
 })();
