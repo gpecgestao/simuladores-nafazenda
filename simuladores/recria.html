@@ -1055,7 +1055,7 @@ function custoInfo(c){ // recria: segue a chave "Como o boi sai" (vendido magro 
 }
 
 // ---- Composição do custo: reposição (com o ágio separado) e custo produtivo (pasto, cocho/suplemento, outros)
-const CORES_CUSTO={rep:{c:'#1f5f3a',t:'#fff'},agio:{c:'#e0572a',t:'#fff'},pasto:{c:'#86e321',t:'#0b2a1b'},sup:{c:'#f2c94c',t:'#0b2a1b'},conf:{c:'#9a4a2e',t:'#fff'},out:{c:'#b9beb5',t:'#0b2a1b'}};
+const CORES_CUSTO={rep:{c:'#b4b9b2',t:'#0b2a1b'},agio:{c:'#e0572a',t:'#fff'},pasto:{c:'#1f5f3a',t:'#fff'},sup:{c:'#f2c94c',t:'#0b2a1b'},conf:{c:'#9a4a2e',t:'#fff'},out:{c:'#bfe0f5',t:'#0b2a1b'}};
 let compId=0;
 function compRender(){
   const A=ATIVOS(); if(!A.length) return;
@@ -1065,7 +1065,7 @@ function compRender(){
   const I=custoInfo(byId(compId)), tot=I.parts.reduce((s,p)=>s+p.v,0)||1;
   $('compHint').innerHTML=I.contexto;
   // pizza (rosca)
-  let s='<defs><pattern id="hAgio" patternUnits="userSpaceOnUse" width="8" height="8" patternTransform="rotate(45)"><rect width="8" height="8" fill="#1f5f3a"/><rect width="3" height="8" fill="#e0572a"/></pattern></defs>', a0=-Math.PI/2; const cx=120,cy=120,R=114,r=72;
+  let s='<defs><pattern id="hAgio" patternUnits="userSpaceOnUse" width="6" height="6" patternTransform="rotate(45)"><rect width="6" height="6" fill="#b4b9b2"/><rect width="1.1" height="6" fill="#1a1a1a"/></pattern></defs>', a0=-Math.PI/2; const cx=120,cy=120,R=114,r=72;
   const fillC=k=>k==='agio'?'url(#hAgio)':CORES_CUSTO[k].c, juntos=k=>k==='rep'||k==='agio'; // ágio: mesma cor da reposição, hachurado (faz parte dela)
   I.parts.filter(p=>p.v>0).forEach(p=>{const a1=a0+p.v/tot*Math.PI*2, big=(a1-a0)>Math.PI?1:0;
     const P=(rad,ang)=>[cx+rad*Math.cos(ang),cy+rad*Math.sin(ang)], [x0,y0]=P(R,a0),[x1,y1]=P(R,a1),[x2,y2]=P(r,a1),[x3,y3]=P(r,a0);
@@ -1077,7 +1077,7 @@ function compRender(){
   const pRep=I.parts.find(p=>p.k==='rep'), pAg=I.parts.find(p=>p.k==='agio');
   $('pizzaLeg').innerHTML=I.parts.map(p=>{
     if(p.k==='rep'&&pAg){const pago=p.v+pAg.v; return `<div class="cl-i"><i style="--c:${CORES_CUSTO.rep.c}"></i><b>Reposição</b><span>${money(pago)} · ${pct(pago/tot,0)}</span><small>${N2.format(I.arrEnt)} @ × ${money(I.arrEnt?pago/I.arrEnt:0,2)} (valor pago na compra)</small></div>`;}
-    if(p.k==='agio') return `<div class="cl-i cl-sub"><i style="background:${'repeating-linear-gradient(135deg,#1f5f3a 0 5px,#e0572a 5px 8px)'}"></i><b>dentro dela, ágio</b><span>${money(p.v)} · ${pct(p.v/tot,0)}</span><small>${p.d}</small></div>`;
+    if(p.k==='agio') return `<div class="cl-i cl-sub"><i style="background:${'repeating-linear-gradient(135deg,#b4b9b2 0 4px,#1a1a1a 4px 5px)'}"></i><b>dentro dela, ágio</b><span>${money(p.v)} · ${pct(p.v/tot,0)}</span><small>${p.d}</small></div>`;
     return `<div class="cl-i"><i style="--c:${CORES_CUSTO[p.k].c}"></i><b>${p.l}</b><span>${money(p.v)} · ${pct(p.v/tot,0)}</span>${p.d?`<small>${p.d}</small>`:''}</div>`;}).join('');
   // cards
   const card=(t,v,d,cls='')=>`<div class="cc ${cls}"><span>${t}</span><b>${v}</b><small>${d}</small></div>`;
@@ -1100,8 +1100,8 @@ function compRender(){
   const ks=[...new Set(A.flatMap(c=>custoInfo(c).parts.map(p=>p.k)))], nomes={};
   let b='';
   A.forEach(c=>{const J=custoInfo(c), T=J.parts.reduce((x,p)=>x+p.v,0)||1; J.parts.forEach(p=>nomes[p.k]=p.l);
-    b+=`<div class="cb-row"><b title="${esc(label(c))}">${esc(label(c))}</b><div class="cb-bar">`+J.parts.filter(p=>p.v>0).map(p=>`<i style="width:${p.v/T*100}%;--c:${CORES_CUSTO[p.k].c};--t:${CORES_CUSTO[p.k].t}${p.k==='agio'?';background:repeating-linear-gradient(135deg,#1f5f3a 0 5px,#e0572a 5px 8px)':''}" title="${p.l}: ${money(p.v)} (${pct(p.v/T,0)})">${(()=>{const ag=J.parts.find(q=>q.k==='agio'), v=p.k==='rep'&&ag?p.v+ag.v:p.v; return p.k!=='agio'&&v/T>=0.08?`<em>${pct(v/T,0)}</em>`:'';})()}</i>`).join('')+`</div><span>${money(T)}/cab</span></div>`;});
-  b+='<div class="comp-bars-leg">'+ks.map(k=>`<span><i style="--c:${CORES_CUSTO[k].c}${k==='agio'?';background:repeating-linear-gradient(135deg,#1f5f3a 0 5px,#e0572a 5px 8px)':''}"></i>${k==='agio'?'Ágio (dentro da reposição)':nomes[k]}</span>`).join('')+'</div>';
+    b+=`<div class="cb-row"><b title="${esc(label(c))}">${esc(label(c))}</b><div class="cb-bar">`+J.parts.filter(p=>p.v>0).map(p=>`<i style="width:${p.v/T*100}%;--c:${CORES_CUSTO[p.k].c};--t:${CORES_CUSTO[p.k].t}${p.k==='agio'?';background:repeating-linear-gradient(135deg,#b4b9b2 0 4px,#1a1a1a 4px 5px)':''}" title="${p.l}: ${money(p.v)} (${pct(p.v/T,0)})">${(()=>{const ag=J.parts.find(q=>q.k==='agio'), v=p.k==='rep'&&ag?p.v+ag.v:p.v; return p.k!=='agio'&&v/T>=0.08?`<em>${pct(v/T,0)}</em>`:'';})()}</i>`).join('')+`</div><span>${money(T)}/cab</span></div>`;});
+  b+='<div class="comp-bars-leg">'+ks.map(k=>`<span><i style="--c:${CORES_CUSTO[k].c}${k==='agio'?';background:repeating-linear-gradient(135deg,#b4b9b2 0 4px,#1a1a1a 4px 5px)':''}"></i>${k==='agio'?'Ágio (dentro da reposição)':nomes[k]}</span>`).join('')+'</div>';
   $('compBars').innerHTML=b;
 }
 function render(){
