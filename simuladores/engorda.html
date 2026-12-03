@@ -1146,14 +1146,14 @@ buildInputs(); buildChips(); buildSelect(); render();
 
 
 <script>
-/* Pop-up do combo: aparece após 10 s, uma vez por sessão; não toca no simulador */
+/* Pop-up do combo: aparece após 10 s e depois só de novo após 24 h (cookie); não toca no simulador */
 (function(){
   var KEY='nf_combo_visto', URL='https://combo.nafazenda.com/';
-  try{ if(sessionStorage.getItem(KEY)) return; }catch(e){}
+  try{ if(document.cookie.split('; ').some(function(c){return c.indexOf(KEY+'=')===0;})) return; }catch(e){}
   var pre=new Image(); setTimeout(function(){ pre.src='combo-4-cursos-800.webp'; }, 6000); // carrega a imagem antes de abrir, sem pesar no início
   setTimeout(function(){
     if(document.querySelector('.nf-promo')) return;
-    try{ sessionStorage.setItem(KEY,'1'); }catch(e){}
+    try{ document.cookie=KEY+'=1; max-age=86400; path=/; SameSite=Lax'+(location.protocol==='https:'?'; Secure':''); }catch(e){}
     var foco=document.activeElement;
     var w=document.createElement('div'); w.className='nf-promo'; w.setAttribute('role','dialog'); w.setAttribute('aria-modal','true'); w.setAttribute('aria-label','Condição especial: 4 cursos pelo preço de 1');
     w.innerHTML='<div class="nf-promo-box"><a href="'+URL+'" target="_blank" rel="noopener"><img src="combo-4-cursos-800.webp" srcset="combo-4-cursos-800.webp 800w, combo-4-cursos-1200.webp 1200w" sizes="(max-width:840px) 100vw, 800px" width="800" height="533" alt="Condição especial de final de ano: 4 cursos completos pelo preço de 1, R$ 997. Quero aproveitar"></a><button type="button" class="nf-promo-x" aria-label="Fechar">×</button></div>';
