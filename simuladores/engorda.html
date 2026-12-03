@@ -139,6 +139,7 @@ footer strong{color:var(--ink)}
 .pick-info{font-size:12px;color:var(--muted);margin:-6px 0 12px;font-weight:600}
 #refBox:not(:empty){display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 14px;font-size:13px;font-weight:700;padding:10px 12px;border-radius:12px;background:var(--pale)}
 #refBox select{width:auto;min-width:170px}
+#genP .sem-pasto{grid-column:1/-1;margin:0;font-size:13px;line-height:1.45;color:var(--muted)}
 .strat thead th{vertical-align:bottom;text-transform:none;letter-spacing:0}
 .cab{display:flex;flex-direction:column;align-items:stretch;gap:5px;min-width:100px}
 .tg{align-self:flex-start;font-size:11px;font-weight:800;letter-spacing:.03em;padding:2px 8px;border-radius:999px;white-space:nowrap}
@@ -435,7 +436,7 @@ select.tipo-sel:focus-visible{outline:3px solid var(--lime);outline-offset:1px}
     <div>
       <div class="eyebrow">NaFazenda.com</div>
       <h1>Simulador de Engorda</h1>
-      <p class="lead">Monte as suas estratégias de engorda a pasto e compare por cabeça, por hectare, por dia e por real investido.</p>
+      <p class="lead">Monte as suas estratégias de engorda, a pasto ou no confinamento, e compare o custo da @ e o resultado por cabeça e por hectare.</p>
     </div>
     <div class="top-dir">
     <div class="acoes">
@@ -607,6 +608,8 @@ const FAC=[-30,-20,-10,0,10,20];
 
 const byId=id=>S.cen.find(c=>c.id===id);
 const ATIVOS=()=>S.cen.slice(0,S.n);
+const semPasto=()=>{const A=ATIVOS(); return A.length>0&&A.every(c=>c.tipo==='conf');}; // todas no confinamento: pasto e contas por hectare não se aplicam
+const SO_PASTO=['rha','lot','uaha','arha','cpa','pcoc','cpas','cap','pec','vh']; // linhas que só fazem sentido com pasto
 const idx=c=>S.cen.indexOf(c);
 const label=c=>(c.nome||'').trim()||'Sem nome';
 const pal=c=>PAL[idx(c)%PAL.length];
@@ -722,7 +725,8 @@ function buildInputs(){
     +[['kg','Peso de saída (kg)'],['arr','@ de carcaça'],['dias','Dias']].map(([k,l])=>`<button type="button" data-meta="${k}" aria-pressed="${k===mt}">${l}</button>`).join('')+'</div>';
   const vis=['Pi',...(mt==='kg'?['Ps']:mt==='arr'?['Ca']:['Dd']),'Pb','Gd'];
   $('genA').innerHTML=GEN.filter(x=>vis.includes(x[0])).sort((a,b)=>vis.indexOf(a[0])-vis.indexOf(b[0])).map(fld).join('');
-  $('genP').innerHTML=GEN.filter(x=>['Ac','Ef'].includes(x[0])).map(fld).join('')+campoPasto();
+  $('genP').innerHTML=semPasto()?'<p class="sem-pasto">Nenhuma estratégia usa pasto: todas estão no confinamento. Estes dados só são pedidos quando alguma estratégia for a pasto.</p>'
+    :GEN.filter(x=>['Ac','Ef'].includes(x[0])).map(fld).join('')+campoPasto();
   buildPick();
   const A=ATIVOS();
   if(!A.length){ $('strat').innerHTML=''; $('stratM').innerHTML=''; return; }
@@ -793,7 +797,8 @@ $('btnNova').addEventListener('click',()=>{
   const q=$('qtd'); if(q){ q.scrollIntoView({block:'center',behavior:'smooth'}); setTimeout(()=>q.focus({preventScroll:true}),300); }
 });
 function buildChips(){
-  $('chips').innerHTML=METRICS.map(([k,l])=>`<button type="button" class="chip" data-m="${k}" aria-pressed="${k===metric}">${l}</button>`).join('');
+  if(semPasto()&&metric==='rha') metric='cfin';
+  $('chips').innerHTML=METRICS.filter(([k])=>!(semPasto()&&k==='rha')).map(([k,l])=>`<button type="button" class="chip" data-m="${k}" aria-pressed="${k===metric}">${l}</button>`).join('');
   $('chips').onclick=e=>{const b=e.target.closest('.chip'); if(!b)return; metric=b.dataset.m; buildChips(); render();};
 }
 function buildSelect(){ if(!$('sSel')) return;
@@ -862,13 +867,14 @@ function chart(vals,fmt,dir,names,difs,dfmt){
 }
 function desempenho(A,R,rows){
   let t='<thead><tr><th></th>'+A.map(c=>`<th><span class="pt" style="background:${pal(c).c}"></span>${esc(curto(label(c),estreito()?10:16))}</th>`).join('')+'</tr></thead><tbody>';
-  rows.forEach(([k,l,u,f])=>{t+=`<tr><td>${l}<small>${u}</small></td>`+A.map(c=>`<td>${R[c.id][k]==null?'<span class="na">não usa pasto</span>':f(R[c.id][k])}</td>`).join('')+'</tr>';});
+  rows.filter(([k])=>!(semPasto()&&SO_PASTO.includes(k))).forEach(([k,l,u,f])=>{t+=`<tr><td>${l}<small>${u}</small></td>`+A.map(c=>`<td>${R[c.id][k]==null?'<span class="na">não usa pasto</span>':f(R[c.id][k])}</td>`).join('')+'</tr>';});
   $('desKpi').innerHTML=t+'</tbody>';
 }
 // o que falta preencher para calcular (tudo começa em branco)
 function faltando(A){
-  const m=S.gen.meta||'kg', usa=x=>!((x[0]==='Ps'&&m!=='kg')||(x[0]==='Ca'&&m!=='arr')||(x[0]==='Dd'&&m!=='dias'));
-  const vaz=[...GEN.filter(x=>usa(x)&&S.gen[x[0]]==null).map(x=>x[1]),...(S.gen.Cp==null?['Custo do pasto']:[]),];
+  const m=S.gen.meta||'kg'; let usa=x=>!((x[0]==='Ps'&&m!=='kg')||(x[0]==='Ca'&&m!=='arr')||(x[0]==='Dd'&&m!=='dias'));
+  const sp=semPasto(), usa0=usa; usa=x=>usa0(x)&&!(sp&&['Ac','Ef'].includes(x[0]));
+  const vaz=[...GEN.filter(x=>usa(x)&&S.gen[x[0]]==null).map(x=>x[1]),...(S.gen.Cp==null&&!sp?['Custo do pasto']:[]),];
   const zero=[...['Pi','Ps','Ca','Dd','Ac','Ef'].filter(k=>usa([k])&&S.gen[k]!=null&&!(S.gen[k]>0)).map(k=>GEN.find(x=>x[0]===k)[1]),];
   const cen=[]; A.forEach(c=>[['gmd','GMD'],['rc','Rendimento de carcaça'],...(c.tipo==='conf'?[]:[['pa','Consumo de pasto']])].forEach(([k,l])=>{ if(!(c[k]>0)) cen.push(`${l} (${esc(label(c))})`); }));
   if(!vaz.length&&!zero.length&&!cen.length&&m!=='dias') A.forEach(c=>{ const ps=m==='arr'?S.gen.Ca*15/(c.rc/100):S.gen.Ps; if(!(ps>S.gen.Pi)) zero.push(m==='arr'?`@ de carcaça (em ${esc(label(c))} o peso de saída fica abaixo do de entrada)`:'Peso de saída (acima do peso de entrada)'); });
@@ -921,7 +927,7 @@ function contasRender(A,R){
     ['vh','Vantagem por hectare','R$/ha',v=>smoney(v),1]
   ];
   let h='<thead><tr><th>Conta</th>'+J.map(c=>`<th>${esc(label(c))}</th>`).join('')+'<th>Unidade</th></tr></thead><tbody>';
-  ROWS.forEach(row=>{ if(row[0]==='§'){h+=`<tr class="section-row"><td colspan="${J.length+2}">${row[1]}</td></tr>`;return;}
+  ROWS.filter(row=>!(semPasto()&&SO_PASTO.includes(row[0]))).forEach(row=>{ if(row[0]==='§'){h+=`<tr class="section-row"><td colspan="${J.length+2}">${row[1]}</td></tr>`;return;}
     const [k,l,u,f,key]=row;
     h+=`<tr class="${key?'key':''}"><td>${l.replace(/ \((.*)\)$/,'<small class="ru">($1)</small>')}</td>`+J.map(c=>{const x=V[c.id][k]; return x==null?'<td class="num"><span class="na">—</span></td>':`<td class="num ${x<0?'neg':''}">${f(x)}</td>`;}).join('')+`<td style="color:var(--faint);font-size:12px">${u}</td></tr>`; });
   $('contas').innerHTML=h+'</tbody>';
@@ -929,7 +935,8 @@ function contasRender(A,R){
 // ---- Caminhos: custo do cocho × preço do boi gordo (a reposição fica fixa)
 function camRender(){
   const g=S.gen,A=ATIVOS(),gd=[-20,-10,0,10,20].map(d=>g.Gd+d);
-  $('camChips').innerHTML=[['rcab','Por cabeça'],['rha','Por hectare']].map(([k,l])=>`<button type="button" class="chip" data-u="${k}" aria-pressed="${k===camUnit}">${l}</button>`).join('');
+  if(semPasto()) camUnit='rcab';
+  $('camChips').innerHTML=(semPasto()?[['rcab','Por cabeça']]:[['rcab','Por cabeça'],['rha','Por hectare']]).map(([k,l])=>`<button type="button" class="chip" data-u="${k}" aria-pressed="${k===camUnit}">${l}</button>`).join('');
   $('camChips').onclick=e=>{const b=e.target.closest('.chip'); if(!b)return; camUnit=b.dataset.u; camRender();};
   const val=(c,fa,p)=>model(g,c,{pr:c.pr*(isRef(c)?1:1+fa/100),Gd:p})[camUnit];
   const AH=A.filter(c=>val(c,0,g.Gd)!=null);
@@ -1048,16 +1055,16 @@ function render(){
   chart(vals,M[2],M[3],names,difs,M[5]);
   let h='<thead><tr><th>Unidade</th>'+names.map(x=>`<th>${esc(x)}</th>`).join('')+'<th>Melhor</th></tr></thead><tbody>';
   const firsts={};
-  METRICS.forEach(([k,l,,dir])=>{const rr=ranks(A.map(c=>R[c.id][k]),dir); rr.forEach((v,q)=>{(firsts[q]=firsts[q]||[]).push(v)});
-    const nn=rr.filter(v=>v!=null).length; h+=`<tr><td>${l}</td>`+rr.map(v=>v==null?'<td><span class="na">—</span></td>':`<td><span class="rank ${v===1?'r1':(v===nn&&nn>1)?'r5':''}">${v}º</span></td>`).join('')+`<td>${esc(names[rr.indexOf(1)])}</td></tr>`;});
+  METRICS.filter(([k])=>!(semPasto()&&k==='rha')).forEach(([k,l,,dir])=>{const rr=ranks(A.map(c=>R[c.id][k]),dir); rr.forEach((v,q)=>{(firsts[q]=firsts[q]||[]).push(v)});
+    const nn=rr.filter(v=>v!=null).length; h+=`<tr><td>${l}</td>`+rr.map(v=>v==null?'<td><span class="na">—</span></td>':`<td><span class="rank ${v===1?'r1':(v===nn&&nn>1)?'r5':''}">${v}º</span></td>`).join('')+`<td>${rr.includes(1)?esc(names[rr.indexOf(1)]):'<span class="na">—</span>'}</td></tr>`;});
   $('rank').innerHTML=n>1?h+'</tbody>':'';
   const swing=n>=3?Object.entries(firsts).filter(([,a])=>a.includes(1)&&a.includes(n)).map(([q])=>esc(names[q])):[];
   $('insight').innerHTML=n===1?`Você está simulando só <strong>${esc(names[0])}</strong>. Escolha mais cenários em “Quantos cenários você quer simular?” para comparar.`
     :swing.length?`<strong>${swing.join(' e ')}</strong> aparece${swing.length>1?'m':''} em 1º numa unidade e em último em outra. A pergunta não é qual estratégia é a melhor, e sim qual é a sua restrição: terra, capital ou tempo.`
     :'Mude a unidade de resultado acima e observe como a ordem dos cenários muda.';
   let d='<thead><tr><th>Indicador</th>'+names.map(x=>`<th>${esc(x)}</th>`).join('')+'<th>Unidade</th></tr></thead><tbody>';
-  DETAIL.forEach(row=>{
-    if(row[0]==='§'){d+=`<tr class="section-row"><td colspan="${n+2}">${row[1]}</td></tr>`;return;}
+  DETAIL.filter(row=>!(semPasto()&&SO_PASTO.includes(row[0]))).forEach(row=>{
+    if(row[0]==='§'){d+=`<tr class="section-row"><td colspan="${n+2}">${semPasto()&&row[1]==='Pasto e lotação'?'Consumo de cocho':row[1]}</td></tr>`;return;}
     const [k,l,u,f,key]=row;
     d+=`<tr class="${key?'key':''}"><td>${l}</td>`+A.map(c=>{const x=R[c.id]; return x[k]==null?`<td class="num">${'<span class="na">não usa pasto</span>'}</td>`:`<td class="num ${x[k]<0?'neg':''}">${f(x[k])}</td>`;}).join('')+`<td style="color:var(--faint);font-size:12px">${u}</td></tr>`;
   });
