@@ -385,14 +385,13 @@ select.cu{width:100%;min-width:0}
 .meta-box{margin:0 0 14px}
 #metaBox .seg{background:var(--surface)} /* seleção da meta com fundo branco, destacada dentro do quadro */
 
-/* tipo de estratégia: a pasto ou confinamento */
-.tipo-seg{display:flex;gap:3px;padding:3px;margin-top:6px;border-radius:999px;background:var(--bg);border:1px solid var(--line)}
-.tipo-seg button{flex:1;font:700 11.5px var(--f-body);padding:5px 6px;border-radius:999px;border:0;background:transparent;color:var(--muted);cursor:pointer;white-space:nowrap}
-.tipo-seg button[aria-pressed="true"]{background:var(--brand);color:#fff}
-.tipo-seg button:focus-visible{outline:3px solid var(--lime);outline-offset:1px}
+/* tipo de estratégia: a pasto ou confinamento (lista discreta abaixo do nome) */
+select.tipo-sel{display:block;width:100%;margin-top:6px;-webkit-appearance:none;appearance:none;background-color:var(--surface);border:1px solid var(--line);border-radius:9px;padding:6px 22px 6px 8px;font:700 12px var(--f-body);color:var(--muted);cursor:pointer;text-overflow:ellipsis;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%233f7a0c' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 7px center;background-size:11px 11px}
+select.tipo-sel.conf{color:var(--ink);border-color:var(--ink)}
+select.tipo-sel:focus-visible{outline:3px solid var(--lime);outline-offset:1px}
+@media print{select.tipo-sel{border:0;padding:2px 0;background-image:none}}
 .na-cell{display:block;text-align:center;font-size:12px;font-weight:700;color:var(--faint);padding:8px 4px;border:1px dashed var(--line);border-radius:10px}
 .na{font-size:12px;font-weight:700;color:var(--faint);font-family:var(--f-body)}
-@media print{.tipo-seg button[aria-pressed="false"]{display:none}}
 </style>
 </head><body>
 <div class="print-head" aria-hidden="true">
@@ -659,7 +658,7 @@ function cabecalho(c,pre){
   const p=pal(c), k=idx(c)+1;
   return `<div class="cab${isRef(c)?' ref':''}">${isRef(c)?'<span class="refmark">referência</span>':''}`
     +`<input type="text" class="nm nm-cor${(c.nome||'').trim()?'':' falta'}" id="${pre}n-${c.id}" data-nome="${c.id}" value="${esc(c.nome)}" placeholder="Nome da estratégia *" maxlength="24" required aria-required="true" style="--nc:${p.c};--nt:${p.t}" aria-label="Nome da estratégia ${k} (obrigatório)"></div>`
-    +`<div class="tipo-seg" role="group" aria-label="Tipo de estratégia: ${esc(label(c))}">`+[['pasto','A pasto'],['conf','Confinamento']].map(([k,l])=>`<button type="button" data-tipo="${k}" data-tid="${c.id}" aria-pressed="${(c.tipo||'pasto')===k}">${l}</button>`).join('')+'</div>';
+    +`<select class="tipo-sel${c.tipo==='conf'?' conf':''}" data-tid="${c.id}" aria-label="Tipo de estratégia: ${esc(label(c))}">`+[['pasto','A pasto'],['conf','Confinamento']].map(([k,l])=>`<option value="${k}" ${(c.tipo||'pasto')===k?'selected':''}>${l}</option>`).join('')+'</select>';
 }
 function campo(c,k,l,st,pre){
   if(k==='pa'&&c.tipo==='conf') return '<span class="na-cell">não usa pasto</span>';
@@ -706,7 +705,7 @@ document.addEventListener('input',e=>{
   const el=id&&document.getElementById(id); if(el&&el!==t){el.focus(); try{el.setSelectionRange(pos,pos)}catch(_){}}
 });
 document.addEventListener('click',e=>{const b=e.target.closest('[data-meta]'); if(!b) return; S.gen.meta=b.dataset.meta; depois();});
-document.addEventListener('click',e=>{const b=e.target.closest('[data-tipo]'); if(!b) return; const c=byId(+b.dataset.tid); if(!c||c.tipo===b.dataset.tipo) return; c.tipo=b.dataset.tipo; depois();});
+document.addEventListener('change',e=>{const s=e.target.closest('select.tipo-sel'); if(!s) return; const c=byId(+s.dataset.tid); if(!c) return; c.tipo=s.value; depois();});
 document.addEventListener('change',e=>{
   const t=e.target;
   if(t.id==='qtd'){
