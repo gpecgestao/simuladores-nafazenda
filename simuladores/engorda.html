@@ -601,11 +601,11 @@ const GEN = [
   ['Pi','Peso de entrada','kg',1],['Ps','Peso de saída','kg',1],['Ca','Carcaça no abate','@',0.5],['Dd','Dias de engorda','dias',1],
   ['Pb','Valor de compra','R$/@',1],['Gd','Valor de venda (boi gordo)','R$/@',1],
   ['Ac','Acúmulo do pasto','kg MS/ha/dia',0.5],['Ef','Eficiência de pastejo','%',1]];
-const ST0=[['gmd','GMD|kg/dia',0.05],['rc','Rendimento de carcaça|%',0.5],['pa','Consumo de pasto|% do peso vivo',0.1],['co','Consumo de cocho ou dieta|% do peso vivo',0.1],['pr','Valor do cocho ou dieta|R$/kg',0.1],['ou','Outros custos|R$/cab/dia',0.1]];
+const ST0=[['gmd','GMD|kg/dia',0.05],['rc','Rendimento de carcaça|%',0.5],['pa','Consumo de pasto|% do peso vivo',0.1],['co','Consumo de cocho ou dieta|cocho: % do peso vivo|dieta: % PV na MS',0.1],['pr','Valor do cocho ou dieta|cocho: R$/kg|dieta: R$/kg MS',0.1],['ou','Outros custos|R$/cab/dia',0.1]];
 const stRows=()=>ST0;
 // rótulo das linhas: nome em cima, unidade embaixo
-const rot=l=>{const [a,b]=l.split('|'); return `<span class="rl">${a}</span>${b?`<small class="ru">${b}</small>`:''}`;};
-const rtxt=l=>l.replace('|',', ');
+const rot=l=>{const [a,...u]=l.split('|'); return `<span class="rl">${a}</span>${u.map(x=>`<small class="ru">${x}</small>`).join('')}`;};
+const rtxt=l=>l.split('|').join(', ');
 const ADJ={gmd:-0.2,rc:-2,pr:20,Gd:-50,pa:0.6,Ac:-20};
 const KEY_BASE='sim-engorda', VELHAS=['sim-aguas','sim-engorda-v3','sim-engorda-v4','sim-engorda-v5'];
 const EXTRA0={};
