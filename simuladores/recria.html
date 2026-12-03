@@ -934,7 +934,7 @@ function agioRender(){
   const card=(t,v,d,c='')=>`<div class="ag ${c}"><span>${t}</span><b>${v}</b><small>${d}</small></div>`;
   $('agio').innerHTML=
     card('Peso de entrada',`${N2.format(arr)} @`,`${R0.format(g.Pi||0)} kg ÷ 30`)
-   +card(dif?`${tipo} por @`:'Ágio por @',money(Math.abs(dif),2),`compra ${money(g.Pb||0)} − venda ${money(g.Pg||0)}`,cls)
+   +card(dif?`${tipo} por @`:'Ágio por @',money(Math.abs(dif),2),`compra ${money(g.Pb||0,(g.Pb%1)?2:0)} − venda ${money(g.Pg||0,(g.Pg%1)?2:0)}`,cls)
    +card(dif?`${tipo} por cabeça`:'Ágio por cabeça',money(Math.abs(cab)),`${N2.format(arr)} @ × ${money(Math.abs(dif),2)}`,cls)
    +(dif>=0?card('Produção para pagar o ágio',`${N2.format(paga)} @/cab`,`${money(Math.abs(cab))} ÷ ${money(g.Pg||0)} (venda)`)
            :card('O deságio equivale a',`${N2.format(paga)} @/cab`,`${money(Math.abs(cab))} ÷ ${money(g.Pg||0)} (venda)`,'ag-pos'));
