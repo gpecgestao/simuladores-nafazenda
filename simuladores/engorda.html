@@ -878,6 +878,11 @@ function faltando(A){
   const zero=[...['Pi','Ps','Ca','Dd','Ac','Ef'].filter(k=>usa([k])&&S.gen[k]!=null&&!(S.gen[k]>0)).map(k=>GEN.find(x=>x[0]===k)[1]),];
   const cen=[]; A.forEach(c=>[['gmd','GMD'],['rc','Rendimento de carcaça'],...(c.tipo==='conf'?[]:[['pa','Consumo de pasto']])].forEach(([k,l])=>{ if(!(c[k]>0)) cen.push(`${l} (${esc(label(c))})`); }));
   if(!vaz.length&&!zero.length&&!cen.length&&m!=='dias') A.forEach(c=>{ const ps=m==='arr'?S.gen.Ca*15/(c.rc/100):S.gen.Ps; if(!(ps>S.gen.Pi)) zero.push(m==='arr'?`@ de carcaça (em ${esc(label(c))} o peso de saída fica abaixo do de entrada)`:'Peso de saída (acima do peso de entrada)'); });
+  A.forEach(c=>{ const nm=esc(label(c)); // campos de custo: em branco não vira zero sem o usuário dizer
+    [['co','Consumo de cocho ou dieta'],['ou','Outros custos']].forEach(([k,l])=>{ if(c[k]==null) vaz.push(`${l} (${nm})`); });
+    if(c.tipo==='conf'&&c.co!=null&&!(c.co>0)) cen.push(`Consumo de dieta (${nm})`);
+    if(c.co>0&&!(c.pr>0)) (c.pr==null?vaz:cen).push(`Valor do cocho ou dieta (${nm})`);
+  });
   return {vaz,zero,cen,n:vaz.length+zero.length+cen.length};
 }
 // Contas da compra: ágio/deságio entre a compra (R$/@, 30 kg de peso vivo) e o boi gordo
