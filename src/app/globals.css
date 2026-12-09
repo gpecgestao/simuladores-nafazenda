@@ -235,3 +235,16 @@ button, input { font-family: inherit; }
   .adm-num .valor { font-size: 24px; }
   .topo-dir .btn-sair[href] { display: none; }
 }
+
+/* ---------- Aviso de assinatura ---------- */
+.assine { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 24px; background: #fff8e6; border: 1px solid #f0c36b; color: var(--ink); border-radius: 18px; padding: 18px 22px; margin: -8px 0 26px; }
+.assine strong { font-size: 16px; }
+.assine p { margin: 4px 0 0; color: var(--muted); font-size: 14px; max-width: 62ch; overflow-wrap: anywhere; }
+.assine-btn { flex: none; background: var(--brand); color: #fff; text-decoration: none; font-weight: 800; padding: 13px 20px; border-radius: 12px; }
+.assine-btn:hover { background: #00642a; }
+.login-assinar { display: block; background: var(--pale); border: 1px solid #cfe8ad; border-radius: 14px; padding: 14px 16px; margin-bottom: 20px; text-decoration: none; color: var(--ink); }
+.login-assinar strong { display: block; font-size: 15px; }
+.login-assinar span { font-size: 13px; color: var(--muted); }
+.login-assinar .ir { color: var(--lime-ink); font-weight: 800; }
+.login-assinar:hover { border-color: var(--lime-ink); }
+.aviso.erro a { color: inherit; font-weight: 800; }

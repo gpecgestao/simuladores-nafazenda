@@ -28,6 +28,7 @@ export type Perfil = {
   tipo: 'aluno' | 'cliente' | 'admin';
   plano: 'gratuito' | 'pago';
   plano_expira_em: string | null;
+  acesso_gratuito: boolean;
 };
 
 /** Usuário logado + perfil (ou null se não houver sessão). */

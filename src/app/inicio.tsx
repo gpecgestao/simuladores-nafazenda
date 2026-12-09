@@ -1,8 +1,13 @@
 /* eslint-disable @next/next/no-img-element */
 import { Marca } from './marca';
+import { LINK_ASSINATURA } from '@/lib/assinatura';
 
-export function Inicio({ nome, ehAdmin = false }: { nome: string; ehAdmin?: boolean }) {
+type Props = { nome: string; email?: string; ehAdmin?: boolean; acesso?: boolean; expirouEm?: string | null };
+
+export function Inicio({ nome, email = '', ehAdmin = false, acesso = true, expirouEm = null }: Props) {
   const primeiro = nome.split(' ')[0];
+  const destino = (rota: string) => (acesso ? rota : LINK_ASSINATURA);
+  const textoBotao = (txt: string) => (acesso ? txt : 'Assinar para usar');
   return (
     <>
       <header className="topo">
@@ -24,8 +29,20 @@ export function Inicio({ nome, ehAdmin = false }: { nome: string; ehAdmin?: bool
           <h1>{primeiro ? `Olá, ${primeiro}!` : 'Olá!'} O que vamos simular hoje?</h1>
           <p className="lead">Escolha o simulador e monte até 5 cenários com os números da sua fazenda.</p>
 
+          {!acesso && (
+            <div className="assine" role="status">
+              <div>
+                <strong>{expirouEm
+                  ? `Sua assinatura terminou em ${new Date(expirouEm).toLocaleDateString('pt-BR')}.`
+                  : 'Sua conta ainda não tem uma assinatura ativa.'}</strong>
+                <p>Assine para usar os simuladores. Use o mesmo e-mail desta conta{email ? <> (<b>{email}</b>)</> : null} na compra: o acesso libera sozinho em poucos minutos.</p>
+              </div>
+              <a className="assine-btn" href={LINK_ASSINATURA}>Assinar os simuladores →</a>
+            </div>
+          )}
+
           <div className="cards">
-            <a className="sim-card" href="/recria">
+            <a className="sim-card" href={destino('/recria')}>
               <div className="sim-arte arte-clara"><img src="/card-recria-2.webp" alt="Ilustração de um garrote Nelore ao lado da palavra RECRIA" /></div>
               <div className="sim-corpo">
                 <span className="sim-tag">Recria</span>
@@ -36,11 +53,11 @@ export function Inicio({ nome, ehAdmin = false }: { nome: string; ehAdmin?: bool
                   <li>Quanto custa e quanto paga o ganho adicional</li>
                   <li>Caminhos: custo do suplemento × preço de venda</li>
                 </ul>
-                <span className="sim-botao">Simular recria <span className="seta" aria-hidden="true">→</span></span>
+                <span className="sim-botao">{textoBotao('Simular recria')} <span className="seta" aria-hidden="true">→</span></span>
               </div>
             </a>
 
-            <a className="sim-card" href="/engorda">
+            <a className="sim-card" href={destino('/engorda')}>
               <div className="sim-arte arte-clara"><img src="/card-engorda-2.webp" alt="Ilustração de um boi Nelore ao lado da palavra ENGORDA" /></div>
               <div className="sim-corpo">
                 <span className="sim-tag">Engorda</span>
@@ -51,7 +68,7 @@ export function Inicio({ nome, ehAdmin = false }: { nome: string; ehAdmin?: bool
                   <li>Lotação, custo da arroba e preço de equilíbrio</li>
                   <li>Sensibilidade e mapa de preço do boi × GMD</li>
                 </ul>
-                <span className="sim-botao">Simular engorda <span className="seta" aria-hidden="true">→</span></span>
+                <span className="sim-botao">{textoBotao('Simular engorda')} <span className="seta" aria-hidden="true">→</span></span>
               </div>
             </a>
           </div>
