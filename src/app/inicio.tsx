@@ -1,11 +1,20 @@
 /* eslint-disable @next/next/no-img-element */
 import { Marca } from './marca';
 import { LINK_ASSINATURA } from '@/lib/assinatura';
+import type { SituacaoAcesso } from '@/lib/acesso';
+import { PopupRenovacao } from './popup-renovacao';
 
-type Props = { nome: string; email?: string; ehAdmin?: boolean; acesso?: boolean; expirouEm?: string | null };
+type Props = { nome: string; email?: string; ehAdmin?: boolean; situacao: SituacaoAcesso };
 
-export function Inicio({ nome, email = '', ehAdmin = false, acesso = true, expirouEm = null }: Props) {
+const DIAS_AVISO = 15;
+
+export function Inicio({ nome, email = '', ehAdmin = false, situacao }: Props) {
   const primeiro = nome.split(' ')[0];
+  const acesso = situacao.acesso;
+  // aviso nos últimos dias do acesso gratuito
+  const terminaEm = situacao.acesso ? situacao.gratuitoTerminaEm : null;
+  const diasRestantes = terminaEm ? Math.ceil((new Date(terminaEm).getTime() - Date.now()) / 86400000) : null;
+  const avisarFim = diasRestantes !== null && diasRestantes <= DIAS_AVISO;
   const destino = (rota: string) => (acesso ? rota : LINK_ASSINATURA);
   const textoBotao = (txt: string) => (acesso ? txt : 'Assinar para usar');
   return (
@@ -29,15 +38,30 @@ export function Inicio({ nome, email = '', ehAdmin = false, acesso = true, expir
           <h1>{primeiro ? `Olá, ${primeiro}!` : 'Olá!'} O que vamos simular hoje?</h1>
           <p className="lead">Escolha o simulador e monte até 5 cenários com os números da sua fazenda.</p>
 
-          {!acesso && (
+          {!situacao.acesso && (
+            <>
+              <PopupRenovacao motivo={situacao.motivo} terminouEm={situacao.terminouEm} email={email} />
+              <div className="assine" role="status">
+                <div>
+                  <strong>{situacao.motivo === 'gratuito_vencido'
+                    ? `Seu acesso gratuito terminou${situacao.terminouEm ? ` em ${new Date(situacao.terminouEm).toLocaleDateString('pt-BR')}` : ''}.`
+                    : situacao.motivo === 'assinatura_vencida'
+                      ? `Sua assinatura terminou${situacao.terminouEm ? ` em ${new Date(situacao.terminouEm).toLocaleDateString('pt-BR')}` : ''}.`
+                      : 'Sua conta ainda não tem uma assinatura ativa.'}</strong>
+                  <p>Renove para usar os simuladores. Use o mesmo e-mail desta conta{email ? <> (<b>{email}</b>)</> : null} na compra: o acesso libera sozinho em poucos minutos.</p>
+                </div>
+                <a className="assine-btn" href={LINK_ASSINATURA}>{situacao.motivo === 'sem_assinatura' ? 'Assinar' : 'Renovar'} os simuladores →</a>
+              </div>
+            </>
+          )}
+
+          {avisarFim && terminaEm && (
             <div className="assine" role="status">
               <div>
-                <strong>{expirouEm
-                  ? `Sua assinatura terminou em ${new Date(expirouEm).toLocaleDateString('pt-BR')}.`
-                  : 'Sua conta ainda não tem uma assinatura ativa.'}</strong>
-                <p>Assine para usar os simuladores. Use o mesmo e-mail desta conta{email ? <> (<b>{email}</b>)</> : null} na compra: o acesso libera sozinho em poucos minutos.</p>
+                <strong>{diasRestantes! <= 1 ? 'Seu acesso gratuito termina hoje.' : `Seu acesso gratuito termina em ${diasRestantes} dias.`}</strong>
+                <p>Ele vale até {new Date(terminaEm).toLocaleDateString('pt-BR')}. Renove agora para não perder o acesso aos simuladores.</p>
               </div>
-              <a className="assine-btn" href={LINK_ASSINATURA}>Assinar os simuladores →</a>
+              <a className="assine-btn" href={LINK_ASSINATURA}>Renovar meu acesso →</a>
             </div>
           )}
 

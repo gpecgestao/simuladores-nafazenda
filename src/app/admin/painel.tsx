@@ -10,7 +10,7 @@ type Assinante = {
   tem_conta: boolean;
   conta_confirmada: boolean;
   ultimo_login: string | null;
-  status: 'ativa' | 'cancelada' | 'expirada' | 'reembolsada' | 'estornada';
+  status: 'ativa' | 'cancelada' | 'expirada' | 'reembolsada' | 'estornada' | 'gratuito' | 'gratuito_vencido';
   plano: 'gratuito' | 'pago';
   acesso_ate: string | null;
   ultimo_pagamento_em: string | null;
@@ -18,7 +18,7 @@ type Assinante = {
   ultimo_evento_em: string | null;
   plano_nome: string | null;
   recorrencia_meses: number | null;
-  origem: 'lastlink' | 'manual';
+  origem: 'lastlink' | 'manual' | 'palavra-chave';
   desde: string | null;
 };
 
@@ -27,6 +27,9 @@ type Resumo = {
   cancelados_com_acesso: number;
   sem_acesso: number;
   sem_conta: number;
+  gratuitos_ativos: number;
+  gratuitos_vencem_30d: number;
+  gratuitos_vencidos: number;
   novos_30d: number;
   renovacoes_30d: number;
   cancelamentos_30d: number;
@@ -43,7 +46,7 @@ type Evento = {
   detalhe: string | null;
 };
 
-type Filtro = 'todos' | 'ativos' | 'cancelados' | 'sem_acesso' | 'sem_conta';
+type Filtro = 'todos' | 'ativos' | 'gratuitos' | 'vencendo' | 'cancelados' | 'sem_acesso' | 'sem_conta';
 
 const NOMES_EVENTO: Record<string, string> = {
   Purchase_Order_Confirmed: 'Compra confirmada',
@@ -65,6 +68,7 @@ const NOMES_EVENTO: Record<string, string> = {
   Painel_Liberar: 'Liberado no painel',
   Painel_Bloquear: 'Bloqueado no painel',
   Painel_Email: 'E-mail de acesso enviado',
+  'Cadastro com palavra-chave': 'Cadastro com palavra-chave',
   'Liberado no painel': 'Liberado no painel',
   'Bloqueado no painel': 'Bloqueado no painel',
 };
@@ -81,7 +85,10 @@ const dataHora = (s: string | null) =>
   s ? new Date(s).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—';
 const reais = (n: number) => n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
-const temAcesso = (a: Assinante) => a.status === 'ativa' || a.status === 'cancelada';
+const temAcesso = (a: Assinante) => a.status === 'ativa' || a.status === 'cancelada' || a.status === 'gratuito';
+const venceEm30 = (a: Assinante) => a.status === 'gratuito' && !!a.acesso_ate
+  && new Date(a.acesso_ate).getTime() - Date.now() <= 30 * 86400000;
+const ORIGEM: Record<Assinante['origem'], string> = { lastlink: 'Lastlink', manual: 'Manual', 'palavra-chave': 'Palavra-chave' };
 
 const STATUS: Record<Assinante['status'], { rotulo: string; classe: string }> = {
   ativa: { rotulo: 'Ativa', classe: 'ok' },
@@ -89,6 +96,8 @@ const STATUS: Record<Assinante['status'], { rotulo: string; classe: string }> = 
   expirada: { rotulo: 'Expirada', classe: 'off' },
   reembolsada: { rotulo: 'Reembolsada', classe: 'ruim' },
   estornada: { rotulo: 'Estornada', classe: 'ruim' },
+  gratuito: { rotulo: 'Gratuito', classe: 'gratis' },
+  gratuito_vencido: { rotulo: 'Gratuito vencido', classe: 'off' },
 };
 
 const ERROS: Record<string, string> = {
@@ -139,6 +148,8 @@ export function Painel({ nome }: { nome: string }) {
   const contagem = useMemo(() => ({
     todos: lista.length,
     ativos: lista.filter((a) => a.status === 'ativa').length,
+    gratuitos: lista.filter((a) => a.status === 'gratuito').length,
+    vencendo: lista.filter(venceEm30).length,
     cancelados: lista.filter((a) => a.status === 'cancelada').length,
     sem_acesso: lista.filter((a) => !temAcesso(a)).length,
     sem_conta: lista.filter((a) => temAcesso(a) && !a.tem_conta).length,
@@ -148,6 +159,8 @@ export function Painel({ nome }: { nome: string }) {
     const q = busca.trim().toLowerCase();
     return lista.filter((a) => {
       if (filtro === 'ativos' && a.status !== 'ativa') return false;
+      if (filtro === 'gratuitos' && a.status !== 'gratuito') return false;
+      if (filtro === 'vencendo' && !venceEm30(a)) return false;
       if (filtro === 'cancelados' && a.status !== 'cancelada') return false;
       if (filtro === 'sem_acesso' && temAcesso(a)) return false;
       if (filtro === 'sem_conta' && (!temAcesso(a) || a.tem_conta)) return false;
@@ -179,7 +192,9 @@ export function Painel({ nome }: { nome: string }) {
 
   async function bloquear(a: Assinante) {
     const quem = a.nome ? `${a.nome} (${a.email})` : a.email;
-    const aviso = a.origem === 'lastlink'
+    const aviso = a.origem === 'palavra-chave'
+      ? '\n\nO acesso gratuito dessa pessoa termina agora.'
+      : a.origem === 'lastlink'
       ? '\n\nSe a Lastlink cobrar uma nova renovação, o acesso volta sozinho. Para parar de cobrar, cancele a assinatura na Lastlink.'
       : '';
     if (!window.confirm(`Bloquear o acesso de ${quem} agora?${aviso}`)) return;
@@ -202,7 +217,7 @@ export function Painel({ nome }: { nome: string }) {
     const cab = ['Nome', 'E-mail', 'Telefone', 'Status', 'Acesso até', 'Último pagamento', 'Plano', 'Origem', 'Conta criada', 'Último login', 'Assinante desde'];
     const linhas = visiveis.map((a) => [
       a.nome ?? '', a.email, a.telefone ?? '', STATUS[a.status].rotulo, data(a.acesso_ate), data(a.ultimo_pagamento_em),
-      a.plano_nome ?? '', a.origem === 'manual' ? 'Manual' : 'Lastlink', a.tem_conta ? 'Sim' : 'Não',
+      a.plano_nome ?? '', ORIGEM[a.origem], a.tem_conta ? 'Sim' : 'Não',
       data(a.ultimo_login), data(a.desde),
     ]);
     const csv = [cab, ...linhas]
@@ -219,7 +234,9 @@ export function Painel({ nome }: { nome: string }) {
 
   const FILTROS: { id: Filtro; rotulo: string }[] = [
     { id: 'todos', rotulo: 'Todos' },
-    { id: 'ativos', rotulo: 'Ativos' },
+    { id: 'ativos', rotulo: 'Assinantes ativos' },
+    { id: 'gratuitos', rotulo: 'Gratuitos' },
+    { id: 'vencendo', rotulo: 'Gratuito vence em 30 dias' },
     { id: 'cancelados', rotulo: 'Cancelados' },
     { id: 'sem_acesso', rotulo: 'Sem acesso' },
     { id: 'sem_conta', rotulo: 'Pagaram e não criaram conta' },
@@ -245,7 +262,7 @@ export function Painel({ nome }: { nome: string }) {
         <div className="adm-cab">
           <div>
             <h1>Assinaturas</h1>
-            <p>Quem assinou pela Lastlink ou recebeu acesso manual. Os números de movimento são dos últimos 30 dias.</p>
+            <p>Assinantes da Lastlink, acessos manuais e quem tem acesso gratuito pela palavra-chave (3 ou 12 meses). Os números de movimento são dos últimos 30 dias.</p>
           </div>
           <div className="adm-acoes-cab">
             <button className="adm-btn" type="button" onClick={exportar} disabled={!visiveis.length}>Exportar planilha</button>
@@ -255,10 +272,11 @@ export function Painel({ nome }: { nome: string }) {
 
         {resumo && (
           <section className="adm-numeros" aria-label="Resumo">
-            <Numero rotulo="Com acesso ativo" valor={resumo.ativos} destaque />
+            <Numero rotulo="Assinantes ativos" valor={resumo.ativos} destaque />
+            <Numero rotulo="Acesso gratuito ativo" valor={resumo.gratuitos_ativos} sub={`${resumo.gratuitos_vencidos} já vencido(s)`} />
+            <Numero rotulo="Gratuito vence em 30 dias" valor={resumo.gratuitos_vencem_30d} alerta={resumo.gratuitos_vencem_30d > 0} />
             <Numero rotulo="Cancelados, ainda com acesso" valor={resumo.cancelados_com_acesso} />
             <Numero rotulo="Pagaram e não criaram conta" valor={resumo.sem_conta} alerta={resumo.sem_conta > 0} />
-            <Numero rotulo="Sem acesso" valor={resumo.sem_acesso} />
             <Numero rotulo="Novas assinaturas" valor={resumo.novos_30d} sub="30 dias" />
             <Numero rotulo="Renovações" valor={resumo.renovacoes_30d} sub="30 dias" />
             <Numero rotulo="Cancelamentos" valor={resumo.cancelamentos_30d} sub={`30 dias · ${resumo.reembolsos_30d} reembolso(s)/estorno(s)`} />
@@ -307,7 +325,7 @@ export function Painel({ nome }: { nome: string }) {
                 </span>
                 <span role="cell">
                   <span className={`adm-status ${STATUS[a.status].classe}`}>{STATUS[a.status].rotulo}</span>
-                  <span className="fraco bloco">{a.origem === 'manual' ? 'Manual' : a.plano_nome || 'Lastlink'}</span>
+                  <span className="fraco bloco">{a.origem === 'lastlink' ? a.plano_nome || 'Lastlink' : a.plano_nome || ORIGEM[a.origem]}</span>
                 </span>
                 <span role="cell">
                   <span className="rot">Acesso até </span>{data(a.acesso_ate)}

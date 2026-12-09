@@ -160,7 +160,7 @@ button, input { font-family: inherit; }
 .adm-btn.perigo { color: var(--bad); }
 .adm-btn.perigo:hover:not(:disabled) { border-color: var(--bad); background: var(--bad-bg); }
 
-.adm-numeros { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 26px; }
+.adm-numeros { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; margin-bottom: 26px; }
 .adm-num { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px; display: flex; flex-direction: column; gap: 2px; }
 .adm-num .valor { font-size: 28px; font-weight: 800; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
 .adm-num .rotulo { font-size: 13px; font-weight: 700; color: var(--muted); }
@@ -248,3 +248,17 @@ button, input { font-family: inherit; }
 .login-assinar .ir { color: var(--lime-ink); font-weight: 800; }
 .login-assinar:hover { border-color: var(--lime-ink); }
 .aviso.erro a { color: inherit; font-weight: 800; }
+
+/* ---------- Pop-up de renovação ---------- */
+.renova-fundo { position: fixed; inset: 0; z-index: 150; background: rgba(11,42,27,.55); display: grid; place-items: center; padding: 20px; animation: renova-in .2s ease-out; }
+.renova { position: relative; overflow: hidden; width: 100%; max-width: 460px; background: var(--surface); border-radius: 22px; padding: 34px 30px 24px; box-shadow: 0 30px 70px -20px rgba(0,0,0,.45); text-align: center; }
+.renova-faixa { position: absolute; inset: 0 0 auto 0; height: 6px; background: linear-gradient(90deg, var(--brand), var(--lime)); }
+.renova .eyebrow { color: var(--lime-ink); }
+.renova h2 { font-size: 26px; font-weight: 800; letter-spacing: -.02em; margin: 8px 0 10px; text-wrap: balance; }
+.renova p { color: var(--muted); margin: 0 0 22px; }
+.renova-btn { display: block; text-decoration: none; text-align: center; }
+.renova .renova-nota { font-size: 13px; color: var(--faint); margin: 14px 0 0; overflow-wrap: anywhere; }
+.renova-depois { margin-top: 16px; color: var(--muted); }
+@keyframes renova-in { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .renova-fundo { animation: none; } }
+.adm-status.gratis { background: #e3eefc; color: #1d4f91; }
