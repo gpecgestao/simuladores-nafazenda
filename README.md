@@ -32,7 +32,7 @@ npm run dev                  # http://localhost:3000
 
 - **Contas dos simuladores:** `simuladores/recria.html` e `simuladores/engorda.html` (função `model()`).
   No build, o script `scripts/gerar-simuladores.mjs` transforma esses arquivos num módulo servido só para quem está logado.
-- **Quem pode usar os simuladores:** `src/lib/acesso.ts`. Admin sempre; quem se cadastrou com palavra-chave tem acesso gratuito (`perfis.acesso_gratuito`); os demais precisam de assinatura ativa (`plano = 'pago'` dentro da validade). Link do checkout: `src/lib/assinatura.ts`.
+- **Quem pode usar os simuladores:** `src/lib/acesso.ts`. Admin sempre; quem se cadastrou com palavra-chave tem acesso gratuito por 12 meses (e-mails em `privado.acesso_12_meses`, compradores das planilhas da Lastlink) ou 3 meses (demais), contados do cadastro (`perfis.acesso_gratuito_ate`). Ao vencer, aparece o pop-up de renovação; 15 dias antes, um aviso; os demais precisam de assinatura ativa (`plano = 'pago'` dentro da validade). Link do checkout: `src/lib/assinatura.ts`.
 - **Banco:** `supabase/migrations/0001_inicial.sql`
   - `perfis` — um por usuário, criado automaticamente no cadastro. Campos `tipo` (aluno, cliente, admin) e `plano` (gratuito, pago) + `plano_expira_em`. O usuário só consegue alterar nome e telefone.
   - `simulacoes` — cenários salvos por usuário (próxima etapa).
@@ -54,6 +54,7 @@ npm run dev                  # http://localhost:3000
 - **Liberar / bloquear manual:** cortesia, parceiro ou suporte (`supabase/migrations/0004_painel_admin.sql`).
 - Para alguém virar admin: `update public.perfis set tipo = 'admin' where email = '...';` (no SQL Editor do Supabase).
   Para um e-mail que ainda não tem conta: `insert into privado.admins_previstos (email) values ('...');` — vira admin ao se cadastrar.
+- Para um novo cadastro com palavra-chave ganhar 12 meses: `insert into privado.acesso_12_meses (email, origem) values ('...', 'motivo');` antes do cadastro.
 
 ## Configuração no Supabase (Authentication > URL Configuration)
 

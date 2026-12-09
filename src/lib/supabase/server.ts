@@ -29,6 +29,7 @@ export type Perfil = {
   plano: 'gratuito' | 'pago';
   plano_expira_em: string | null;
   acesso_gratuito: boolean;
+  acesso_gratuito_ate: string | null;
 };
 
 /** Usuário logado + perfil (ou null se não houver sessão). */
