@@ -8,6 +8,10 @@ Em cada modelo, troque o **Subject** e cole o HTML inteiro do arquivo no campo *
 | Confirm signup | `confirmar-cadastro.html` | Confirme seu cadastro nos Simuladores NaFazenda |
 | Reset password | `redefinir-senha.html` | Crie uma nova senha — Simuladores NaFazenda |
 | Change email address | `alterar-email.html` | Confirme seu novo e-mail — Simuladores NaFazenda |
+| Invite user | `convite.html` | Seu acesso aos Simuladores NaFazenda está liberado |
+
+Os modelos **Reset password** e **Invite user** apontam para `/auth/confirmar?token_hash=...` (e não para `{{ .ConfirmationURL }}`).
+Assim o link funciona tanto quando a própria pessoa pede uma nova senha quanto quando o e-mail é enviado pelo painel admin.
 
 O logo vem de `https://simuladores.nafazenda.com/logo-nafazenda.png` (arquivo `public/logo-nafazenda.png` deste repositório).
 

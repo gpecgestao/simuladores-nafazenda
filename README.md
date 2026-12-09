@@ -17,6 +17,8 @@ Sistema com login para os simuladores de **Recria** e **Engorda nas Águas**.
 | `/recria` | Simulador de Recria (só logado) |
 | `/engorda` | Simulador de Engorda (só logado) |
 | `/redefinir-senha` | Nova senha, a partir do link enviado por e-mail |
+| `/admin` | Painel de assinaturas (só `tipo = admin`) |
+| `/auth/confirmar` | Recebe os links de convite e de nova senha (`token_hash`) |
 
 ## Rodar no computador
 
@@ -35,6 +37,23 @@ npm run dev                  # http://localhost:3000
   - `perfis` — um por usuário, criado automaticamente no cadastro. Campos `tipo` (aluno, cliente, admin) e `plano` (gratuito, pago) + `plano_expira_em`. O usuário só consegue alterar nome e telefone.
   - `simulacoes` — cenários salvos por usuário (próxima etapa).
 
+## Assinaturas (Lastlink)
+
+- A Lastlink envia os eventos para a Edge Function `lastlink-webhook` (`supabase/functions/lastlink-webhook`).
+  A URL leva `?token=...`; o token fica só no painel da Lastlink, e o banco guarda apenas o hash (`privado.config`).
+- `public.assinaturas` guarda o status de cada assinante; `privado.lastlink_eventos` guarda tudo que chegou.
+- Compra/renovação libera por 1 ciclo do plano + 3 dias. Cancelamento mantém até o fim do período pago.
+  Expiração, reembolso e estorno bloqueiam na hora. Uma rotina de hora em hora rebaixa quem venceu.
+- Quem tem assinatura ativa cria conta **sem palavra-chave**, com o mesmo e-mail da compra.
+- Regras no banco: `supabase/migrations/0003_lastlink.sql`.
+
+## Painel admin (`/admin`)
+
+- Lista de assinantes, números do mês, histórico de cada um, exportar planilha.
+- **Enviar convite / link de senha:** Edge Function `admin-acesso`. Sem conta → convite; com conta → link de nova senha.
+- **Liberar / bloquear manual:** cortesia, parceiro ou suporte (`supabase/migrations/0004_painel_admin.sql`).
+- Para alguém virar admin: `update public.perfis set tipo = 'admin' where email = '...';` (no SQL Editor do Supabase).
+
 ## Configuração no Supabase (Authentication > URL Configuration)
 
 - **Site URL:** `https://simuladores.nafazenda.com`
@@ -51,5 +70,3 @@ Arquivos em `public/`: `logo-nafazenda.webp` (texto branco, para fundo verde), `
 ## Próximas etapas
 
 1. Salvar, abrir e comparar simulações (tabela `simulacoes` já criada)
-2. Painel admin: usuários, tipo e plano
-3. Cobrança (Asaas, Stripe ou Hotmart) atualizando `perfis.plano`

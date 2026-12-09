@@ -8,5 +8,5 @@ export default async function PaginaInicial() {
   const atual = await usuarioAtual();
   if (!atual) redirect('/login');
   const nome = atual.perfil?.nome || (atual.user.user_metadata?.nome as string) || atual.user.email || '';
-  return <Inicio nome={nome} />;
+  return <Inicio nome={nome} ehAdmin={atual.perfil?.tipo === 'admin'} />;
 }

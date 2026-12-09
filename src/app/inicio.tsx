@@ -1,7 +1,7 @@
 /* eslint-disable @next/next/no-img-element */
 import { Marca } from './marca';
 
-export function Inicio({ nome }: { nome: string }) {
+export function Inicio({ nome, ehAdmin = false }: { nome: string; ehAdmin?: boolean }) {
   const primeiro = nome.split(' ')[0];
   return (
     <>
@@ -9,6 +9,7 @@ export function Inicio({ nome }: { nome: string }) {
         <div className="topo-in">
           <Marca altura={42} />
           <div className="topo-dir">
+            {ehAdmin && <a className="admin-link" href="/admin">Assinaturas</a>}
             <span className="quem">{nome}</span>
             <form method="post" action="/auth/sair">
               <button className="btn-sair" type="submit">Sair</button>
