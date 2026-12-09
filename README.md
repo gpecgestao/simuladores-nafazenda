@@ -18,6 +18,7 @@ Sistema com login para os simuladores de **Recria** e **Engorda nas Águas**.
 | `/engorda` | Simulador de Engorda (só logado) |
 | `/redefinir-senha` | Nova senha, a partir do link enviado por e-mail |
 | `/admin` | Painel de assinaturas (só `tipo = admin`) |
+| `/assine` | Página de vendas (pública): planos e checkout da Lastlink |
 | `/auth/confirmar` | Recebe os links de convite e de nova senha (`token_hash`) |
 
 ## Rodar no computador
@@ -32,7 +33,7 @@ npm run dev                  # http://localhost:3000
 
 - **Contas dos simuladores:** `simuladores/recria.html` e `simuladores/engorda.html` (função `model()`).
   No build, o script `scripts/gerar-simuladores.mjs` transforma esses arquivos num módulo servido só para quem está logado.
-- **Quem pode usar os simuladores:** `src/lib/acesso.ts`. Admin sempre; quem se cadastrou com palavra-chave tem acesso gratuito por 12 meses (e-mails em `privado.acesso_12_meses`, compradores das planilhas da Lastlink) ou 3 meses (demais), contados do cadastro; novos cadastros ganham o prazo da palavra-chave usada (`perfis.acesso_gratuito_ate`). Ao vencer, aparece o pop-up de renovação; 15 dias antes, um aviso; os demais precisam de assinatura ativa (`plano = 'pago'` dentro da validade). Link do checkout: `src/lib/assinatura.ts`.
+- **Quem pode usar os simuladores:** `src/lib/acesso.ts`. Admin sempre; quem se cadastrou com palavra-chave tem acesso gratuito por 12 meses (e-mails em `privado.acesso_12_meses`, compradores das planilhas da Lastlink) ou 3 meses (demais), contados do cadastro; novos cadastros ganham o prazo da palavra-chave usada (`perfis.acesso_gratuito_ate`). Ao vencer, aparece o pop-up de renovação; 15 dias antes, um aviso; os demais precisam de assinatura ativa (`plano = 'pago'` dentro da validade). Links do checkout (geral, mensal e anual): `src/lib/assinatura.ts` ou variáveis `NEXT_PUBLIC_LINK_ASSINATURA[_MENSAL|_ANUAL]` na Vercel. Imagens da página de vendas: `public/vendas/` (prints do exemplo do treinamento).
 - **Banco:** `supabase/migrations/0001_inicial.sql`
   - `perfis` — um por usuário, criado automaticamente no cadastro. Campos `tipo` (aluno, cliente, admin) e `plano` (gratuito, pago) + `plano_expira_em`. O usuário só consegue alterar nome e telefone.
   - `simulacoes` — cenários salvos por usuário (próxima etapa).

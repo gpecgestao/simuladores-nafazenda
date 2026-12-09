@@ -106,8 +106,8 @@ export function FormLogin() {
       {ok && <div className="aviso ok" role="status">{ok}</div>}
 
       {modo === 'cadastrar' && (
-        <a className="login-assinar" href={LINK_ASSINATURA}>
-          <strong>Ainda não é assinante? <span className="ir">Assine os simuladores →</span></strong>
+        <a className="login-assinar" href="/assine">
+          <strong>Ainda não é assinante? <span className="ir">Conheça os planos →</span></strong>
           <span>Depois da compra, volte aqui e crie sua conta com o mesmo e-mail. Quem recebeu uma palavra-chave já pode criar a conta abaixo.</span>
         </a>
       )}
