@@ -85,9 +85,20 @@ export default function PaginaVendas() {
             ))}
           </svg>
           <div className="v-largura v-hero-in">
-            <div className="v-hero-texto">
+            <div className="v-hero-cab">
               <p className="v-selo">Simulador de Pecuária a Pasto</p>
               <h1>Descubra qual estratégia de recria e engorda deixa mais dinheiro na sua fazenda, antes de colocar no pasto.</h1>
+            </div>
+            <figure className="v-hero-tela">
+              <div className="v-janela">
+                <div className="v-janela-barra" aria-hidden="true"><span /><span /><span /></div>
+                <img src="/vendas/recria-topo.webp" width={1600} height={1000}
+                  alt="Simulador de Recria com cinco estratégias preenchidas: dados do animal, pasto e desempenho de cada estratégia" />
+              </div>
+              <img className="v-hero-flutua" src="/vendas/recria-resultado.webp" width={900} height={1782}
+                alt="Resultado do Simulador de Recria: custo da arroba final de cada estratégia, com a melhor destacada" />
+            </figure>
+            <div className="v-hero-texto">
               <p className="v-hero-sub">
                 Monte até 5 estratégias com os números da sua propriedade e compare custo da arroba,
                 resultado por cabeça e por hectare, lotação e retorno de cada uma.
@@ -103,15 +114,6 @@ export default function PaginaVendas() {
                 <li>Exportação em PDF</li>
               </ul>
             </div>
-            <figure className="v-hero-tela">
-              <div className="v-janela">
-                <div className="v-janela-barra" aria-hidden="true"><span /><span /><span /></div>
-                <img src="/vendas/recria-topo.webp" width={1600} height={1000}
-                  alt="Simulador de Recria com cinco estratégias preenchidas: dados do animal, pasto e desempenho de cada estratégia" />
-              </div>
-              <img className="v-hero-flutua" src="/vendas/recria-resultado.webp" width={900} height={1782}
-                alt="Resultado do Simulador de Recria: custo da arroba final de cada estratégia, com a melhor destacada" />
-            </figure>
           </div>
         </section>
 

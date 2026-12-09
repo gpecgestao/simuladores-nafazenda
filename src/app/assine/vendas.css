@@ -272,3 +272,45 @@ html:has(.v) { scroll-behavior: smooth; scroll-padding-top: 84px; }
   .v-hero-tela { margin: 0; }
   .v-quem .v-duas { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Hero centralizado: título no topo, simulador no meio, texto e botão embaixo */
+.v-hero { padding: 64px 0 88px; }
+.v-hero-in { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 0; }
+.v-hero-cab { max-width: 900px; margin-bottom: 44px; }
+.v-hero h1 { font-size: clamp(32px, 4.2vw, 56px); line-height: 1.04; margin: 0; }
+.v-hero-tela { width: 100%; max-width: 1000px; margin: 0 0 48px; padding: 0 0 0 0; }
+.v-janela img { max-height: 540px; width: 100%; object-fit: cover; object-position: top; }
+.v-hero-flutua { left: -56px; bottom: -36px; width: 30%; max-height: 82%; }
+.v-hero-texto { max-width: 760px; display: flex; flex-direction: column; align-items: center; }
+.v-hero-sub { margin: 0 0 28px; font-size: 19px; }
+.v-hero-cta { flex-direction: column; justify-content: center; gap: 12px; margin-bottom: 32px; }
+.v-hero-lista { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 28px; }
+.v-hero-lista li { align-items: center; }
+@media (max-width: 1160px) {
+  .v-hero-flutua { left: -16px; }
+}
+@media (max-width: 1020px) {
+  .v-hero-tela { max-width: 100%; padding: 0 0 0 20px; margin-left: 0; }
+  .v-hero-flutua { left: 0; width: 34%; }
+}
+@media (max-width: 680px) {
+  .v-hero { padding: 36px 0 60px; }
+  .v-hero-cab { margin-bottom: 28px; }
+  .v-hero-tela { padding: 0 0 0 14px; margin-bottom: 40px; }
+  .v-janela img { max-height: 300px; }
+  .v-hero-flutua { width: 40%; bottom: -24px; }
+  .v-hero-sub { font-size: 16px; }
+  .v-hero-cta { width: 100%; }
+  .v-hero-lista { display: grid; justify-items: start; text-align: left; }
+}
+/* compactação para o botão subir */
+@media (min-width: 681px) {
+  .v-hero { padding-top: 48px; }
+  .v-hero h1 { font-size: clamp(32px, 3.6vw, 50px); }
+  .v-hero-cab { margin-bottom: 34px; }
+  .v-selo { margin-bottom: 14px; }
+  .v-hero-tela { max-width: 920px; margin-bottom: 40px; }
+  .v-janela img { max-height: 420px; }
+  .v-hero-sub { margin-bottom: 22px; }
+}
+@media (min-width: 681px) { .v-hero-tela { margin-bottom: 60px; } }
