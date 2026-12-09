@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { usuarioAtual } from './supabase/server';
 import { podeAcessar, type Simulador } from './acesso';
 import * as sims from './simuladores.generated';
+import { META_PIXEL_HTML } from './pixel';
 
 const esc = (s: string) =>
   s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
@@ -34,7 +35,7 @@ export async function servirSimulador(nome: Simulador, origem: string) {
 <script>window.__SIM_USER=${JSON.stringify(atual.user.id)};window.__SIM_NOME=${JSON.stringify(atual.perfil?.nome || atual.user.email || '').replace(/</g, '\\u003c')};</script>`;
 
   const html = sims[nome]
-    .replace('</head>', '<link rel="icon" href="/favicon.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png"></head>')
+    .replace('</head>', '<link rel="icon" href="/favicon.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">' + META_PIXEL_HTML + '</head>')
     .replace('<body>', '<body>' + barra);
   return new NextResponse(html, {
     headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'private, no-store' },
