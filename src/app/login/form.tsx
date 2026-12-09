@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { criarClienteNavegador } from '@/lib/supabase/client';
+import { LINK_ASSINATURA } from '@/lib/assinatura';
 
 type Modo = 'entrar' | 'cadastrar' | 'esqueci';
 
@@ -10,6 +11,7 @@ const traduzir = (msg: string) => {
   if (/email not confirmed/i.test(msg)) return 'Confirme seu e-mail pelo link que enviamos antes de entrar.';
   if (/already registered|already exists/i.test(msg)) return 'Este e-mail já tem cadastro. Use “Entrar”.';
   if (/at least 6|password should/i.test(msg)) return 'A senha precisa ter pelo menos 6 caracteres.';
+  if (/sem_assinatura/i.test(msg)) return 'Não encontramos uma assinatura ativa para este e-mail. Se já assinou, use o mesmo e-mail da compra (a liberação leva alguns minutos).';
   if (/palavra_chave|database error saving new user/i.test(msg)) return 'Palavra-chave incorreta. Confira com quem te passou o acesso.';
   if (/rate limit|too many/i.test(msg)) return 'Muitas tentativas. Aguarde alguns minutos e tente de novo.';
   return 'Não foi possível concluir. Tente novamente.';
@@ -19,7 +21,8 @@ export function FormLogin() {
   const router = useRouter();
   const params = useSearchParams();
   const voltar = params.get('voltar') || '/';
-  const [modo, setModo] = useState<Modo>('entrar');
+  const [modo, setModo] = useState<Modo>(params.get('modo') === 'cadastrar' ? 'cadastrar' : 'entrar');
+  const [semAssinatura, setSemAssinatura] = useState(false);
   const [nome, setNome] = useState('');
   const [email, setEmail] = useState('');
   const [senha, setSenha] = useState('');
@@ -28,11 +31,11 @@ export function FormLogin() {
   const [erro, setErro] = useState(params.get('erro') === 'link' ? 'O link expirou ou é inválido. Peça um novo.' : '');
   const [ok, setOk] = useState('');
 
-  const trocar = (m: Modo) => { setModo(m); setErro(''); setOk(''); };
+  const trocar = (m: Modo) => { setModo(m); setErro(''); setOk(''); setSemAssinatura(false); };
 
   async function enviar(e: React.FormEvent) {
     e.preventDefault();
-    setErro(''); setOk(''); setCarregando(true);
+    setErro(''); setOk(''); setSemAssinatura(false); setCarregando(true);
     const supabase = criarClienteNavegador();
     const origem = window.location.origin;
     try {
@@ -42,15 +45,25 @@ export function FormLogin() {
         router.replace(voltar.startsWith('/') ? voltar : '/');
         router.refresh();
       } else if (modo === 'cadastrar') {
-        // a palavra-chave é conferida aqui (para avisar logo) e de novo no banco, ao criar a conta
-        const { data: certa, error: erroChave } = await supabase.rpc('conferir_palavra_chave', { p: palavra });
-        if (erroChave) throw erroChave;
-        if (!certa) throw new Error('palavra_chave');
+        // Quem assinou pela Lastlink cria a conta sem palavra-chave (o banco confere a assinatura pelo e-mail).
+        // Quem recebeu uma palavra-chave informa aqui; ela é conferida agora (para avisar logo) e de novo no banco.
+        const chave = palavra.trim();
+        if (chave) {
+          const { data: certa, error: erroChave } = await supabase.rpc('conferir_palavra_chave', { p: chave });
+          if (erroChave) throw erroChave;
+          if (!certa) throw new Error('palavra_chave');
+        }
         const { data, error } = await supabase.auth.signUp({
           email, password: senha,
-          options: { data: { nome, palavra_chave: palavra }, emailRedirectTo: `${origem}/auth/callback` },
+          options: {
+            data: chave ? { nome, palavra_chave: chave } : { nome },
+            emailRedirectTo: `${origem}/auth/callback`,
+          },
         });
-        if (error) throw error;
+        if (error) {
+          if (!chave && /palavra_chave|database error saving new user/i.test(error.message)) throw new Error('sem_assinatura');
+          throw error;
+        }
         if (data.session) { router.replace('/'); router.refresh(); }
         else setOk('Cadastro feito! Enviamos um link de confirmação para o seu e-mail.');
       } else {
@@ -61,7 +74,9 @@ export function FormLogin() {
         setOk('Se o e-mail tiver cadastro, você vai receber um link para criar uma nova senha.');
       }
     } catch (err) {
-      setErro(traduzir((err as Error).message || ''));
+      const msg = (err as Error).message || '';
+      setSemAssinatura(/sem_assinatura/.test(msg));
+      setErro(traduzir(msg));
     } finally {
       setCarregando(false);
     }
@@ -82,8 +97,20 @@ export function FormLogin() {
         </div>
       )}
 
-      {erro && <div className="aviso erro" role="alert">{erro}</div>}
+      {erro && (
+        <div className="aviso erro" role="alert">
+          {erro}
+          {semAssinatura && <> Ainda não assinou? <a href={LINK_ASSINATURA}>Assine aqui →</a></>}
+        </div>
+      )}
       {ok && <div className="aviso ok" role="status">{ok}</div>}
+
+      {modo === 'cadastrar' && (
+        <a className="login-assinar" href={LINK_ASSINATURA}>
+          <strong>Ainda não é assinante? <span className="ir">Assine os simuladores →</span></strong>
+          <span>Depois da compra, volte aqui e crie sua conta com o mesmo e-mail. Quem recebeu uma palavra-chave já pode criar a conta abaixo.</span>
+        </a>
+      )}
 
       <form onSubmit={enviar}>
         {modo === 'cadastrar' && (
@@ -106,9 +133,9 @@ export function FormLogin() {
         )}
         {modo === 'cadastrar' && (
           <div className="campo">
-            <label htmlFor="palavra">Palavra-chave</label>
-            <input id="palavra" required autoComplete="off" autoCapitalize="characters" spellCheck={false}
-              value={palavra} onChange={(e) => setPalavra(e.target.value)} placeholder="Informada no seu acesso" />
+            <label htmlFor="palavra">Palavra-chave <span className="opcional">(se você recebeu uma)</span></label>
+            <input id="palavra" autoComplete="off" autoCapitalize="characters" spellCheck={false}
+              value={palavra} onChange={(e) => setPalavra(e.target.value)} placeholder="Assinantes podem deixar em branco" />
           </div>
         )}
         {modo === 'entrar' && (
