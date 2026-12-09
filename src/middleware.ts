@@ -2,7 +2,7 @@ import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 
 // Rotas que não exigem login
-const PUBLICAS = ['/login', '/auth/callback', '/auth/confirmar', '/redefinir-senha'];
+const PUBLICAS = ['/login', '/auth/callback', '/auth/confirmar', '/redefinir-senha', '/assine'];
 
 export async function middleware(request: NextRequest) {
   let response = NextResponse.next({ request });
