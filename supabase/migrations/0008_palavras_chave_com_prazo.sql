@@ -1,5 +1,5 @@
 -- Várias palavras-chave, cada uma com o seu prazo de acesso gratuito (09/12/2026):
---   FAZENDA27 -> 3 meses | XRPEC27 -> 12 meses | COMBO27 -> 12 meses
+--   uma palavra de 3 meses e duas de 12 meses (os textos ficam só como hash no banco)
 -- Só o hash fica no banco (maiúsculas/minúsculas e espaços nas pontas não importam).
 -- A antiga linha 'palavra_chave_cadastro' em privado.config deixa de ser usada.
 
@@ -12,11 +12,9 @@ create table privado.palavras_chave (
 );
 alter table privado.palavras_chave enable row level security;
 
-insert into privado.palavras_chave (hash, meses, descricao) values
-  (privado.hash_palavra('FAZENDA27'), 3,  'Cadastro gratuito geral'),
-  (privado.hash_palavra('XRPEC27'),   12, 'Alunos xR Pec'),
-  (privado.hash_palavra('COMBO27'),   12, 'Compradores do combo')
-on conflict (hash) do update set meses = excluded.meses, descricao = excluded.descricao, ativa = true;
+-- As palavras foram cadastradas direto no banco e NÃO ficam no repositório. Para criar uma:
+--   insert into privado.palavras_chave (hash, meses, descricao)
+--   values (privado.hash_palavra('<PALAVRA>'), 3, '<descricao>');
 
 -- Usada pela tela de cadastro para avisar logo se a palavra está errada
 create or replace function public.conferir_palavra_chave(p text)
