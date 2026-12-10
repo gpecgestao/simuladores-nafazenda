@@ -87,7 +87,7 @@ export default function PaginaVendas() {
           <div className="v-largura v-hero-in">
             <div className="v-hero-cab">
               <p className="v-selo">Simulador de Pecuária a Pasto</p>
-              <h1>Descubra qual estratégia de recria e engorda deixa mais dinheiro na sua fazenda, antes de colocar no pasto.</h1>
+              <h1>Descubra qual estratégia de recria e engorda deixa mais dinheiro na sua fazenda.</h1>
             </div>
             <figure className="v-hero-tela">
               <div className="v-janela">
