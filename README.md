@@ -55,7 +55,7 @@ npm run dev                  # http://localhost:3000
 - **Liberar / bloquear manual:** cortesia, parceiro ou suporte (`supabase/migrations/0004_painel_admin.sql`).
 - Para alguém virar admin: `update public.perfis set tipo = 'admin' where email = '...';` (no SQL Editor do Supabase).
   Para um e-mail que ainda não tem conta: `insert into privado.admins_previstos (email) values ('...');` — vira admin ao se cadastrar.
-- **Palavras-chave de cadastro** (tabela `privado.palavras_chave`, só o hash): `FAZENDA27` = 3 meses, `XRPEC27` = 12 meses, `COMBO27` = 12 meses.
+- **Palavras-chave de cadastro** (tabela `privado.palavras_chave`, só o hash; os textos não ficam no repositório): uma de 3 meses e duas de 12 meses.
   Para criar outra: `insert into privado.palavras_chave (hash, meses, descricao) values (privado.hash_palavra('NOVA'), 6, '...');`
   Para desativar: `update privado.palavras_chave set ativa = false where hash = privado.hash_palavra('NOVA');`
 - Para um novo cadastro com palavra-chave ganhar 12 meses: `insert into privado.acesso_12_meses (email, origem) values ('...', 'motivo');` antes do cadastro.

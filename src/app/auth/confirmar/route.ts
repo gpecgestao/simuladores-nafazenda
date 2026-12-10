@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import type { EmailOtpType } from '@supabase/supabase-js';
 import { criarClienteServidor } from '@/lib/supabase/server';
+import { destinoSeguro } from '@/lib/destino-seguro';
 
 // Links dos e-mails de convite e de nova senha caem aqui (?token_hash=...&type=invite|recovery).
 // Funciona tanto para o pedido feito pela própria pessoa quanto para o envio pelo painel admin.
@@ -15,7 +16,7 @@ export async function GET(req: Request) {
     const { error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type: tipo });
     if (!error) {
       const padrao = tipo === 'invite' || tipo === 'recovery' ? '/redefinir-senha' : '/';
-      const destino = next && next.startsWith('/') && !next.startsWith('//') ? next : padrao;
+      const destino = destinoSeguro(next, padrao);
       return NextResponse.redirect(new URL(destino, url.origin));
     }
   }

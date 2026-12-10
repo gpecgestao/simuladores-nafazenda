@@ -12,12 +12,12 @@ update public.perfis set acesso_gratuito = true;
 update public.perfis p set tipo = 'admin'
   from auth.users u
  where u.id = p.id
-   and lower(u.email) in ('william@lacodigital.com.br', 'matheus@nafazenda.com', 'leo@nafazenda.com');
+   and lower(u.email) in ('<e-mails da equipe, definidos direto no banco>');
 
 -- E-mails que viram admin automaticamente quando criarem a conta
 create table privado.admins_previstos (email text primary key);
 alter table privado.admins_previstos enable row level security;
-insert into privado.admins_previstos (email) values ('nafazenda.com@gmail.com');
+-- insert into privado.admins_previstos (email) values ('<e-mail>');  -- definido direto no banco
 
 -- Trava extra também para o novo campo
 create or replace function privado.proteger_campos_perfil()

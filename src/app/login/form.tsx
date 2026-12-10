@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { criarClienteNavegador } from '@/lib/supabase/client';
 import { LINK_ASSINATURA } from '@/lib/assinatura';
+import { destinoSeguro } from '@/lib/destino-seguro';
 
 type Modo = 'entrar' | 'cadastrar' | 'esqueci';
 
@@ -42,7 +43,7 @@ export function FormLogin() {
       if (modo === 'entrar') {
         const { error } = await supabase.auth.signInWithPassword({ email, password: senha });
         if (error) throw error;
-        router.replace(voltar.startsWith('/') ? voltar : '/');
+        router.replace(destinoSeguro(voltar));
         router.refresh();
       } else if (modo === 'cadastrar') {
         // Quem assinou pela Lastlink cria a conta sem palavra-chave (o banco confere a assinatura pelo e-mail).
