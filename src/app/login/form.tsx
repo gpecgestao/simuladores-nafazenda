@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { criarClienteNavegador } from '@/lib/supabase/client';
 import { LINK_ASSINATURA } from '@/lib/assinatura';
@@ -9,7 +9,7 @@ type Modo = 'entrar' | 'cadastrar' | 'esqueci';
 const traduzir = (msg: string) => {
   if (/invalid login/i.test(msg)) return 'E-mail ou senha incorretos.';
   if (/email not confirmed/i.test(msg)) return 'Confirme seu e-mail pelo link que enviamos antes de entrar.';
-  if (/already registered|already exists/i.test(msg)) return 'Este e-mail já tem cadastro. Use “Entrar”.';
+  if (/already registered|already exists/i.test(msg)) return 'Este e-mail já tem cadastro. Use “Entrar” ou, se ainda não criou sua senha, clique em “Esqueci minha senha”.';
   if (/at least 6|password should/i.test(msg)) return 'A senha precisa ter pelo menos 6 caracteres.';
   if (/sem_assinatura/i.test(msg)) return 'Não encontramos uma assinatura ativa para este e-mail. Se já assinou, use o mesmo e-mail da compra (a liberação leva alguns minutos).';
   if (/palavra_chave|database error saving new user/i.test(msg)) return 'Palavra-chave incorreta. Confira com quem te passou o acesso.';
@@ -21,7 +21,7 @@ export function FormLogin() {
   const router = useRouter();
   const params = useSearchParams();
   const voltar = params.get('voltar') || '/';
-  const [modo, setModo] = useState<Modo>(params.get('modo') === 'cadastrar' ? 'cadastrar' : 'entrar');
+  const [modo, setModo] = useState<Modo>(params.get('modo') === 'cadastrar' ? 'cadastrar' : params.get('modo') === 'esqueci' ? 'esqueci' : 'entrar');
   const [semAssinatura, setSemAssinatura] = useState(false);
   const [nome, setNome] = useState('');
   const [email, setEmail] = useState('');
@@ -30,6 +30,23 @@ export function FormLogin() {
   const [carregando, setCarregando] = useState(false);
   const [erro, setErro] = useState(params.get('erro') === 'link' ? 'O link expirou ou é inválido. Peça um novo.' : '');
   const [ok, setOk] = useState('');
+
+  // Links de convite e de nova senha no formato antigo (#access_token=...): abre a sessão e leva para criar a senha
+  useEffect(() => {
+    const hash = window.location.hash;
+    if (!hash.includes('access_token')) return;
+    const h = new URLSearchParams(hash.slice(1));
+    const access_token = h.get('access_token');
+    const refresh_token = h.get('refresh_token');
+    const tipo = h.get('type');
+    if (!access_token || !refresh_token) return;
+    criarClienteNavegador().auth.setSession({ access_token, refresh_token }).then(({ error }) => {
+      window.history.replaceState(null, '', window.location.pathname);
+      if (error) { setErro('O link expirou ou é inválido. Use “Esqueci minha senha” para receber um novo.'); return; }
+      router.replace(tipo === 'invite' ? '/redefinir-senha?novo=1' : tipo === 'recovery' ? '/redefinir-senha' : '/');
+      router.refresh();
+    });
+  }, [router]);
 
   const trocar = (m: Modo) => { setModo(m); setErro(''); setOk(''); setSemAssinatura(false); };
 

@@ -14,7 +14,7 @@ export async function GET(req: Request) {
     const supabase = await criarClienteServidor();
     const { error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type: tipo });
     if (!error) {
-      const padrao = tipo === 'invite' || tipo === 'recovery' ? '/redefinir-senha' : '/';
+      const padrao = tipo === 'invite' ? '/redefinir-senha?novo=1' : tipo === 'recovery' ? '/redefinir-senha' : '/';
       const destino = next && next.startsWith('/') && !next.startsWith('//') ? next : padrao;
       return NextResponse.redirect(new URL(destino, url.origin));
     }
