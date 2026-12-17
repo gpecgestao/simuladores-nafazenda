@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { criarClienteNavegador } from '@/lib/supabase/client';
 import { Marca } from '../marca';
@@ -10,6 +10,8 @@ export default function RedefinirSenha() {
   const [conf, setConf] = useState('');
   const [erro, setErro] = useState('');
   const [carregando, setCarregando] = useState(false);
+  const [novo, setNovo] = useState(false);
+  useEffect(() => { setNovo(new URLSearchParams(window.location.search).has('novo')); }, []);
 
   async function salvar(e: React.FormEvent) {
     e.preventDefault();
@@ -26,8 +28,10 @@ export default function RedefinirSenha() {
     <main className="login-form-area" style={{ minHeight: '100dvh' }}>
       <div className="login-card">
         <div style={{ marginBottom: 28 }}><Marca variante="escura" altura={52} /></div>
-        <h2>Nova senha</h2>
-        <p className="sub">Escolha uma senha com pelo menos 6 caracteres.</p>
+        <h2>{novo ? 'Bem-vindo! Crie sua senha' : 'Nova senha'}</h2>
+        <p className="sub">{novo
+          ? 'Seu acesso aos simuladores está liberado. Escolha uma senha com pelo menos 6 caracteres para entrar sempre com este e-mail.'
+          : 'Escolha uma senha com pelo menos 6 caracteres.'}</p>
         {erro && <div className="aviso erro" role="alert">{erro}</div>}
         <form onSubmit={salvar}>
           <div className="campo">
@@ -38,7 +42,7 @@ export default function RedefinirSenha() {
             <label htmlFor="s2">Repita a senha</label>
             <input id="s2" type="password" required minLength={6} autoComplete="new-password" value={conf} onChange={(e) => setConf(e.target.value)} />
           </div>
-          <button className="btn-primario" disabled={carregando}>{carregando ? 'Salvando…' : 'Salvar e entrar'}</button>
+          <button className="btn-primario" disabled={carregando}>{carregando ? 'Salvando…' : novo ? 'Criar senha e entrar' : 'Salvar e entrar'}</button>
         </form>
       </div>
     </main>
